@@ -61,7 +61,7 @@ Le rendu logiciel de test a affiché environ 3 à 11 images/s selon la vue et la
 
 Les cinématiques sont procédurales ; une validation de leur cadrage aux quatre tailles de géants reste souhaitable. La détection et les collisions générales ont été essayées, mais une exploration exhaustive de chaque façade et de chaque angle de caméra n’a pas été réalisée. Les collisions des cheminées et des troncs et la correction de dérive sont couvertes par les cinq derniers tests, utilisant les modules réels. Une exploration manuelle exhaustive reste à faire.
 
-Adresse publique, dépôt GitHub et publication : **en attente d’accès au navigateur GitHub authentifié**. Aucune URL de jeu publique n’a été déclarée fonctionnelle.
+Le 27 novembre 2026, GitHub Pages a déployé la version `c5347e5` depuis `gh-pages`. Les 67 fichiers de cette version correspondent à l’archive de livraison. Les 19 tests automatiques ont réussi. La page publique, les trois modèles jouables et les autres ressources vérifiées en HTTPS correspondent aux fichiers de cette version. Une partie a démarré dans Chromium depuis l’adresse publique. Le chronomètre, la pause et la reprise ont été vérifiés. [Ouvrir le jeu](https://bdaguier-coder.github.io/titan-egg-hunt/)
 
 ## Vérifications sur appareils physiques
 

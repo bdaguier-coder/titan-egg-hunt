@@ -2,7 +2,7 @@
 
 Aventure 3D originale à la troisième personne, conçue pour tablette en paysage. Projet indépendant de ChatGPT Sites. Aucun backend, aucune API payante, aucune inscription, aucun achat intégré. Le code est modulaire et toutes les ressources du jeu sont locales.
 
-**État du 26 novembre 2026 : jeu construit et essais locaux effectués ; publication GitHub Pages encore en attente. Ne pas présenter la mission comme terminée tant que l’adresse publique n’est pas créée et testée.** Le dépôt GitHub demandé et son hébergement ne sont pas encore créés : le connecteur GitHub ne possède pas cette opération et le navigateur n’est pas authentifié.
+**[Jouer à Titan Egg Hunt](https://bdaguier-coder.github.io/titan-egg-hunt/)**
 
 ## Jouer
 
@@ -12,11 +12,9 @@ Les parties durent 180 secondes et proposent 36 œufs : 22 classiques à 10 poin
 
 La ville comprend vingt maisons à colombages détaillées, un marché, une fontaine, des cours, une enceinte et ses tours. Les deux exploratrices utilisent des maillages humains articulés, habillés et animés. Les quatre géants de 5,8 à 14,5 m dérivent d’un même humain CC0, avec des déformations originales du visage et du corps, et des différences de tête, peau et cheveux. La scène de capture utilise une approche du bras, une saisie et un mouvement vers le visage ; elle coupe au noir avant toute dévoration. Aucun sang.
 
-## Hébergement prévu
+## Publication sur GitHub Pages
 
-Créer le dépôt public `titan-egg-hunt` dans le compte GitHub du propriétaire, publier la branche `main` depuis la racine dans **Settings → Pages**. `.nojekyll` permet la publication statique directe. Aucune construction distante n’est nécessaire. Le manifeste, les scripts et les ressources utilisent des chemins relatifs afin de fonctionner sous un sous-répertoire GitHub Pages.
-
-Aucune adresse publique ne doit être annoncée comme opérationnelle avant un contrôle HTTP et une ouverture dans le navigateur. Après publication, renseigner ici les adresses constatées.
+Le code du jeu se trouve sur la branche `main`. GitHub Pages sert la racine de la branche `gh-pages`. Pour publier une mise à jour, valider le jeu sur `main`, puis avancer `gh-pages` jusqu’au commit validé. Le fichier `.nojekyll` permet de servir les fichiers statiques directement.
 
 ## Développement
 
@@ -32,7 +30,7 @@ Ne pas ouvrir `index.html` directement depuis le système de fichiers : les modu
 
 ## Tablette
 
-Une fois l’adresse HTTPS publiée : sur iPad, Safari → Partager → Sur l’écran d’accueil ; sur Android, menu de Chrome → Installer l’application / Ajouter à l’écran d’accueil. L’application se lance en mode autonome ; l’orientation et le plein écran restent soumis aux règles du navigateur. Laisser la première préparation hors ligne se terminer avec une connexion active avant d’essayer en mode avion.
+Sur iPad, ouvrir le jeu dans Safari et choisir **Partager → Sur l’écran d’accueil**. Sur Android, ouvrir le menu de Chrome et choisir **Installer l’application** ou **Ajouter à l’écran d’accueil**. L’application se lance en mode autonome ; l’orientation et le plein écran restent soumis aux règles du navigateur. Laisser la première préparation hors ligne se terminer avec une connexion active avant d’essayer en mode avion.
 
 ## Documents
 

@@ -1,5 +1,9 @@
 # Historique
 
+## 27 novembre 2026 — publication
+
+Le 27 novembre 2026, GitHub Pages a déployé la version `c5347e5` depuis `gh-pages`. Les 67 fichiers de cette version correspondent à l’archive de livraison. Les 19 tests automatiques ont réussi. La page publique, les trois modèles jouables et les autres ressources vérifiées en HTTPS correspondent aux fichiers de cette version. Une partie a démarré dans Chromium depuis l’adresse publique. Le chronomètre, la pause et la reprise ont été vérifiés. [Ouvrir le jeu](https://bdaguier-coder.github.io/titan-egg-hunt/)
+
 ## 26 novembre 2026 — première construction et recette locale
 
 Création du jeu statique Three.js, de la ville à vingt maisons, du marché, de la fontaine et de l’enceinte. Intégration et transformation de modèles humains articulés CC0 ; deux exploratrices habillées, capes et équipement originaux ; quatre géants de tailles, visages et silhouettes distincts.
