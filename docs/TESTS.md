@@ -1,5 +1,14 @@
 # Recette — 26 novembre 2026
 
+## Version 1.1 · 27 novembre 2026
+
+Les 24 tests Node passent. Ils couvrent notamment les points de visée distincts, la portée, l’occlusion par un mur, l’orientation du Titan, le déplacement de l’ancrage, l’accès par les portes, le refuge et les conditions nécessaires pour déclencher une frappe.
+
+Les essais en Chromium avec entrée tactile simulée et scène 3D complète ont utilisé des positions de départ fixées pour reproduire les situations. Un toucher a accroché une façade à des coordonnées précises et un second tir a changé le point d’appui. Un tir dans le dos a permis de monter à la nuque et de déclencher la chute à l’épée. Le même tir de face a déclenché la capture. Un Titan en course a perdu la joueuse au franchissement du seuil. La sortie de la maison a été vérifiée. Les commandes de plein écran ont été essayées depuis l’accueil et la pause. La fluidité et l’ergonomie sur tablette physique restent à mesurer.
+
+## Historique des essais de la version 1.0
+
+
 La construction et les essais locaux ont été réalisés. La publication publique et les essais sur de véritables tablettes restent nécessaires avant réception complète. Les constatations suivantes ne constituent pas un relevé de performances matérielles sur iPad ou Android.
 
 ## Tests automatisés effectivement exécutés
@@ -57,7 +66,7 @@ Le format tablette utilise `tests/tablet.html`, une fenêtre du jeu dans un cadr
 
 ## Limites et vérifications encore ouvertes
 
-Le rendu logiciel de test a affiché environ 3 à 11 images/s selon la vue et la taille de la fenêtre. **Ce résultat ne prouve pas l’objectif de 30–60 images/s sur tablette**, qui reste à mesurer. La scène compte environ 390–410 k triangles dans les vues relevées. La qualité Économie désactive les ombres ; Automatique réduit la résolution si nécessaire. Le classement reste local à un navigateur et un appareil. La musique est une synthèse originale adaptative, pas un enregistrement d’orchestre. La ville est un extérieur compact ; les maisons n’ont pas d’intérieurs visitables. Les géants utilisent des variations d’un maillage CC0 commun et une IA simple.
+Le rendu logiciel de test a affiché environ 3 à 11 images/s selon la vue et la taille de la fenêtre. **Ce résultat ne prouve pas l’objectif de 30–60 images/s sur tablette**, qui reste à mesurer. La scène compte environ 390–410 k triangles dans les vues relevées. La qualité Économie désactive les ombres ; Automatique réduit la résolution si nécessaire. Le classement reste local à un navigateur et un appareil. La musique est une synthèse originale adaptative, pas un enregistrement d’orchestre. La ville est un extérieur compact ; les maisons de la version 1.0 n’avaient pas d’intérieurs visitables. Les géants utilisent des variations d’un maillage CC0 commun et une IA simple.
 
 Les cinématiques sont procédurales ; une validation de leur cadrage aux quatre tailles de géants reste souhaitable. La détection et les collisions générales ont été essayées, mais une exploration exhaustive de chaque façade et de chaque angle de caméra n’a pas été réalisée. Les collisions des cheminées et des troncs et la correction de dérive sont couvertes par les cinq derniers tests, utilisant les modules réels. Une exploration manuelle exhaustive reste à faire.
 

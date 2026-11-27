@@ -11,7 +11,9 @@ Application statique ES modules, Three.js r170 conservé dans `vendor`. Import m
 | `src/input.js` | Pointeurs distincts pour joystick et caméra, clavier, boutons |
 | `src/audio.js` | Musique originale synthétisée, ambiance et effets sans réseau |
 | `src/rules.js` | Règles, tirages d’emplacements, valeurs et classement |
-| `src/physics.js` | Résolution des obstacles, gravité et chemin du grappin |
+| `src/physics.js` | Résolution des obstacles et gravité |
+| `src/traversal.js` | Visée par rayon, points d’accroche, position de la nuque et champ de vision |
+| `src/fullscreen.js` | Entrée et sortie du plein écran, retour du navigateur et repli sur mobile |
 | `sw.js` | Cache PWA limité au périmètre de ce jeu |
 
 ## Données
@@ -26,11 +28,13 @@ Le script `tools/build_characters.py`, exécuté dans Blender 4.3.2, applique le
 
 ## Déplacements
 
-L’intégration des déplacements est découpée en pas maximaux de 16 ms. Les façades sont des obstacles rectangulaires élargis au rayon du personnage ; les toits ont une hauteur analytique. Le grappin effectue une montée verticale, une translation au-dessus des maisons puis une descente au toit. Il ne représente pas une simulation de câble ou un équipement tridimensionnel complet.
+La marche utilise des pas maximaux de 16 ms. Le rez-de-chaussée des vingt maisons utilise les mêmes pans de murs pour les collisions et pour les ouvertures du décor. Le joueur traverse les portes dans les deux sens. Les Titans rencontrent un obstacle sur toute l’emprise de la maison. Un témoin indique quand le joueur est à couvert.
+
+Un rayon part de la caméra au pixel touché, ou au centre du viseur pour le bouton et le clavier. Le premier impact visible est comparé aux volumes mobiles des Titans puis à la portée du câble mesurée depuis le joueur. Les volumes simples de la ville servent aussi à la caméra et à l’occlusion. Le câble tire par pas de 16 cm au maximum, accepte la direction du joystick, le décrochage et un nouveau tir pendant le vol.
 
 ## Titans
 
-Quatre acteurs avec des patrouilles sur chemins prédéfinis et une détection limitée par distance, hauteur et rayons d’occlusion. La poursuite se prolonge brièvement après la perte de vue. La capture fige le jeu, utilise des chaînes IK pour le bras et les jambes puis termine au noir. L’IA ne sait pas planifier une route complexe autour d’un quartier.
+Une cible visible dans le champ de vision déclenche la course. Après perte de vue, le Titan rejoint brièvement la dernière position observée. Entrer dans une maison interrompt immédiatement la poursuite. Le point d’accroche sur un Titan suit ses déplacements et sa rotation. Une accroche dorsale peut mener à une prise à la nuque. La frappe manuelle à l’épée déclenche la chute. Une approche frontale déclenche la cinématique de capture. Les quatre Titans reviennent au début de chaque partie.
 
 ## Performance
 

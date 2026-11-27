@@ -1,5 +1,9 @@
 # Historique
 
+## 27 novembre 2026 — version 1.1
+
+Ajout de la visée tactile directe, d’un viseur pour le tir au bouton et d’accroches sur les surfaces du décor et les Titans. En vol, on peut corriger la trajectoire, changer de cible ou se décrocher. Les vingt maisons disposent d’un rez-de-chaussée meublé accessible par deux portes. Les Titans courent à vue. Une approche frontale déclenche une capture et une prise dorsale permet la frappe à la nuque. Le score reste celui des œufs. Le plein écran se commande depuis l’accueil, la partie et le menu de pause.
+
 ## 27 novembre 2026 — publication
 
 Le 27 novembre 2026, GitHub Pages a déployé la version `c5347e5` depuis `gh-pages`. Les 67 fichiers de cette version correspondent à l’archive de livraison. Les 19 tests automatiques ont réussi. La page publique, les trois modèles jouables et les autres ressources vérifiées en HTTPS correspondent aux fichiers de cette version. Une partie a démarré dans Chromium depuis l’adresse publique. Le chronomètre, la pause et la reprise ont été vérifiés. [Ouvrir le jeu](https://bdaguier-coder.github.io/titan-egg-hunt/)

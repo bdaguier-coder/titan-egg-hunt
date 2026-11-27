@@ -12,3 +12,20 @@
 .touch-preview #joystick,.touch-preview .actions{opacity:1}.touch-preview .action kbd{display:none}.won #result-emblem{animation:reward 1.7s ease-out}.won #medal{animation:reward-glow 2s ease-in-out infinite alternate}@keyframes reward{from{transform:scale(.3) rotate(-25deg);opacity:0}60%{transform:scale(1.2) rotate(8deg);opacity:1}to{transform:scale(1) rotate(0)}}@keyframes reward-glow{to{color:#fff0c2;text-shadow:0 0 16px #e5bd6c88}}
 
 .nav-chevron{width:6px;height:6px;border-top:1px solid #c8b783;border-right:1px solid #c8b783;transform:rotate(45deg);margin-right:3px}
+
+/* Point the cable at the world, with the joystick and actions on top of the scene. */
+#look-zone{inset:0}
+#reticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:12px;height:12px;border:1.5px solid #fff9;border-radius:50%;box-shadow:0 0 0 1px #18302ccc;pointer-events:none}
+#reticle::after{content:"";position:absolute;inset:4px;border-radius:50%;background:#fff}
+#reticle.ready{border-color:#f5d188;box-shadow:0 0 0 1px #44341f,0 0 8px #f5d18855}
+#grapple-hint{top:calc(50% + 18px);white-space:nowrap}
+#shelter-label{position:absolute;left:50%;top:calc(54px + var(--safe-top));transform:translateX(-50%);border:1px solid #8eb699;border-radius:16px;background:#18392fdb;color:#e2f3de;padding:5px 14px;font-size:12px}
+.sword{right:106px;bottom:91px;width:67px;height:67px;color:#fff2ce;border:2px solid #f6d792;background:#634421eb}
+.screen-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;color:#f9f4df}
+.screen-toggle svg{width:18px;height:18px;flex:none}
+.menu-screen-toggle{position:absolute;z-index:3;top:calc(14px + var(--safe-top));right:calc(18px + var(--safe-right));min-height:44px;padding:7px 13px;border:1px solid #ebdcaf70;border-radius:22px;background:#102822d9;font-size:13px}
+#screen-notice{position:fixed;z-index:80;bottom:12%;left:50%;transform:translateX(-50%);width:max-content;max-width:min(480px,85vw);padding:12px 18px;background:#18332ff2;color:#fff7dc;border:1px solid #ccb783;border-radius:12px;text-align:center;pointer-events:none}
+
+#hud{z-index:5}
+#rotate .screen-toggle{position:static;max-width:220px}
+.hud-left .screen-toggle{margin-left:-12px}
