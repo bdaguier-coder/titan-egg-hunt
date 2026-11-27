@@ -7,6 +7,10 @@ Application statique ES modules, Three.js r170 conservé dans `vendor`. Import m
 | `src/main.js` | Écrans, réglages, noms, classement et gestion des erreurs |
 | `src/game.js` | Boucle, caméra, lumière, œufs, géants, partie, capture et rendu |
 | `src/world.js` | Architecture, décors assemblés par matériau, toits et collisions |
+| `src/boroughs.js` | Cinq quartiers, lotissement déterministe, maisons instanciées, portes mobiles et trois niveaux de détail |
+| `src/navigation.js` | Recherche de passage avec deux cartes de dégagement, suivi des rues et contournement des murs |
+| `src/giants.js` et `src/lod.js` | Dix profils morphologiques et silhouettes animées simplifiées à distance |
+| `src/capture.js` | Mouvement de la mâchoire et des dents, repère buccal animé, projections et retour visuel de morsure |
 | `src/actors.js` | Chargement cloné des squelettes, animation, costumes, cape et IK |
 | `src/input.js` | Pointeurs distincts pour joystick et caméra, clavier, boutons |
 | `src/audio.js` | Musique originale synthétisée, ambiance et effets sans réseau |
@@ -29,7 +33,7 @@ Le script `tools/build_characters.py`, exécuté dans Blender 4.3.2, applique le
 
 ## Déplacements
 
-La marche utilise des pas maximaux de 16 ms. Le rez-de-chaussée des vingt maisons utilise les mêmes pans de murs pour les collisions et pour les ouvertures du décor. Le joueur traverse les portes dans les deux sens. Les Titans rencontrent un obstacle sur toute l’emprise de la maison. Un témoin indique quand le joueur est à couvert.
+La marche utilise des pas maximaux de 16 ms. Le rez-de-chaussée des 207 maisons utilise les mêmes pans de murs pour les collisions et pour les ouvertures du décor. Le joueur traverse les portes dans les deux sens. Les Titans rencontrent un obstacle sur toute l’emprise de la maison. Un témoin indique quand le joueur est à couvert.
 
 Un rayon part de la caméra au pixel touché, ou au centre du viseur pour le bouton et le clavier. Le premier impact visible est comparé aux volumes mobiles des Titans puis à la portée du câble mesurée depuis le joueur. Les volumes simples de la ville servent aussi à la caméra et à l’occlusion. Le câble tire par pas de 16 cm au maximum, accepte la direction du joystick, le décrochage et un nouveau tir pendant le vol.
 
@@ -37,11 +41,17 @@ La vue subjective suit la position du contrôleur à hauteur des yeux. Le panora
 
 ## Titans
 
-Une cible visible dans le champ de vision déclenche la course. Après perte de vue, le Titan rejoint brièvement la dernière position observée. Entrer dans une maison interrompt immédiatement la poursuite. Le point d’accroche sur un Titan suit ses déplacements et sa rotation. Une accroche dorsale peut mener à une prise à la nuque. La frappe manuelle à l’épée déclenche la chute. Une approche frontale déclenche la cinématique de capture. Les quatre Titans reviennent au début de chaque partie.
+Une cible visible dans le champ de vision déclenche la course. Après perte de vue, le Titan rejoint brièvement la dernière position observée. Entrer dans une maison interrompt immédiatement la poursuite. Le point d’accroche sur un Titan suit ses déplacements et sa rotation. Une accroche dorsale peut mener à une prise à la nuque. La frappe manuelle à l’épée déclenche la chute. Une approche frontale déclenche la cinématique de capture. Les dix Titans reviennent au début de chaque partie.
+
+## Rendu et collisions de la ville
+
+La surface utile passe de 124,5 × 124,5 m à 278 × 278 m. Le noyau central conserve les départs et les trajets historiques. Huit modules de maison permettent 207 implantations. Les orientations des parcelles, les décalages de rangées, les places ménagées pour les marchés, les passages entre cours et le beffroi différencient les quartiers. Les pièces utilisent des enveloppes ouvertes et des objets 3D. Cent maisons disposent d’un escalier et d’un plancher supérieur. Les objets manipulables par le joueur restent les œufs et l’équipement. La vaisselle, les livres et le mobilier sont décoratifs.
+
+Le grappin vise les surfaces des façades, des toits, des rebords et des portes. Il accélère progressivement et conserve une partie de la vitesse lors du changement de câble ou du décrochage. Les Titans accélèrent à vue et suivent la dernière position aperçue. Les bâtiments restent infranchissables à leur gabarit. Les maisons utilisent le même repère local pour les escaliers, les points de collecte et les collisions quelle que soit leur orientation.
 
 ## Performance
 
-Géométrie statique fusionnée par matériau ; géométrie et textures partagées entre géants ; particules réutilisées ; aucun post-traitement lourd. Qualités Économie, Équilibrée, Élevée et Automatique. Automatique abaisse la résolution après une période de rendu lent. Le logiciel de test et le matériel réel déterminent la cadence ; 30–60 i/s est un objectif, pas une mesure validée sur iPad ou Android.
+L’atlas partagé de 2 048 px couvre les huit familles architecturales. Chaque famille possède trois géométries instanciées. La scène sélectionne les exemplaires dans le champ de vision et réserve les petits objets aux pièces proches. Les lots sont préparés au chargement. Le détail des quartiers s’active pendant le déplacement. Les teintes basse qualité emploient un éclairage Lambert sur les bâtiments et le décor statique. À distance, les silhouettes des géants gardent les poids du squelette avec moins de triangles et une fréquence d’animation réduite. La simulation des géants très éloignés est suspendue. Les ombres dynamiques suivent le joueur sur matériel compatible, hors réglage Économie. Les presets et les mesures figurent dans `TESTS.md`.
 
 ## Évolutions
 

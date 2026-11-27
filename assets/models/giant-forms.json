@@ -1,0 +1,52 @@
+{
+  "Skin": {
+    "offset": 0,
+    "count": 13803,
+    "scale": 0.04754555
+  },
+  "Cloth_shorts": {
+    "offset": 138030,
+    "count": 503,
+    "scale": 0.04868889
+  },
+  "Eyebrow": {
+    "offset": 143060,
+    "count": 124,
+    "scale": 0.03749275
+  },
+  "Eyelash": {
+    "offset": 144300,
+    "count": 250,
+    "scale": 0.03400648
+  },
+  "Eye": {
+    "offset": 146800,
+    "count": 360,
+    "scale": 0.03241074
+  },
+  "Iris": {
+    "offset": 150400,
+    "count": 232,
+    "scale": 0.03243709
+  },
+  "Cornea": {
+    "offset": 152720,
+    "count": 524,
+    "scale": 0.03243816
+  },
+  "Hair_short02": {
+    "offset": 157960,
+    "count": 1794,
+    "scale": 0.16188061
+  },
+  "Teeth": {
+    "offset": 175900,
+    "count": 4494,
+    "scale": 0.04575026
+  },
+  "Tongue": {
+    "offset": 220840,
+    "count": 253,
+    "scale": 0.03934729
+  }
+}

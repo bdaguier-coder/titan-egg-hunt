@@ -1,5 +1,9 @@
 # Historique
 
+## 27 novembre 2026 — version 2.0
+
+La sauvegarde de la 1.2 est la branche `backup/v1.2-before-city-overhaul`. La cité comprend désormais 207 maisons meublées, deux accès par maison, des escaliers, des balcons, des marchés couverts et un beffroi. Les dix géants ont des morphologies distinctes, une poursuite plus rapide et des itinéraires qui tiennent compte de leur largeur. La propulsion, l’inertie, les deux lames et les mains visibles en POV complètent l’équipement. La capture comporte une morsure animée et un réglage d’intensité. La taille des maillages, les textures et les lots rendus sont adaptés à la distance.
+
 ## 27 novembre 2026 — version 1.2
 
 Le bouton **POV** permet de basculer entre la vue extérieure et la vue à hauteur des yeux pendant une partie. Le grappin sort du poignet, la lame apparaît pendant la frappe et la capture suit l’exploratrice. Chaque appareil mémorise sa perspective. La caméra affiche la voûte du ciel jusqu’à l’horizon depuis les bords de la ville.

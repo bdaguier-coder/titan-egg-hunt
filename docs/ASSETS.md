@@ -24,3 +24,9 @@ Inventaire upstream conservé : `assets/models/asset_licenses.json`. Référence
 Licence Poly Haven : https://polyhaven.com/license. Pages des cinq matériaux : https://polyhaven.com/a/cobblestone_floor_04 ; https://polyhaven.com/a/plastered_stone_wall ; https://polyhaven.com/a/clay_roof_tiles_02 ; https://polyhaven.com/a/wood_planks_dirt ; https://polyhaven.com/a/castle_brick_02_white.
 
 Identité originale, sans logo, bande sonore, modèle extrait ou insignia officiel d’Attack on Titan. Le jeu est une création de fans non officielle inspirée de villes fortifiées et de géants humanoïdes.
+
+## Ressources ajoutées en 2.0
+
+`tools/build_giant_forms.py` reconstruit les dix visages et corps à partir des morphologies MakeHuman présentes dans les fichiers CC0. Les déplacements des sommets, y compris pour les dents, la langue, les yeux et les vêtements, sont quantifiés dans `giant-forms.png`. Le fichier JSON décrit les plages par matériau. Les mains de la vue subjective proviennent du corps articulé de l’exploratrice. Le fichier GLB du squelette et des animations reste partagé entre les géants.
+
+`tools/build_town_atlas.py` compose les huit élévations de maisons et les surfaces de menuiserie à partir des matériaux locaux Poly Haven. L’atlas, le kit architectural, les objets de maison et l’équipement additionnel sont originaux. Les feuilles, le tissu de la cape, les ombres de contact et les projections sont générés pour le jeu. Aucun achat ni service d’assets à l’exécution.

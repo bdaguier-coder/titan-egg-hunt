@@ -11,6 +11,12 @@ export class Soundscape {
  jump(){if(this.ctx)this.tone(200,this.ctx.currentTime,.15,.06,'triangle');}
  grapple(){this.noiseHit(.12,.38,2300);if(this.ctx)this.tone(680,this.ctx.currentTime,.28,.07,'triangle');}
  capture(){if(!this.ctx)return;this.mode='capture';const t=this.ctx.currentTime;[55,58.27,82.4,110].forEach(f=>this.tone(f,t,3.5,.13,'sawtooth',this.score));this.noiseHit(.35,.8,160);}
+ bite(intense){if(!this.ctx)return;const t=this.ctx.currentTime;
+  this.tone(54,t,.22,intense?.24:.11,'triangle');this.noiseHit(intense?.27:.095,.14,intense?1250:480);
+  if(intense){this.tone(86,t+.04,.15,.10,'sawtooth');this.tone(42,t+.11,.33,.12);}
+ }
  success(){if(!this.ctx)return;const t=this.ctx.currentTime;[261.6,329.6,392,523.25,659.25,783.99].forEach((f,i)=>this.tone(f,t+i*.13,1.5,.13,'triangle',this.score));}
- update(active,tension=0){if(!this.ctx)return;this.tension=tension;if(!active||!this.music||!this.enabled||this.mode==='capture'){this.next=this.ctx.currentTime+.05;return;}const c=this.ctx;const interval=tension>.2?.24:.36;while(this.next<c.currentTime+.15){const b=this.beat++,t=this.next,root=[146.83,130.81,164.81,110][Math.floor(b/16)%4];if(b%4===0){[1,1.5,2].forEach((m,i)=>this.tone(root*m,t,interval*6,.035,'sawtooth',this.score));this.tone(root/2,t,interval*3,.07,'triangle',this.score);}const seq=[0,7,12,3,7,10,14,7];this.tone(root*2**(seq[b%8]/12),t,interval*2,.035,'triangle',this.score);if(tension>.15&&b%2===0)this.tone(45,t,.18,.1,'sine',this.score);this.next+=interval;}}
+ update(active,tension=0){if(!this.ctx)return;this.tension=tension;if(active&&this.enabled&&this.ctx.currentTime>(this.bellAt??18)){
+  const t=this.ctx.currentTime;this.bellAt=t+31;this.tone(389,t,2,.035);this.tone(617,t+.055,1.2,.015);}
+  if(!active||!this.music||!this.enabled||this.mode==='capture'){this.next=this.ctx.currentTime+.05;return;}const c=this.ctx;const interval=tension>.2?.24:.36;while(this.next<c.currentTime+.15){const b=this.beat++,t=this.next,root=[146.83,130.81,164.81,110][Math.floor(b/16)%4];if(b%4===0){[1,1.5,2].forEach((m,i)=>this.tone(root*m,t,interval*6,.035,'sawtooth',this.score));this.tone(root/2,t,interval*3,.07,'triangle',this.score);}const seq=[0,7,12,3,7,10,14,7];this.tone(root*2**(seq[b%8]/12),t,interval*2,.035,'triangle',this.score);if(tension>.15&&b%2===0)this.tone(45,t,.18,.1,'sine',this.score);this.next+=interval;}}
 }

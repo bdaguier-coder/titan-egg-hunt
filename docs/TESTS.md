@@ -1,4 +1,25 @@
-# Recette — 26 novembre 2026
+# Essais de Titan Egg Hunt
+
+## Version 2.0 · 27 novembre 2026
+
+Trente tests Node couvrent la logique existante, les deux accès de chacune des 207 parcelles, les repères des maisons orientées, les escaliers, deux gabarits de navigation, les vitesses de poursuite et la chronologie de la mâchoire. Les trois modèles GLB disposent d’un squelette et de douze clips chacun. Les dépendances hors ligne sont contrôlées à la construction.
+
+Les essais suivants utilisent Chromium, WebGL 2 et un écran de 1 024 × 640. Le clavier, les touchers et les changements de vue traversent les commandes du jeu. Les scènes reproductibles de combat et d’escalier fixent la position initiale des acteurs. La longue séquence de vol utilise la visée centrale du jeu et des pas de simulation de 16 ms.
+
+| Situation | Vérification effectuée |
+|---|---|
+| Départ et chasse | Chargement des dix corps, déplacement au clavier, collecte du premier œuf, score et huit types d’emplacements présents |
+| Maisons | Entrée, perte de vue du Titan, sortie, ascension d’un escalier jusqu’au plancher à 3,26 m. Inspection du mobilier en POV |
+| Grappin et propulsion | Cinq prises successives de façade. Après la première, altitude minimale supérieure à 6 m et vitesse de traction atteignant 45 m/s |
+| Poursuite et combat | Démarrage de la course à vue. Prise dorsale, montée, frappe manuelle et chute. Le tir frontal déclenche la capture |
+| Capture | Géants de 3, 8,2 et 15 m. Test en vue subjective et extérieure. Levée de la joueuse, arrivée de la main à proximité de la bouche, déclenchement unique de la morsure et fin de partie. Projections activées ou supprimées selon le réglage |
+| Commandes | Deux lames en POV, bascule dans les deux sens pendant une accroche, persistance de la caméra après rechargement. Plein écran et retour depuis le menu et la pause dans Chromium |
+| Hors connexion | Après mise en cache complète, coupure réseau du navigateur, rechargement, démarrage d’une nouvelle partie et activation du POV |
+| Stabilité | Aucun événement d’erreur JavaScript pendant les parcours vérifiés |
+
+### Cadence observée
+
+Chromium utilise ici le moteur de rendu logiciel SwiftShader. Sur une vue de rue tenue fixe, 24 intervalles d’affichage par qualité ont donné 11,2 images/s en Économie, 6,9 en Équilibrée et 4,7 en Élevée. La résolution interne était respectivement la moitié, 63 % et 80 % de la taille de l’écran. Sur 35 intervalles pendant une partie active en Économie, le moteur a rendu 7,3 images/s, environ 132 000 triangles et 138 appels de dessin pour cette vue. Les ombres dynamiques étaient désactivées sur ce moteur logiciel. Ces mesures portent sur des séquences courtes. L’objectif de 30 à 60 images/s reste à vérifier sur une tablette physique avec GPU accéléré, ainsi que Safari iPad, le son sur les haut-parleurs de l’appareil et la chauffe en partie prolongée.
 
 ## Version 1.2 · 27 novembre 2026
 
