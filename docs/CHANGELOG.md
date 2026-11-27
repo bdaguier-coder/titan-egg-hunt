@@ -1,0 +1,11 @@
+# Historique
+
+## 26 novembre 2026 — première construction et recette locale
+
+Création du jeu statique Three.js, de la ville à vingt maisons, du marché, de la fontaine et de l’enceinte. Intégration et transformation de modèles humains articulés CC0 ; deux exploratrices habillées, capes et équipement originaux ; quatre géants de tailles, visages et silhouettes distincts.
+
+Création du menu, de l’illustration originale, du logo, des icônes, des écrans et du classement. Ajout de la partie de 180 secondes, de 36 œufs, du score, des commandes tactiles/clavier, des collisions, de la gravité et du grappin. Musique et effets synthétisés localement. Capture procédurale avec bras articulé, levage, cadrage et coupure au noir.
+
+Après essais : correction de la priorité CSS du bouton Jouer, densification de la ville, amélioration des arbres et des fanions, forme arrondie des œufs, adaptation du rendu logiciel, correction de la dérive cumulative des articulations, amélioration des capes et des visages, masquage des Titans non animés pendant la sélection, collisions des accessoires, des cheminées et des troncs.
+
+Dix-neuf tests automatiques réussis ; parties, défaite, victoire à trois minutes, sélection, format tablette, commandes au pointeur et lancement sans serveur observés. Ressources et licences documentées. La mission demeure ouverte jusqu’à la création du dépôt, la publication et la vérification de l’URL publique. Les tests sur tablette physique restent distincts et à effectuer.

@@ -1,0 +1,68 @@
+# Recette — 26 novembre 2026
+
+La construction et les essais locaux ont été réalisés. La publication publique et les essais sur de véritables tablettes restent nécessaires avant réception complète. Les constatations suivantes ne constituent pas un relevé de performances matérielles sur iPad ou Android.
+
+## Tests automatisés effectivement exécutés
+
+`node --test tests/*.test.js` : **19 tests passés, 0 échec** lors du dernier passage.
+
+| Vérification | Résultat |
+|---|---|
+| Deux pointeurs distincts : joystick et caméra simultanés | Passé sur la vraie classe Controls avec événements synthétiques |
+| Annulation du joystick sans arrêter le second pointeur | Passé |
+| Clavier, course, saut et remise à zéro après perte de focus | Passé |
+| Absence d’actions tactiles quand le jeu est désactivé | Passé |
+| Cent tirages : 36 emplacements distincts, 23 au sol et 13 sur les toits | Passé |
+| Renouvellement des positions entre deux chasses | Passé |
+| Catégories, total maximal de 820 et seuils des médailles | Passé |
+| Chronomètre et dernière seconde, sans valeur négative | Passé |
+| Blocage des quatre faces d’un bâtiment | Passé |
+| Déplacement rapide subdivisé sans traverser une façade | Passé |
+| Gravité et réception au sol et sur un toit | Passé |
+| Grappin : montée verticale, franchissement et arrivée au toit | Passé |
+| Classement trié et limité à vingt entrées | Passé |
+| Stockage corrompu ou indisponible sans blocage du jeu | Passé |
+| Cheminée : obstacle au niveau du toit, aucun obstacle fantôme au sol | Passé sur la fonction de collision réelle |
+| Tronc et franchissement d’une caisse au-dessus de sa hauteur | Passé |
+| Pentes des toits, réception et absence de téléportation depuis le sol | Passé |
+| Limite de ville cohérente avec les murs | Passé |
+| Cent corrections de capture sans dérive d’une animation constante | Passé sur un Actor réel avec squelette de test |
+
+`python3 tools/verify_assets.py` : trois GLB articulés vérifiés, douze animations présentes dans chacun, aucun lien d’image externe dans les GLB, icônes du manifeste présentes, trente-quatre ressources de fonctionnement hors ligne présentes. Vérification syntaxique des modules JavaScript passée.
+
+## Essais effectivement observés dans le navigateur
+
+Le navigateur de contrôle initial ne permettait pas de créer un contexte WebGL. Les essais 3D ont ensuite été effectués avec un Chromium officiel distinct, rendu logiciel SwiftShader, contrôlé par l’interface native. Les illustrations du menu n’ont pas été utilisées comme preuve du rendu en jeu.
+
+| Parcours | Constat |
+|---|---|
+| Ouverture et menu | Chargement achevé, bouton Jouer et menus visibles |
+| Sélection des personnages | Les deux exploratrices sont visibles en 3D, avec coiffures différentes ; la sélection et le nom changent |
+| Partie et caméra à la troisième personne | Ville texturée, exploratrice, géants, œufs, interface et chronomètre affichés |
+| Marche et collecte au clavier | Œuf récupéré, compteur incrémenté, score observé à 10 et 25 selon la partie |
+| Détection et capture | Contact déclenche la cinématique, saisie/levage et coupure au noir, puis écran de défaite |
+| Corrections de capture | Une dérive cumulative du squelette a été identifiée, corrigée par restauration de la pose animée, puis la séquence a été rejouée |
+| Statistiques de défaite | Œufs, score, temps de survie, record et reprise visibles |
+| Grappin et toits | Propulsion au-dessus des maisons, câble visible, réception et maintien sur le toit observés |
+| Réception après saut | Stabilité du personnage sur le toit observée après l’action |
+| Pause, reprise et relance | Parcours effectués pendant les essais |
+| Victoire réelle à 180 secondes | Écran Mission accomplie, survie 03:00 et médaille Bronze observés |
+| Persistance | Record de 25 conservé et réutilisé après plusieurs rechargements, puis consultation du classement à compléter si non faite |
+| Format tablette 1024 × 640 | Interface complète sans débordement, joystick et boutons visibles |
+| Commandes au pointeur dans ce format | Maintien sur le joystick provoque une collecte de 50 points ; glissement à droite modifie la caméra |
+| Orientation 640 × 1024 | Message demandant le paysage affiché ; la partie se met en pause |
+| Hors connexion au serveur | Serveur HTTP de test arrêté, ouverture d’index.html depuis le cache réussie, modèles chargés et partie 3D avec grappin lancée sans serveur |
+
+Le format tablette utilise `tests/tablet.html`, une fenêtre du jeu dans un cadre de dimensions fixes. Il ne simule pas le GPU, le système d’exploitation ni la gestion tactile matérielle d’un iPad. L’émulation tactile par les outils de développement du navigateur était interdite par la configuration de l’environnement ; cette restriction n’a pas été contournée. Les deux pointeurs simultanés ont donc été vérifiés par les tests synthétiques du contrôleur, séparément du test visuel de format.
+
+## Limites et vérifications encore ouvertes
+
+Le rendu logiciel de test a affiché environ 3 à 11 images/s selon la vue et la taille de la fenêtre. **Ce résultat ne prouve pas l’objectif de 30–60 images/s sur tablette**, qui reste à mesurer. La scène compte environ 390–410 k triangles dans les vues relevées. La qualité Économie désactive les ombres ; Automatique réduit la résolution si nécessaire. Le classement reste local à un navigateur et un appareil. La musique est une synthèse originale adaptative, pas un enregistrement d’orchestre. La ville est un extérieur compact ; les maisons n’ont pas d’intérieurs visitables. Les géants utilisent des variations d’un maillage CC0 commun et une IA simple.
+
+Les cinématiques sont procédurales ; une validation de leur cadrage aux quatre tailles de géants reste souhaitable. La détection et les collisions générales ont été essayées, mais une exploration exhaustive de chaque façade et de chaque angle de caméra n’a pas été réalisée. Les collisions des cheminées et des troncs et la correction de dérive sont couvertes par les cinq derniers tests, utilisant les modules réels. Une exploration manuelle exhaustive reste à faire.
+
+Adresse publique, dépôt GitHub et publication : **en attente d’accès au navigateur GitHub authentifié**. Aucune URL de jeu publique n’a été déclarée fonctionnelle.
+
+## Vérifications sur appareils physiques
+
+Safari iPad et Chrome Android : deux doigts réels simultanés, confort/latence, plein écran, orientation, son après geste initial, ajout à l’écran d’accueil, persistance, lancement en mode avion, mémoire, chauffe et cadence pendant plusieurs parties. Le code de manifeste et le cache sont préparés ; l’installation sur tablette physique n’a pas été effectuée.

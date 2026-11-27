@@ -1,0 +1,26 @@
+# Ressources et licences
+
+Toutes les ressources nécessaires à l’exécution sont intégrées. Les liens ci-dessous servent de références de provenance, jamais de CDN à l’exécution.
+
+| Ressource | Auteur / source | Licence | Utilisation |
+|---|---|---|---|
+| Corps, squelette, yeux, dents, cheveux, vêtements et animations | Kasper Olesen, CharacterCreator ; ressources MakeHuman/MPFB | CC0-1.0 pour les exports `output/` | Sources GLB dans `assets/models`, trois GLB transformés par Blender |
+| Pavés `cobblestone_floor_04` | Poly Haven | CC0-1.0 | Sol, couleur et normale 1K |
+| Enduit `plastered_stone_wall` | Poly Haven | CC0-1.0 | Façades, couleur et normale 1K |
+| Tuiles `clay_roof_tiles_02` | Poly Haven | CC0-1.0 | Toits, couleur et normale 1K |
+| Bois `wood_planks_dirt` | Poly Haven | CC0-1.0 | Bois, couleur et normale 1K |
+| Pierre `castle_brick_02_white` | Poly Haven | CC0-1.0 | Enceinte, tours, soubassements |
+| Three.js r170, GLTFLoader, SkeletonUtils, BufferGeometryUtils | Three.js contributors | MIT | Copie locale, notice `vendor/LICENSE-three.txt` |
+| Architecture, œufs, interface, blason, cape, équipement et effets | Créations originales pour ce projet | MIT pour le code, CC0 pour les ressources créées spécifiquement | Géométrie et textures générées dans le jeu |
+| Illustration du menu | Création originale avec le générateur d’images intégré de ChatGPT | Contenu généré pour ce projet ; ne pas étiqueter comme une ressource CC0 tierce | `assets/images/title.webp` |
+| Musique et sons | Synthèse originale programmée pour ce projet | MIT pour le code, CC0 pour la composition originale et ses sons synthétisés | Web Audio, pas d’échantillon ou d’enregistrement tiers |
+
+Provenance des modèles : https://github.com/kblood/CharacterCreator
+
+Licence explicite des exports CC0 : https://github.com/kblood/CharacterCreator/blob/master/LICENSE-NOTES.md ; copie conservée dans `docs/LICENSE-NOTES.md`. Cette licence est distincte de la licence GPL du code upstream. Seuls les exports CC0 ont été repris, pas son code d’exécution ou ses scripts.
+
+Inventaire upstream conservé : `assets/models/asset_licenses.json`. Référence MakeHuman : https://raw.githubusercontent.com/makehumancommunity/makehuman/master/LICENSE.md.
+
+Licence Poly Haven : https://polyhaven.com/license. Pages des cinq matériaux : https://polyhaven.com/a/cobblestone_floor_04 ; https://polyhaven.com/a/plastered_stone_wall ; https://polyhaven.com/a/clay_roof_tiles_02 ; https://polyhaven.com/a/wood_planks_dirt ; https://polyhaven.com/a/castle_brick_02_white.
+
+Identité originale, sans logo, bande sonore, modèle extrait ou insignia officiel d’Attack on Titan. Le jeu est une création de fans non officielle inspirée de villes fortifiées et de géants humanoïdes.
