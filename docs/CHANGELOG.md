@@ -1,5 +1,9 @@
 # Historique
 
+## 27 novembre 2026 — version 1.2
+
+Le bouton **POV** permet de basculer entre la vue extérieure et la vue à hauteur des yeux pendant une partie. Le grappin sort du poignet, la lame apparaît pendant la frappe et la capture suit l’exploratrice. Chaque appareil mémorise sa perspective. La caméra affiche la voûte du ciel jusqu’à l’horizon depuis les bords de la ville.
+
 ## 27 novembre 2026 — version 1.1
 
 Ajout de la visée tactile directe, d’un viseur pour le tir au bouton et d’accroches sur les surfaces du décor et les Titans. En vol, on peut corriger la trajectoire, changer de cible ou se décrocher. Les vingt maisons disposent d’un rez-de-chaussée meublé accessible par deux portes. Les Titans courent à vue. Une approche frontale déclenche une capture et une prise dorsale permet la frappe à la nuque. Le score reste celui des œufs. Le plein écran se commande depuis l’accueil, la partie et le menu de pause.

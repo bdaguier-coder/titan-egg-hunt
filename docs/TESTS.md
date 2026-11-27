@@ -1,5 +1,9 @@
 # Recette — 26 novembre 2026
 
+## Version 1.2 · 27 novembre 2026
+
+Les 26 tests Node couvrent également l’origine et la direction du viseur en POV et l’affichage de l’épée lors de la frappe. En Chromium avec commandes tactiles simulées, la bascule a été vérifiée dans les deux sens, au sol et accroché à une façade. Après rechargement, la sélection de la deuxième exploratrice affiche le personnage en extérieur puis retrouve le POV au lancement. En vue subjective, le tir dans le dos, la montée, la frappe à la nuque, la capture de face et l’entrée dans un refuge ont été essayés dans la scène 3D. La fluidité sur tablette physique reste à vérifier.
+
 ## Version 1.1 · 27 novembre 2026
 
 Les 24 tests Node passent. Ils couvrent notamment les points de visée distincts, la portée, l’occlusion par un mur, l’orientation du Titan, le déplacement de l’ancrage, l’accès par les portes, le refuge et les conditions nécessaires pour déclencher une frappe.

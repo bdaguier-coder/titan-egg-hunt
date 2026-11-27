@@ -29,3 +29,7 @@
 #hud{z-index:5}
 #rotate .screen-toggle{position:static;max-width:220px}
 .hud-left .screen-toggle{margin-left:-12px}
+
+#pov-toggle{width:46px;min-height:42px;margin-left:-12px;font:700 10px system-ui;letter-spacing:.07em;color:#f8f4df}
+#pov-toggle[aria-pressed=true]{background:#d3b575;color:#182b26;border-color:#f5dc9d}
+@media(max-width:740px){.hud-left{gap:9px}.hud-left .screen-toggle,#pov-toggle{margin-left:0}#pov-toggle{width:43px}}

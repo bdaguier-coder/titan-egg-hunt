@@ -10,6 +10,8 @@ En paysage, déplace l’exploratrice avec le joystick. Touche le point où tu v
 
 Les Titans courent s’ils te voient. Les deux portes de chaque maison mènent à une pièce où tu peux te mettre à l’abri. Pour vaincre un Titan, arrive derrière lui, accroche son dos et attends que le bouton **Épée** apparaisse à la nuque. Il faut déclencher la frappe avant qu’il te décroche. De face, il peut te saisir pendant l’approche.
 
+Touche **POV** à côté du plein écran pour voir à hauteur des yeux. Le même bouton rétablit la vue derrière l’exploratrice, y compris pendant un trajet au grappin. Le choix est mémorisé sur l’appareil.
+
 **Plein écran** est disponible à l’accueil, en partie et dans la pause. Au clavier, déplace-toi avec ZQSD, WASD ou les flèches. E tire le grappin, F utilise l’épée à la nuque, Espace saute ou décroche, Maj active la course. P ou Échap met le jeu en pause.
 
 Les parties durent 180 secondes et proposent 36 œufs : 22 classiques à 10 points, 8 rares à 25, 4 dorés à 50 et 2 légendaires à 100. Total maximal : 820. Les emplacements changent parmi les rues et les toits. Les scores restent dans le navigateur et sur l’appareil utilisés.
@@ -38,6 +40,6 @@ Sur iPad, ouvrir le jeu dans Safari et choisir **Partager → Sur l’écran d�
 
 ## Documents
 
-`docs/ARCHITECTURE.md` décrit les modules et les évolutions. `docs/ASSETS.md` documente les ressources et leurs licences. Vingt-quatre tests automatisés passent. Des parties ont été lancées dans un navigateur 3D, dont une victoire à 180 secondes, des captures et un essai sans serveur disponible. Les performances matérielles restent à mesurer sur tablette.
+`docs/ARCHITECTURE.md` décrit les modules et les évolutions. `docs/ASSETS.md` documente les ressources et leurs licences. Vingt-six tests automatisés passent. Des parties ont été lancées dans un navigateur 3D, dont une victoire à 180 secondes, des captures et un essai sans serveur disponible. Les performances matérielles restent à mesurer sur tablette.
 
 `docs/TESTS.md` distingue les tests exécutés des vérifications encore nécessaires. `docs/ART_DIRECTION.md` contient la direction artistique et la provenance de l’illustration.

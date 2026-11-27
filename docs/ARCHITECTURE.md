@@ -13,6 +13,7 @@ Application statique ES modules, Three.js r170 conservé dans `vendor`. Import m
 | `src/rules.js` | Règles, tirages d’emplacements, valeurs et classement |
 | `src/physics.js` | Résolution des obstacles et gravité |
 | `src/traversal.js` | Visée par rayon, points d’accroche, position de la nuque et champ de vision |
+| `src/pov.js` | Caméra à hauteur des yeux, guide de câble et représentation de l’épée en vue subjective |
 | `src/fullscreen.js` | Entrée et sortie du plein écran, retour du navigateur et repli sur mobile |
 | `sw.js` | Cache PWA limité au périmètre de ce jeu |
 
@@ -31,6 +32,8 @@ Le script `tools/build_characters.py`, exécuté dans Blender 4.3.2, applique le
 La marche utilise des pas maximaux de 16 ms. Le rez-de-chaussée des vingt maisons utilise les mêmes pans de murs pour les collisions et pour les ouvertures du décor. Le joueur traverse les portes dans les deux sens. Les Titans rencontrent un obstacle sur toute l’emprise de la maison. Un témoin indique quand le joueur est à couvert.
 
 Un rayon part de la caméra au pixel touché, ou au centre du viseur pour le bouton et le clavier. Le premier impact visible est comparé aux volumes mobiles des Titans puis à la portée du câble mesurée depuis le joueur. Les volumes simples de la ville servent aussi à la caméra et à l’occlusion. Le câble tire par pas de 16 cm au maximum, accepte la direction du joystick, le décrochage et un nouveau tir pendant le vol.
+
+La vue subjective suit la position du contrôleur à hauteur des yeux. Le panoramique et l’inclinaison pilotent le même rayon de visée dans les deux vues. Le câble rejoint le guide du poignet en vue subjective. Durant la capture, la caméra suit le personnage soulevé et regarde le Titan. Le choix de perspective utilise le champ booléen `pov` des réglages locaux. Les profils existants démarrent en vue extérieure.
 
 ## Titans
 
