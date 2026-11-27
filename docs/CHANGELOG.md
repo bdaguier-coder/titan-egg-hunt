@@ -1,5 +1,9 @@
 # Historique
 
+## 27 novembre 2026 — version 2.0.1
+
+Pendant la capture, le cadrage POV se décale du côté libre de la main. Les lèvres, la langue et les deux arcades suivent la morphologie du géant pendant l’ouverture et la fermeture de la mâchoire. Le son et les projections se déclenchent au contact. Les deux intensités ont été essayées sur trois gabarits.
+
 ## 27 novembre 2026 — version 2.0
 
 La sauvegarde de la 1.2 est la branche `backup/v1.2-before-city-overhaul`. La cité comprend désormais 207 maisons meublées, deux accès par maison, des escaliers, des balcons, des marchés couverts et un beffroi. Les dix géants ont des morphologies distinctes, une poursuite plus rapide et des itinéraires qui tiennent compte de leur largeur. La propulsion, l’inertie, les deux lames et les mains visibles en POV complètent l’équipement. La capture comporte une morsure animée et un réglage d’intensité. La taille des maillages, les textures et les lots rendus sont adaptés à la distance.

@@ -298,7 +298,8 @@ export class Game {
   const mouth=t.jaw.mouth(),front=v3(Math.sin(a.root.rotation.y),0,Math.cos(a.root.rotation.y));
   if(ct>=BITE_TIME&&!this.bit){this.bit=true;this.sound.bite(this.settings.intense);if(this.settings.intense)this.bites.hit(mouth,a.root.rotation.y,Math.max(.65,h/9));}
   this.bites.update(dt,this.settings.pov);
-  if(ct>1.15){const k=smooth((ct-1.15)/2.3);const grip=mouth.clone().addScaledVector(front,.22).add(v3(0,-.38,0));handTarget.lerp(grip,k);handTarget.y+=Math.sin(k*Math.PI)*h*.13;}
+  if(ct>1.15){const k=smooth((ct-1.15)/2.3);const wristSide=v3(front.z,0,-front.x);
+   const grip=mouth.clone().addScaledVector(front,.26).addScaledVector(wristSide,-Math.min(.38,h*.045)).add(v3(0,-.54,0));handTarget.lerp(grip,k);handTarget.y+=Math.sin(k*Math.PI)*h*.13;}
   a.reach(handTarget);for(const name of ['index_01_r','index_02_r','middle_01_r','middle_02_r','ring_01_r','pinky_01_r'])if(a.bones[name])a.bones[name].rotateX(.45*smooth((ct-.9)/.5));const hand=a.point('hand_r');if(ct>1.1){const gripPoint=hand.clone().add(v3(0,-.8,0));this.player.root.position.copy(this.captureStart).lerp(gripPoint,smooth((ct-1.1)/.35));this.player.root.rotation.y=this.capturePlayerRot+Math.sin(ct*2)*.15;this.player.root.rotation.z=Math.sin(ct*4)*.12+.25*smooth((ct-1.2)/1.7);}this.player.update(dt,this.time);
   const impact=smooth((ct-BITE_TIME)/.08)*(1-smooth((ct-BITE_TIME-.08)/.23));
   if(ct>BITE_TIME+.14&&!this.settings.pov)this.player.root.visible=false;
@@ -308,10 +309,12 @@ export class Game {
    const front=v3(Math.sin(a.root.rotation.y),0,Math.cos(a.root.rotation.y));
    const gap=eye.clone().sub(mouth).dot(front);
    const gapMin=Math.max(.47,h*.091);if(gap<gapMin)eye.addScaledVector(front,gapMin-gap);
+   const side=v3(front.z,0,-front.x),lift=smooth((ct-1.25)/1.7);
+   eye.addScaledVector(side,Math.min(.95,h*.115)*lift);eye.addScaledVector(front,h*.047*lift);eye.y-=.23*lift;
    this.camera.position.copy(eye);if(!this.settings.stable)this.camera.position.addScaledVector(front,.23*impact);
    const targetRotation=new THREE.Quaternion().setFromRotationMatrix(
     new THREE.Matrix4().lookAt(eye,mouth,this.camera.up));
-   this.camera.quaternion.slerp(targetRotation,1-Math.exp(-dt*5));
+   this.camera.quaternion.slerp(targetRotation,1-Math.exp(-dt*(ct>2?14:6)));
    this.camera.updateMatrixWorld();
   }else{
    const focus=this.captureStart.clone().lerp(mouth,smooth((ct-.4)/3.6));focus.y+=.6;const front=v3(Math.sin(a.root.rotation.y),0,Math.cos(a.root.rotation.y)),side=v3(front.z,0,-front.x);const desired=t.pos.clone().addScaledVector(front,h*.85).addScaledVector(side,Math.min(4.3,h*.45));desired.y=h*.6;desired.lerp(this.captureCamera,1-smooth(ct/.9));this.camera.position.lerp(desired,Math.min(1,dt*4));this.camera.lookAt(focus);

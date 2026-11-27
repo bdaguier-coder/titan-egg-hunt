@@ -6,7 +6,7 @@ export class Actor {
  constructor(template,{height=1.72,female=false,variant=0,forms=null}={}){
   this.root=new THREE.Group();this.model=clone(template.scene);this.root.add(this.model);this.mixer=new THREE.AnimationMixer(this.model);this.actions={};this.bones={};
   const box=new THREE.Box3().setFromObject(this.model),size=box.getSize(new THREE.Vector3()),scale=height/size.y;this.model.scale.setScalar(scale);this.model.position.y=-box.min.y*scale;this.scale=scale;this.height=height;
-  this.model.traverse(o=>{if(forms&&o.isMesh)o.geometry=shapeGiant(o,variant,forms);if(o.isBone)this.bones[o.name]=o;if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const skin= /Body/.test(o.name);const hair=/hair/i.test(o.name);if(!female&&variant===1&&hair)o.visible=false;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();for(const m of (Array.isArray(o.material)?o.material:[o.material])){
+  this.model.traverse(o=>{if(forms&&o.isMesh){const rest=o.geometry;o.geometry=shapeGiant(o,variant,forms);o.userData.restPositions=rest.attributes.position;}if(o.isBone)this.bones[o.name]=o;if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const skin= /Body/.test(o.name);const hair=/hair/i.test(o.name);if(!female&&variant===1&&hair)o.visible=false;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();for(const m of (Array.isArray(o.material)?o.material:[o.material])){
    if(skin)m.color.set(female?0xf8d8bc:giants[variant][3]);
    if(hair)m.color.set(female?(variant?0x49302c:0x463225):giants[variant][4]);
    if(/jacket/i.test(o.name))m.color.set(female?(variant?0xbca477:0xb6976a):0x736252);
