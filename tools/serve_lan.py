@@ -65,7 +65,7 @@ class Handler(BaseHTTPRequestHandler):
    if op!='send' or data.get('key') not in peers:return self.reply(403,{})
    room['seen']=now
    message=data.get('message')
-   if not isinstance(message,dict) or message.get('type') not in {'city','race-state','race-end','runner','strike','nape','ready','start','move','state','grab','quit','pause','resume','end'}:return self.reply(400,{})
+   if not isinstance(message,dict) or message.get('type') not in {'city','race-state','race-end','runner','strike','nape','caught','ready','start','move','state','grab','quit','pause','resume','end'}:return self.reply(400,{})
    packet=json.dumps(message,separators=(',',':'))
    for key,out in peers.items():
     if key!=data['key']:

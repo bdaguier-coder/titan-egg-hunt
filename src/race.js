@@ -33,7 +33,17 @@ export class Race{
     m.titans.forEach(([id,x,y,z,yaw,anim,dead])=>{const t=g.titans[id];if(!t)return;t.pos.set(x,y,z);t.actor.root.rotation.y=yaw;t.defeated=dead;t.actor.root.visible=!dead;t.actor.setAnimation(anim);});
    }
   }else if(m.type==='race-end'&&this.index===1)this.end(m.dead,m.scores,m.counts);
+  else if(m.type==='caught'&&!this.index&&['playing','paused'].includes(g.state)){
+   const t=g.titans[m.id];
+   if(t&&!t.defeated&&Array.isArray(m.p)&&m.p.length===3&&m.p.every(Number.isFinite)){
+    const [x,y,z]=m.p;if(Math.hypot(x-t.pos.x,z-t.pos.z)<t.height*.45+2&&y<t.height+2)this.end(1);
+   }
+  }
   else if(m.type==='nape'&&!this.index){const t=g.titans[m.id];if(t&&this.other.root.position.distanceTo(t.pos)<t.height+3){t.defeated=true;t.fallTime=0;}}
+ }
+ caught(t){
+  if(this.index===0){this.end(0);return;}
+  this.d.send({type:'caught',id:t.id,p:this.g.player.root.position.toArray()});
  }
  end(dead,scores=this.scores,counts=this.counts){
   if(this.finished)return;this.finished=true;this.scores=scores;this.counts=counts;this.hud();

@@ -14,6 +14,9 @@ export class Citizens{
    const mixer=new T.AnimationMixer(root),actions=Object.fromEntries(template.animations.filter(c=>['walk','run','idle','fall'].includes(c.name)).map(c=>[c.name,mixer.clipAction(c)]));
    return {pivot,mixer,actions,name:''};
   });
+  this.chips=new T.InstancedMesh(new T.DodecahedronGeometry(1),new T.MeshLambertMaterial({color:0x897565}),32);
+  this.chips.count=0;this.chips.frustumCulled=false;g.scene.add(this.chips);
+  this.fragments=Array.from({length:32},()=>({p:new T.Vector3(),v:new T.Vector3(),life:0}));this.chipCursor=0;
   this.colors=new Map();this.pose=new T.Object3D();this.people=[];this.parts=[];
   const cloth=new T.MeshLambertMaterial();
   for(const [part,geometry] of [['coat',new T.CylinderGeometry(.19,.28,.59,8)],['face',new T.SphereGeometry(.154,8,6)],['hair',new T.SphereGeometry(.157,8,5,0,Math.PI*2,0,1.6)],['leg',new T.CapsuleGeometry(.073,.57,2,5)],['arm',new T.CapsuleGeometry(.066,.39,2,5)]]){
@@ -22,6 +25,7 @@ export class Citizens{
  }
  reset(){
   const houses=this.g.world.buildings;for(const b of houses)if(b.damage)this.g.world.damage(b,0);
+  for(const f of this.fragments)f.life=0;this.chips.count=0;
   this.people=Array.from({length:96},(_,i)=>{
    const b=houses[i<18?i%18:(i*47)%houses.length],side=i%2?1:-1;
    const p=vec(lotPoint(b,0,side*(i%4?7.3:2.3)));
@@ -46,7 +50,13 @@ export class Citizens{
   if(b.damage>=2){
    g.routes.grids.clear();
    for(const e of g.eggs){if(!e.collected&&e.roof&&Math.abs(e.x-b.x)<b.w*.58&&Math.abs(e.z-b.z)<b.d*.68&&b.damage===4){e.y=.7;g.eggMeshes[e.id].position.y=.7;}}
-  }this.spatial('break',b);if(flat(g.camera.position,b)<36){g.cameraShake=Math.max(g.cameraShake||0,.17);for(let i=0;i<5;i++)g.kickDust({pos:vec(lotPoint(b,i-2,5.4)),height:4,actor:{root:{rotation:{y:0}}}});}}
+  }this.spatial('break',b);if(flat(g.camera.position,b)<46){
+   for(let i=0;i<8;i++){
+    const f=this.fragments[this.chipCursor++%this.fragments.length],p=lotPoint(b,(i-3.5)*.9,5.6);
+    f.p.set(p.x,Math.min(b.h,2+b.damage*1.3+Math.sin(i)),p.z);f.v.set(Math.cos(i*3)*2,1+i%4,Math.sin(i*3)*2);
+    if(b.turn)f.v.x+=2;else f.v.z+=2;f.life=1.8;f.angle=i;f.radius=.13+(i%3)*.085;
+   }
+   g.cameraShake=Math.max(g.cameraShake||0,.17);for(let i=0;i<5;i++)g.kickDust({pos:vec(lotPoint(b,i-2,5.4)),height:4,actor:{root:{rotation:{y:0}}}});}}
  building(t){return this.g.world.buildings.filter(b=>b.id%3!==1&&!(b.damage>=4)).sort((a,b)=>flat(a,t.pos)-flat(b,t.pos))[0];}
  strike(t,kind){
   const b=this.building(t);
@@ -122,7 +132,15 @@ export class Citizens{
    if(t.inspected){const dest=vec(t.inspected);dest.y=t.inspected.h*.48;t.actor.reach(dest);}
    if(t.attackKind==='ground')t.actor.bones.upperarm_r?.rotateX(.8*Math.sin(Math.PI*Math.max(0,t.attackUntil-g.time)));
    const n=this.people.find(n=>n.held===t);if(n)t.actor.reach(n.p.clone().add(new T.Vector3(0,1,0)));}
-  this.draw(dt);
+  this.chips.count=0;
+  for(const f of this.fragments){
+   if(f.life<=0)continue;f.life-=dt;f.v.y-=9.8*dt;f.p.addScaledVector(f.v,dt);
+   if(f.p.y<f.radius){f.p.y=f.radius;f.v.multiplyScalar(.38);f.v.y=Math.abs(f.v.y);}
+   f.angle+=dt*f.v.length();this.pose.position.copy(f.p);this.pose.rotation.set(f.angle,f.angle*.6,0);
+   this.pose.scale.setScalar(f.radius*Math.min(1,Math.max(0,f.life)*3));this.pose.updateMatrix();
+   this.chips.setMatrixAt(this.chips.count++,this.pose.matrix);
+  }
+  this.chips.instanceMatrix.needsUpdate=true;this.draw(dt);
  }
  draw(dt){const g=this.g;
   const closest=this.people.filter(n=>!n.dead&&flat(n.p,g.camera.position)<14).sort((a,b)=>flat(a.p,g.camera.position)-flat(b.p,g.camera.position)).slice(0,this.detail.length);
