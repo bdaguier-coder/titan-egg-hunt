@@ -36,6 +36,14 @@ jobs:
           for i in {1..90}; do kill -0 "$pid" || { tail -80 "$RUNNER_TEMP/tablet.log"; exit 1; }; if adb devices | grep -q emulator; then break; fi; sleep 2; done
           timeout 90 adb wait-for-device || { tail -80 "$RUNNER_TEMP/tablet.log"; exit 1; }
           for i in {1..120}; do if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi; sleep 3; done
+          adb() {
+            for attempt in {1..6}; do
+              if command adb "$@"; then return 0; fi
+              sleep 3
+              timeout 45 "$ANDROID_HOME/platform-tools/adb" wait-for-device || true
+            done
+            return 1
+          }
           adb shell wm size 1280x800
           adb shell wm density 180
           adb shell settings put system user_rotation 0
