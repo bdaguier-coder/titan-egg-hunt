@@ -34,20 +34,21 @@ export class Actor {
   const fabric=new THREE.CanvasTexture(weave);fabric.colorSpace=THREE.SRGBColorSpace;
   const m=new THREE.MeshStandardMaterial({map:fabric,side:THREE.DoubleSide,roughness:.93});this.cape=new THREE.Mesh(g,m);this.cape.castShadow=true;this.root.add(this.cape);
   // Original embroidered compass emblem, a separate texture rather than an AOT insignia.
-  const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');ctx.clearRect(0,0,256,256);ctx.strokeStyle='#d6c39c';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(128,35);ctx.lineTo(188,80);ctx.lineTo(175,162);ctx.lineTo(128,209);ctx.lineTo(81,162);ctx.lineTo(68,80);ctx.closePath();ctx.stroke();ctx.beginPath();ctx.moveTo(128,65);ctx.lineTo(151,121);ctx.lineTo(128,184);ctx.lineTo(106,121);ctx.closePath();ctx.stroke();const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const logo=new THREE.Mesh(new THREE.PlaneGeometry(.28,.3),new THREE.MeshStandardMaterial({map:t,transparent:true,side:THREE.DoubleSide,roughness:1,depthWrite:false}));logo.position.set(0,1.08,-.32);logo.rotation.y=Math.PI;this.root.add(logo);this.logo=logo;
+  const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');ctx.clearRect(0,0,256,256);ctx.strokeStyle='#d6c39c';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(128,35);ctx.lineTo(188,80);ctx.lineTo(175,162);ctx.lineTo(128,209);ctx.lineTo(81,162);ctx.lineTo(68,80);ctx.closePath();ctx.stroke();ctx.beginPath();ctx.moveTo(128,65);ctx.lineTo(151,121);ctx.lineTo(128,184);ctx.lineTo(106,121);ctx.closePath();ctx.stroke();pen.drawImage(c,81,58,94,101);fabric.needsUpdate=true;
  }
  makeGear(){
+  this.gear=new THREE.Group();this.root.add(this.gear);
   const leather=new THREE.MeshStandardMaterial({color:0x513b29,roughness:.83});
   const steel=new THREE.MeshStandardMaterial({color:0x828e91,metalness:.67,roughness:.4});
   const bronze=new THREE.MeshStandardMaterial({color:0xbd985b,metalness:.64,roughness:.43});
   const mount=(geometry,mat,x,y,z,rx=0,ry=0,rz=0)=>{
-   const part=new THREE.Mesh(geometry,mat);part.position.set(x,y,z);part.rotation.set(rx,ry,rz);this.root.add(part);
+   const part=new THREE.Mesh(geometry,mat);part.position.set(x,y,z);part.rotation.set(rx,ry,rz);this.gear.add(part);
   };
   for(const side of [-1,1]){
-   mount(new THREE.BoxGeometry(.135,.19,.38),steel,side*.256,.91,-.045);
-   mount(new THREE.CylinderGeometry(.057,.057,.36,14),steel,side*.27,.79,-.045,Math.PI/2);
-   for(const z of [-.175,.065])mount(new THREE.TorusGeometry(.059,.009,5,14),bronze,side*.27,.79,z);
-   mount(new THREE.CylinderGeometry(.078,.078,.047,16),bronze,side*.33,.93,-.07,0,0,Math.PI/2);
+   mount(new THREE.BoxGeometry(.19,.23,.48),steel,side*.315,.91,-.045);
+   mount(new THREE.CylinderGeometry(.057,.057,.36,14),steel,side*.327,.79,-.045,Math.PI/2);
+   for(const z of [-.175,.065])mount(new THREE.TorusGeometry(.059,.009,5,14),bronze,side*.327,.79,z);
+   mount(new THREE.CylinderGeometry(.078,.078,.047,16),bronze,side*.392,.93,-.07,0,0,Math.PI/2);
    const hose=new THREE.CatmullRomCurve3([[side*.31,.91,.11],[side*.32,.76,.19],[side*.21,.77,.16],[side*.19,.99,.15]].map(p=>new THREE.Vector3(...p)));
    mount(new THREE.TubeGeometry(hose,10,.012,5,false),leather,0,0,0);
    mount(new THREE.BoxGeometry(.056,.68,.025),leather,side*.06,1.23,.16,0,0,side*.55);
@@ -82,7 +83,7 @@ export class Actor {
    const lift=THREE.MathUtils.clamp((this.root.position.y-(this.lastY??this.root.position.y))/Math.max(dt,.001),-15,15);
    this.bank=THREE.MathUtils.lerp(this.bank||0,THREE.MathUtils.clamp(turn/Math.max(dt,.001),-3,3),1-Math.exp(-7*dt));
    this.lastYaw=this.root.rotation.y;this.lastY=this.root.position.y;
-   const p=this.cape.geometry.attributes.position;for(let i=0;i<p.count;i++){let y=this.capeBase[i*3+1],k=(1.43-y)/.94;p.setX(i,this.capeBase[i*3]+this.bank*.055*k*k);p.setY(i,y+k*k*Math.max(0,-lift)*.014);p.setZ(i,this.capeBase[i*3+2]-Math.sin(time*5+k*5+this.capeBase[i*3]*5)*.065*k-(moving?.18*k:0)-Math.abs(lift)*.012*k*k);}p.needsUpdate=true;this.cape.geometry.computeVertexNormals();this.logo.position.z=-.32-(moving?.11:0);}}
+   this.billowing=THREE.MathUtils.damp(this.billowing||0,moving?.22:.025,4,dt);this.windLift=THREE.MathUtils.damp(this.windLift||0,lift,5,dt);const p=this.cape.geometry.attributes.position;for(let i=0;i<p.count;i++){let y=this.capeBase[i*3+1],k=(1.43-y)/.94;p.setX(i,this.capeBase[i*3]+this.bank*.055*k*k);p.setY(i,y+k*k*Math.max(0,-lift)*.014);p.setZ(i,this.capeBase[i*3+2]-Math.sin(time*5+k*5+this.capeBase[i*3]*5)*.065*k-this.billowing*k*k-Math.abs(this.windLift)*.012*k*k);}p.needsUpdate=true;this.cape.geometry.computeVertexNormals();}}
  point(name){this.root.updateMatrixWorld(true);return(this.bones[name]??this.root).getWorldPosition(new THREE.Vector3());}
  solveIK(endName,chain,target,iterations=5){const end=this.bones[endName];if(!end)return;for(let k=0;k<iterations;k++){for(const name of chain){const b=this.bones[name];if(!b)continue;this.root.updateMatrixWorld(true);const pivot=b.getWorldPosition(new THREE.Vector3()),from=end.getWorldPosition(new THREE.Vector3()).sub(pivot).normalize(),to=target.clone().sub(pivot).normalize();if(from.lengthSq()<.1||to.lengthSq()<.1)continue;const q=new THREE.Quaternion().setFromUnitVectors(from,to),parentQ=b.parent.getWorldQuaternion(new THREE.Quaternion());q.premultiply(parentQ.clone().invert()).multiply(parentQ);b.quaternion.premultiply(q);}}this.root.updateMatrixWorld(true);}
  reach(target){this.solveIK('hand_r',['lowerarm_r','upperarm_r','clavicle_r'],target);}

@@ -65,6 +65,7 @@ export class FirstPersonGear {
   glove(-.046,-.014,-.191,.025,.022,.048);
   for(let i=0;i<4;i++)glove((i-1.5)*.021,-.014,-.232+.004*i,.013,.024,.034);
   }
+  const bare=cuff.children.length;
   ring(leather,.065,.056,.16,0,-.055);
   ring(brass,.064,.064,.014,0,-.005);
   ring(brass,.057,.057,.014,0,-.124);
@@ -75,6 +76,7 @@ export class FirstPersonGear {
   this.guide.position.set(0,.055,-.168);
   cuff.add(this.guide);
   const left=cuff.clone();left.position.x*=-1;left.scale.x*=-1;left.rotation.y*=-1;left.rotation.z*=-1;this.root.add(left);
+  this.equipment=[...cuff.children.slice(bare),...left.children.slice(bare)].filter(o=>o.isMesh);
   this.sword = sword.clone();
   this.sword.position.set(.217,-.197,-.574);
   this.sword.scale.setScalar(.67);

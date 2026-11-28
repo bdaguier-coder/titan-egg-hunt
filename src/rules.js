@@ -1,4 +1,4 @@
-export const ROUND_SECONDS=180;
+export const ROUND_SECONDS=600;
 export const EGG_COUNT=36;
 export const EGG_TYPES=[{name:'Classique',points:10,color:'#83b7ac'},{name:'Rare',points:25,color:'#b7a3d6'},{name:'Doré',points:50,color:'#e4bb58'},{name:'Légendaire',points:100,color:'#e0e6fa'}];
 export const MEDALS=[{min:800,name:'Légendaire'},{min:450,name:'Or'},{min:200,name:'Argent'},{min:0,name:'Bronze'}];

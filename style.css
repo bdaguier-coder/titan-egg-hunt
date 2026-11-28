@@ -39,3 +39,26 @@
 @media(max-width:740px){#draw{margin-left:0}.hud-left{gap:7px}}
 
 #bite-overlay{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;background:radial-gradient(ellipse 2.2% 3.8% at 14% 23%,#601620 35%,transparent 72%),radial-gradient(ellipse 1% 2.1% at 18% 20%,#77252b 34%,transparent 80%),radial-gradient(ellipse 1.7% 1% at 82% 71%,#73242c 28%,transparent 80%),radial-gradient(ellipse 3% 4% at 91% 80%,#57151c 38%,transparent 78%),radial-gradient(ellipse at 48% 49%,transparent 44%,#681b25 103%)}
+
+#inventory{position:absolute;top:calc(77px + var(--safe-top));left:calc(23px + var(--safe-left));display:flex;align-items:center;gap:8px;color:#f6eacf;font:600 12px system-ui;text-shadow:0 1px 4px black}
+#gas-meter,#pickup{background:#19352dea;padding:.55em .8em;border-radius:12px}
+#pickup{pointer-events:auto;color:#1b3027;background:#e0c282}
+#grapple[aria-disabled=true]{opacity:.48}
+#touch-controls:has(~ #panel:not(.hidden)){pointer-events:none}
+body[data-role=titan] #inventory,body[data-role=titan] #draw,body[data-role=titan] #pov-toggle,body[data-role=titan] #jump{display:none}
+.duel-code{width:100%;box-sizing:border-box;font:12px monospace;padding:8px;max-height:54px;resize:none}
+.duel-actions{display:flex;gap:8px;flex-wrap:wrap}.duel-actions button{padding:.65em 1em;border-radius:9px;background:#466858}
+
+#titan-local{display:none}
+body[data-split=true][data-game-state=playing] #titan-local{display:block;position:fixed;inset:0 0 0 50%;border-left:2px solid #dac49a;pointer-events:none;z-index:6}
+#titan-local>span{position:absolute;top:18px;left:16px;font:700 11px system-ui;letter-spacing:.12em}
+#titan-pad{position:absolute;left:8%;bottom:7%;width:clamp(60px,10vw,100px);aspect-ratio:1;border:1px solid #ffe5bc80;border-radius:50%;background:#26352b70;touch-action:none;pointer-events:auto;display:grid;place-items:center}
+#titan-knob{width:40%;aspect-ratio:1;border-radius:50%;background:#c7b08099}
+#titan-grab{position:absolute;right:7%;bottom:9%;border-radius:40px;padding:14px;background:#644a3cdd;color:white;pointer-events:auto;touch-action:none}
+body[data-split=true] #touch-controls,body[data-split=true] #hud{right:50%}
+body[data-split=true] .hud-left{gap:3px;left:5px;top:4px}
+body[data-split=true] .hud-left .screen-toggle,body[data-split=true] .hud-left #draw,body[data-split=true] #compass,body[data-split=true] .look-label,body[data-split=true] .time-label{display:none}
+body[data-split=true] #inventory{left:8px;top:48px}
+body[data-split=true] .hud-right{top:7px;right:5px}
+body[data-split=true] #timer{font-size:20px}
+body[data-split=true] #pov-toggle{margin-left:0}

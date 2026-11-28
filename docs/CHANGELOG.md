@@ -1,5 +1,9 @@
 # Historique
 
+## Version 2.1 · 28 novembre 2026
+
+Le départ dure dix minutes. Le harnais se ramasse dans une maison et dispose de trente tirs avant recharge. La cape et les réserves portées ont été retravaillées. Le duel oppose un humain à un Titan en écran partagé ou sur deux écrans. Le lancement Android installé utilise une page de démarrage légère.
+
 ## 27 novembre 2026 — version 2.0.1
 
 Pendant la capture, le cadrage POV se décale du côté libre de la main. Les lèvres, la langue et les deux arcades suivent la morphologie du géant pendant l’ouverture et la fermeture de la mâchoire. Le son et les projections se déclenchent au contact. Les deux intensités ont été essayées sur trois gabarits.

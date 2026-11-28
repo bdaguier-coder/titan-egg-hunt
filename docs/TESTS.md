@@ -1,5 +1,9 @@
 # Essais de Titan Egg Hunt
 
+## Version 2.1 · 28 novembre 2026
+
+Essais Chromium avec commandes tactiles et clavier : ramassage du harnais, trente tirs, réserve vide, recharge manuelle, capture en écran partagé et résultat commun sur deux sessions reliées par le serveur local. Le lancement Android et la reprise hors ligne ont été vérifiés en émulation. Le démarrage sur la tablette physique de Sarah et la connexion WebRTC directe entre deux appareils restent à confirmer.
+
 ## Version 2.0 · 27 novembre 2026
 
 Trente tests Node couvrent la logique existante, les deux accès de chacune des 207 parcelles, les repères des maisons orientées, les escaliers, deux gabarits de navigation, les vitesses de poursuite et la chronologie de la mâchoire. Les trois modèles GLB disposent d’un squelette et de douze clips chacun. Les dépendances hors ligne sont contrôlées à la construction.
