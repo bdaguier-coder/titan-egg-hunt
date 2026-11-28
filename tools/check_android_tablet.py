@@ -21,7 +21,7 @@ def select(words, attempts=4):
         for word in words:
             for n in items:
                 labels=[n.get('text','').casefold(),n.get('content-desc','').casefold(),n.get('resource-id','').rsplit('/',1)[-1].casefold()]
-                if word.casefold() not in labels: continue
+                if word.casefold() not in labels or n.get('enabled')=='false': continue
                 x,y,r,b=map(int,re.findall(r'\d+',n.get('bounds')))
                 if r<=x or b<=y:continue
                 adb('shell','input','tap',str((x+r)//2),str((y+b)//2));time.sleep(1);return True
@@ -54,16 +54,16 @@ with sync_playwright() as pw:
     assert select(['Add to Home screen','Install app','Install','Add to home screen'])
     select(['Install','Add','Add to Home screen','Add automatically','Create shortcut'],3)
     select(['Add','Create','Install','Add to Home screen','Add automatically'],2)
-    time.sleep(6);adb('shell','input','keyevent','3');time.sleep(2)
+    time.sleep(6);adb('shell','am','force-stop','com.android.chrome');adb('shell','input','keyevent','3');time.sleep(2)
     if not select(['Titan Egg Hunt'],3):
         adb('shell','input','swipe','1300','600','160','600','400')
         assert select(['Titan Egg Hunt'],3), 'Launcher icon not observed'
-    for _ in range(25):
-        for context in browser.contexts:
-            for tab in context.pages:
-                if 'installed=1' in tab.url and 'safe=1' in tab.url:
-                    tab.wait_for_function('window.gameLoaded',timeout=90000);tab.locator('#play').click()
-                    tab.wait_for_function("document.body.dataset.gameState==='playing'")
-                    print('Home icon opened a playable Android round',tab.url,flush=True);raise SystemExit(0)
-        time.sleep(2)
-    raise AssertionError('Installed game tab not observed after tapping icon')
+    print('Launcher icon tapped after stopping Chrome',flush=True)
+    assert select(['Solo — Survie →','Solo — Survie'],25), 'Game menu not ready after tapping icon'
+    time.sleep(3)
+    if select(['Pause'],12):
+        assert select(['Reprendre →','Reprendre'],3)
+        print('Cold launcher opened playable game: round paused and resumed',flush=True)
+    else:
+        print(adb('shell','dumpsys','activity','activities')[:2500],flush=True)
+        raise AssertionError('Round HUD not observed after tapping Play')
