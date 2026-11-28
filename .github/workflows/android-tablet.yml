@@ -21,9 +21,13 @@ jobs:
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           sudo rm -rf /usr/local/lib/android/sdk/ndk /usr/share/dotnet /opt/ghc
           sdkmanager "emulator" "platform-tools" "system-images;android-35;google_apis_playstore;x86_64"
-          export ANDROID_USER_HOME="$RUNNER_TEMP/tablet-config"
+          export ANDROID_USER_HOME="$HOME/.android"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
           mkdir -p "$ANDROID_AVD_HOME"
+          adb kill-server || true
+          test -f "$ANDROID_USER_HOME/adbkey" || adb keygen "$ANDROID_USER_HOME/adbkey"
+          export ADB_VENDOR_KEYS="$ANDROID_USER_HOME/adbkey"
+          adb start-server
           echo no | avdmanager create avd --force -n tablet -k "system-images;android-35;google_apis_playstore;x86_64" --device pixel_tablet
           emulator -list-avds
           export QT_QPA_PLATFORM=offscreen
