@@ -7,6 +7,16 @@ from playwright.sync_api import sync_playwright
 GAME = 'https://bdaguier-coder.github.io/titan-egg-hunt/?safe=1'
 
 
+def walk(page, key, axis, goal, sign):
+    page.keyboard.down(key)
+    try:
+        page.wait_for_function(
+            "([axis,goal,sign]) => sign * (Number(document.body.dataset.playerPosition.split(',')[axis]) - goal) >= 0",
+            arg=[axis, goal, sign], timeout=30000)
+    finally:
+        page.keyboard.up(key)
+
+
 def exercise(host, guest, mode, role):
     for page in (host, guest):
         page.locator('#' + mode).tap()
@@ -22,12 +32,31 @@ def exercise(host, guest, mode, role):
         host.locator('#ground-hit').wait_for(state='visible')
         host.locator('#pov-toggle').tap()
         assert host.locator('#pov-toggle').get_attribute('aria-pressed') == 'true'
+    if mode == 'race-menu':
+        # A guaranteed street egg lies at (0, 43). Collect it, then visit the same spot as the rival.
+        walk(guest, 'a', 0, .45, -1)
+        walk(guest, 'w', 2, 43.3, -1)
+        guest.wait_for_function("Number(document.querySelector('#egg-count').textContent) > 0")
+        walk(host, 'd', 0, -.45, 1)
+        walk(host, 'w', 2, 43.3, -1)
+        assert int(host.locator('#egg-count').text_content()) == 0
+        print('Guest collected street egg, rival visited it with no duplicate award', flush=True)
     host.locator('#pause').tap()
     guest.locator('#pause-screen').wait_for(state='visible')
     guest.locator('#resume').tap()
     host.locator('#pause-screen').wait_for(state='hidden')
-    host.locator('#pause').tap()
-    host.locator('#quit').tap()
+    if role == 'titan':
+        walk(guest, 'w', 2, 16.0, -1)
+        host.locator('#grapple').tap()
+        for page in (host, guest):
+            page.locator('#results').wait_for(state='visible', timeout=50000)
+            assert page.locator('#result-title').text_content() == 'Victoire du Titan'
+        print('Public Titan grabbed remote player, both received the same winner', flush=True)
+        host.locator('#result-menu').tap()
+        guest.locator('#result-menu').tap()
+    else:
+        host.locator('#pause').tap()
+        host.locator('#quit').tap()
     guest.locator('#menu').wait_for(state='visible')
     print(mode, 'two clients entered, pause and resume exchanged, disconnect observed', flush=True)
 
