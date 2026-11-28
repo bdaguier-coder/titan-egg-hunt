@@ -1,0 +1,33 @@
+name: Démarrage sur tablette Android virtuelle
+on:
+  workflow_dispatch:
+  push:
+    branches: [qa/android-tablet]
+permissions:
+  contents: read
+jobs:
+  launch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Préparer une tablette Android avec Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          sdkmanager "system-images;android-35;google_apis_playstore;x86_64"
+          echo no | avdmanager create avd --force -n tablet -k "system-images;android-35;google_apis_playstore;x86_64" --device pixel_tablet
+          emulator -avd tablet -no-snapshot -no-window -no-boot-anim -no-audio -gpu swiftshader_indirect -memory 3072 -cores 2 > "$RUNNER_TEMP/tablet.log" 2>&1 &
+          adb wait-for-device
+          for i in {1..120}; do if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi; sleep 3; done
+          adb shell input keyevent 82
+          adb shell settings put system accelerometer_rotation 0
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell pm path com.android.chrome
+          python3 -m pip install --user playwright==1.56.0
+          python3 tools/check_android_tablet.py
