@@ -31,7 +31,7 @@ jobs:
           echo no | avdmanager create avd --force -n tablet -k "system-images;android-35;google_apis_playstore;x86_64" --device pixel_tablet
           emulator -list-avds
           export QT_QPA_PLATFORM=offscreen
-          emulator -avd tablet -no-snapshot -no-window -no-boot-anim -no-audio -gpu swiftshader -memory 3072 -cores 2 > "$RUNNER_TEMP/tablet.log" 2>&1 &
+          emulator -avd tablet -no-snapshot -no-window -no-boot-anim -no-audio -gpu swiftshader -memory 4096 -cores 2 > "$RUNNER_TEMP/tablet.log" 2>&1 &
           pid=$!
           for i in {1..90}; do kill -0 "$pid" || { tail -80 "$RUNNER_TEMP/tablet.log"; exit 1; }; if adb devices | grep -q emulator; then break; fi; sleep 2; done
           timeout 90 adb wait-for-device || { tail -80 "$RUNNER_TEMP/tablet.log"; exit 1; }
@@ -39,6 +39,8 @@ jobs:
           adb shell wm size 1280x800
           adb shell wm density 180
           adb shell settings put system user_rotation 0
+          adb shell pm disable-user --user 0 com.google.android.apps.messaging || true
+          adb shell wm dismiss-keyguard
           adb shell input keyevent 82
           adb shell settings put system accelerometer_rotation 0
           adb shell settings put global window_animation_scale 0

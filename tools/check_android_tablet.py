@@ -51,7 +51,11 @@ with sync_playwright() as pw:
     print('Android Chrome loaded menu',page.title(),flush=True)
     page.evaluate("navigator.serviceWorker.ready.then(r=>r.active.state)")
     assert select(['More options','menu_button','Customize and control Google Chrome'])
-    assert select(['Add to Home screen','Install app','Install','Add to home screen'])
+    menu_actions=['Add to Home screen','Install app','Install']
+    if not select(menu_actions,3):
+        if select(['Close app','Wait'],1):select(['Customize and control Google Chrome','More options','menu_button'],2)
+        adb('shell','input','swipe','1100','640','1100','220','360')
+        assert select(menu_actions,4)
     select(['Install','Add','Add to Home screen','Add automatically','Create shortcut'],3)
     select(['Add','Create','Install','Add to Home screen','Add automatically'],2)
     time.sleep(6);adb('shell','am','force-stop','com.android.chrome');adb('shell','input','keyevent','3');time.sleep(2)
