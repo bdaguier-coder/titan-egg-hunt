@@ -18,6 +18,13 @@ def nodes():
 def select(words, attempts=4):
     for _ in range(attempts):
         items=nodes()
+        texts={n.get('text','') for n in items}
+        if 'Chrome notifications make things easier' in texts or any("isn't responding" in t for t in texts):
+            for n in items:
+                if n.get('text') in ['No thanks','Close app']:
+                    x,y,r,b=map(int,re.findall(r'\d+',n.get('bounds')))
+                    adb('shell','input','tap',str((x+r)//2),str((y+b)//2));time.sleep(1);break
+            continue
         for word in words:
             for n in items:
                 labels=[n.get('text','').casefold(),n.get('content-desc','').casefold(),n.get('resource-id','').rsplit('/',1)[-1].casefold()]
