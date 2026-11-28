@@ -79,7 +79,8 @@ export class Duel{
   });
   $('join-room').onclick=()=>{this.close();out.hidden=share.hidden=true;input.hidden=accept.hidden=false;input.placeholder='Code privé';help.textContent='Entre le code privé reçu.';accept.onclick=safe(async()=>{
    if(local){await lanPair('join',{room:input.value.trim()},this);return;}
-   if(!input.value.includes('#duel=')&&!input.value.startsWith('z')&&!input.value.startsWith('j')){await internetRoom(this,input.value,'',mode,msg=>help.textContent=msg);return;}
+   if(/^[a-z2-9]{10}$/i.test(input.value.trim())){help.textContent='Connexion au salon privé…';await internetRoom(this,input.value,'',mode,msg=>help.textContent=msg);return;}
+   if(!input.value.includes('#duel=')&&!/^[zj]/.test(input.value))throw Error('Le code doit contenir dix caractères.');
    const offer=await decode(input.value.trim());this.role=offer.role==='human'?'titan':'human';const pc=this.connect();pc.ondatachannel=e=>this.wire(e.channel);
    await pc.setRemoteDescription({type:'offer',sdp:offer.sdp});await pc.setLocalDescription(await pc.createAnswer());
    expose(await encode(await signal(pc),this.role),'Envoie cette réponse à la personne qui a créé la partie.');accept.hidden=true;
