@@ -1,5 +1,9 @@
 # Essais de Titan Egg Hunt
 
+## Version 3.0 · 28 novembre 2026
+
+32 tests Node. Les essais Chromium utilisent deux sessions tactiles indépendantes, reliées par le transport HTTP/SSE avec code. Vérifications : œuf partagé attribué une seule fois, inventaire indépendant, effondrement visible des deux côtés, défaite au premier décès, victoire aux points, match nul, déplacement du Titan et capture définitive. Un essai supplémentaire a contrôlé le POV du Titan, le zoom d’observation, une frappe sur une maison, la saisie d’un habitant à l’intérieur et sa disparition sur les deux écrans. La victoire de l’humain au signal a également été vérifiée. Les tests avancent le chronomètre pour contrôler le signal des dix minutes. Démarrage hors ligne, POV et solo contrôlés en émulation Android. Le service public de signalisation a transmis le code et l’offre entre les navigateurs ; aucune paire de candidats ICE ne s’est établie dans cet environnement. Essais physiques Android/iPad et mesures sur matériel familial à effectuer.
+
 ## Version 2.1 · 28 novembre 2026
 
 Essais Chromium avec commandes tactiles et clavier : ramassage du harnais, trente tirs, réserve vide, recharge manuelle, capture en écran partagé et résultat commun sur deux sessions reliées par le serveur local. Le lancement Android et la reprise hors ligne ont été vérifiés en émulation. Le démarrage sur la tablette physique de Sarah et la connexion WebRTC directe entre deux appareils restent à confirmer.

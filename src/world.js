@@ -40,7 +40,7 @@ export function houseWalls(b) {
 }
 
 export function shelterAt(pos) {
- return nearbyBuildings(pos.x,pos.z).find(b => b.walls && pos.y < (b.upper?b.h:ROOM_HEIGHT)-.5 &&
+ return nearbyBuildings(pos.x,pos.z).find(b => !(b.damage>=3) && b.walls && pos.y < (b.upper?b.h:ROOM_HEIGHT)-.5 &&
   Math.abs(pos.x-b.x) < b.w/2-WALL && Math.abs(pos.z-b.z) < b.d/2-WALL);
 }
 
@@ -114,7 +114,7 @@ export async function createWorld(scene,progress=()=>{}){
  for(const b of buildings){
   b.walls=houseWalls(b);
   const site=(lx,y,lz,place,roof=false)=>eggSites.push({...lotPoint(b,lx,lz),y,place,district:b.district,roof});
-  const solid=(lx,lz,w,d,h,bottom=0)=>solids.push({...lotPoint(b,lx,lz),w:b.turn?d*b.ld/11:w*b.lw/10,d:b.turn?w*b.lw/10:d*b.ld/11,h,bottom});
+  const solid=(lx,lz,w,d,h,bottom=0)=>solids.push({house:b,...lotPoint(b,lx,lz),w:b.turn?d*b.ld/11:w*b.lw/10,d:b.turn?w*b.lw/10:d*b.ld/11,h,bottom});
   solid(2.85,-.75,1.78,2.2,.96);solid(3.2,1.18,1.15,.76,1.27);solid(-3.7,-4.55,1.3,.65,1.48);
   if(b.upper)solid(2.6,-2.8,1.4,2.45,3.94,UPPER_FLOOR);solid(-3.3,4.35,1.25,.61,1.52);
   solid(b.kind%2?2:-2,-2,.88,.8,b.h+b.rh+1.30,b.h+b.rh-1);
@@ -191,26 +191,26 @@ export async function createWorld(scene,progress=()=>{}){
  }
  for(const item of solids){
   const bottom=item.bottom||0;
-  block(item.x,(item.h+bottom)/2,item.z,item.w,item.h-bottom,item.d);
+  block(item.x,(item.h+bottom)/2,item.z,item.w,item.h-bottom,item.d);anchors.at(-1).userData.furniture=item.house;
  }
  block(0,-.1,0,286,.2,286);
  nearbyBuildings=indexOf(buildings);nearbySolids=indexOf(solids);
  const boxes=anchors.map(o=>o.userData.sweptBounds??new THREE.Box3().setFromObject(o));
  function candidates(raycaster){const ray=raycaster.ray,origin=ray.origin,far=raycaster.far;
-  return anchors.filter((_,i)=>boxes[i].distanceToPoint(origin)<=far && ray.intersectsBox(boxes[i]));}
+  return anchors.filter((o,i)=>!(o.userData.house?.damage&&o.userData.door)&&!(o.userData.furniture?.damage>=4)&&boxes[i].distanceToPoint(origin)<=far && ray.intersectsBox(boxes[i]));}
  
  let previousQuality;
- return {mats,banners,buildings,anchors,eggSites,candidates,refresh(camera,quality,player,dt){
+ return {damage:kit.damage,mats,banners,buildings,anchors,eggSites,candidates,refresh(camera,quality,player,dt){
   if(quality!==previousQuality){for(const [mesh,full,light] of townMeshes)mesh.material=quality==='low'?light:full;previousQuality=quality;}
   kit.refresh(camera,quality,player,dt);
  }};
 }
 
-export function roofHeight(b,x,z){if(Math.abs(x-b.x)>b.w/2+.4||Math.abs(z-b.z)>b.d/2+.4)return -Infinity;const across=b.turn?Math.abs(z-b.z):Math.abs(x-b.x);return b.h+b.rh*(1-Math.min(1,across/((b.lw??b.w)/2+.4)));}
+export function roofHeight(b,x,z){if(b.damage>=4||b.damage>=2&&localPoint(b,x,z).x>-.8)return -Infinity;if(Math.abs(x-b.x)>b.w/2+.4||Math.abs(z-b.z)>b.d/2+.4)return -Infinity;const across=b.turn?Math.abs(z-b.z):Math.abs(x-b.x);return b.h+b.rh*(1-Math.min(1,across/((b.lw??b.w)/2+.4)));}
 export function groundAt(x,z,previousY=0){
  let y=0;
  for(const b of nearbyBuildings(x,z)){
-  const h=roofHeight(b,x,z);
+  if(b.damage>=4)continue;const h=roofHeight(b,x,z);
   if(b.upper && Math.abs(x-b.x)<b.w*.48 && Math.abs(z-b.z)<b.d*.48){
    const stair=stairLevel(b,x,z),{x:lx,z:lz}=localPoint(b,x,z);
    if(stair!==null&&previousY>=stair-.34)y=Math.max(y,stair);
@@ -219,7 +219,7 @@ export function groundAt(x,z,previousY=0){
   if(h!==-Infinity && previousY>=h-.65)y=Math.max(y,h+.05);
  }
  for(const solid of nearbySolids(x,z)){
-  if(previousY>=solid.h-.08 && Math.abs(x-solid.x)<=solid.w/2 && Math.abs(z-solid.z)<=solid.d/2)y=Math.max(y,solid.h);
+  if(solid.house?.damage>=4)continue;if(previousY>=solid.h-.08 && Math.abs(x-solid.x)<=solid.w/2 && Math.abs(z-solid.z)<=solid.d/2)y=Math.max(y,solid.h);
  }
  for(const t of towers){
   if(previousY>=t.h-.2 && Math.hypot(x-t.x,z-t.z)<=t.r)y=Math.max(y,t.h);
@@ -229,10 +229,11 @@ export function groundAt(x,z,previousY=0){
 export function collide(pos,radius=.36,ignoreRoofs=false){
  pos.x=THREE.MathUtils.clamp(pos.x,-MAP_RADIUS+radius,MAP_RADIUS-radius);pos.z=THREE.MathUtils.clamp(pos.z,-MAP_RADIUS+radius,MAP_RADIUS-radius);
  for(const b of nearbyBuildings(pos.x,pos.z)){
+  if(b.damage>=4)continue;
   if(Math.abs(pos.x-b.x)>b.w/2+radius || Math.abs(pos.z-b.z)>b.d/2+radius)continue;
   if(!ignoreRoofs && pos.y>=roofHeight(b,pos.x,pos.z)-.7)continue;
   if(!ignoreRoofs && b.walls && pos.y+1.65<=(b.upper?b.h:ROOM_HEIGHT)+.01){
-   for(const wall of b.walls)resolveRect(pos,wall,radius);
+   for(const wall of b.walls){if(b.damage>=3&&localPoint(b,wall.x,wall.z).z>4)continue;resolveRect(pos,wall,radius);}
    if(b.upper&&pos.y>1.58)for(const side of [-1,1]){
     if(side===1&&pos.y<=4.3)continue;
     const panel=lotPoint(b,0,side*(5.5-WALL/2));resolveRect(pos,{...panel,w:b.turn?WALL:b.w,d:b.turn?b.d:WALL},radius);
@@ -240,7 +241,7 @@ export function collide(pos,radius=.36,ignoreRoofs=false){
 
   }else resolveRect(pos,b,radius);
  }
- for(const b of nearbySolids(pos.x,pos.z)){if(pos.y<b.h-.05&&pos.y+1.65>(b.bottom||0))resolveRect(pos,b,radius);}
+ for(const b of nearbySolids(pos.x,pos.z)){if(!(b.house?.damage>=4)&&pos.y<b.h-.05&&pos.y+1.65>(b.bottom||0))resolveRect(pos,b,radius);}
  for(const t of towers){
   const dx=pos.x-t.x,dz=pos.z-t.z,dist=Math.hypot(dx,dz);
   if(pos.y<t.h-.08 && dist<t.r+radius){

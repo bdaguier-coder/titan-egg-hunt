@@ -52,7 +52,8 @@ class Handler(BaseHTTPRequestHandler):
    if op=='create':
     if len(rooms)>=128:return self.reply(429,{})
     code=secrets.token_hex(4);key=secrets.token_urlsafe(24);role='titan' if data.get('role')=='titan' else 'human'
-    rooms[code]={'seen':now,'peers':{key:queue.Queue(64)},'role':role};return self.reply(200,dict(room=code,key=key,role=role))
+    mode='race' if data.get('mode')=='race' else 'hunt'
+    rooms[code]={'mode':mode,'seen':now,'peers':{key:queue.Queue(64)},'role':role};return self.reply(200,dict(room=code,key=key,role=role,mode=mode))
    room=rooms.get(data.get('room',''))
    if not room:return self.reply(404,{})
    peers=room['peers']
@@ -60,11 +61,11 @@ class Handler(BaseHTTPRequestHandler):
     if len(peers)!=1:return self.reply(409,{})
     key=secrets.token_urlsafe(24);peers[key]=queue.Queue(64);room['seen']=now
     for out in peers.values():out.put('{"type":"paired"}')
-    return self.reply(200,dict(room=data['room'],key=key,role='human' if room['role']=='titan' else 'titan'))
+    return self.reply(200,dict(room=data['room'],key=key,mode=room['mode'],role='runner' if room['mode']=='race' else 'human' if room['role']=='titan' else 'titan'))
    if op!='send' or data.get('key') not in peers:return self.reply(403,{})
    room['seen']=now
    message=data.get('message')
-   if not isinstance(message,dict) or message.get('type') not in {'ready','start','move','state','grab','quit','pause','resume','end'}:return self.reply(400,{})
+   if not isinstance(message,dict) or message.get('type') not in {'city','race-state','race-end','runner','strike','nape','ready','start','move','state','grab','quit','pause','resume','end'}:return self.reply(400,{})
    packet=json.dumps(message,separators=(',',':'))
    for key,out in peers.items():
     if key!=data['key']:

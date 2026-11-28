@@ -1,0 +1,126 @@
+import * as T from '../vendor/three.module.js';
+import {clone as cloneRig} from '../vendor/SkeletonUtils.js';
+import {lotPoint} from './boroughs.js';
+import {collide,shelterAt} from './world.js';
+const palette=[0x68725c,0x8e6653,0x646879,0x9b8970,0x51595a,0x887258];
+const vec=p=>new T.Vector3(p.x,0,p.z);
+const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+export class Citizens{
+ constructor(g,templates){
+  this.g=g;this.detail=templates.map((template,i)=>{
+   const root=cloneRig(template.scene);const box=new T.Box3().setFromObject(root),height=box.max.y-box.min.y;
+   root.scale.setScalar(1.66/height);const pivot=new T.Group();root.position.y=-box.min.y*root.scale.y;pivot.add(root);g.scene.add(pivot);pivot.visible=false;
+   root.traverse(o=>{if(o.isMesh&&/jacket|jeans/i.test(o.name)){o.material=o.material.clone();o.material.color.set(i?0x77654d:0x64736c);}});
+   const mixer=new T.AnimationMixer(root),actions=Object.fromEntries(template.animations.filter(c=>['walk','run','idle','fall'].includes(c.name)).map(c=>[c.name,mixer.clipAction(c)]));
+   return {pivot,mixer,actions,name:''};
+  });
+  this.colors=new Map();this.pose=new T.Object3D();this.people=[];this.parts=[];
+  const cloth=new T.MeshLambertMaterial();
+  for(const [part,geometry] of [['coat',new T.CylinderGeometry(.19,.28,.59,8)],['face',new T.SphereGeometry(.154,8,6)],['hair',new T.SphereGeometry(.157,8,5,0,Math.PI*2,0,1.6)],['leg',new T.CapsuleGeometry(.073,.57,2,5)],['arm',new T.CapsuleGeometry(.066,.39,2,5)]]){
+   const batch=new T.InstancedMesh(geometry,cloth,192);batch.frustumCulled=false;batch.count=0;g.scene.add(batch);this.parts.push({part,batch});
+  }
+ }
+ reset(){
+  const houses=this.g.world.buildings;for(const b of houses)if(b.damage)this.g.world.damage(b,0);
+  this.people=Array.from({length:96},(_,i)=>{
+   const b=houses[i<18?i%18:(i*47)%houses.length],side=i%2?1:-1;
+   return {id:i,b,side,p:vec(lotPoint(b,0,side*(i%4?7.3:2.3))),yaw:0,mode:i%4?'walk':'hide',phase:i%6,next:i%4?0:6+i%21,dead:false};
+  });this.debt=0;this.lastNet=0;this.sounds=[];
+ }
+ spatial(kind,p,network=true){
+  if(network&&this.g.duel?.active&&this.g.duel.role==='human'&&kind!=='break'&&this.sounds.length<16)this.sounds.push([kind,Math.round(p.x),Math.round(p.z)]);
+  const g=this.g,cam=g.camera,dx=p.x-cam.position.x,dz=p.z-cam.position.z,dist=Math.hypot(dx,dz);
+  if(dist>72||!g.sound.ctx||!g.sound.enabled)return;
+  const c=g.sound.ctx,pan=c.createStereoPanner?.();if(!pan)return;
+  pan.pan.value=T.MathUtils.clamp((dx*cam.matrixWorld.elements[0]+dz*cam.matrixWorld.elements[2])/Math.max(3,dist),-1,1);
+  pan.connect(g.sound.fx);const cfg={step:[51,.32,.63],cry:[670,.24,.19],break:[85,.67,.72],run:[105,.10,.22],wire:[440,.14,.32]}[kind];
+  g.sound.tone(cfg[0],c.currentTime,cfg[1],cfg[2]/(1+dist*.11),kind==='cry'||kind==='wire'?'triangle':'sawtooth',pan);
+  setTimeout(()=>pan.disconnect(),1000);
+ }
+ damage(b){
+  if(!b||b.id%3===1||b.damage>=4)return false;
+  this.g.world.damage(b,(b.damage||0)+1);this.impact(b);return true;
+ }
+ impact(b){const g=this.g;
+  if(b.damage>=2){
+   g.routes.grids.clear();
+   for(const e of g.eggs){if(!e.collected&&e.roof&&Math.abs(e.x-b.x)<b.w*.58&&Math.abs(e.z-b.z)<b.d*.68&&b.damage===4){e.y=.7;g.eggMeshes[e.id].position.y=.7;}}
+  }this.spatial('break',b);if(flat(g.camera.position,b)<36){g.cameraShake=Math.max(g.cameraShake||0,.17);for(let i=0;i<5;i++)g.kickDust({pos:vec(lotPoint(b,i-2,5.4)),height:4,actor:{root:{rotation:{y:0}}}});}}
+ building(t){return this.g.world.buildings.filter(b=>b.id%3!==1&&!(b.damage>=4)).sort((a,b)=>flat(a,t.pos)-flat(b,t.pos))[0];}
+ strike(t,kind){
+  const b=this.building(t);
+  if(kind==='building'){if(b&&flat(t.pos,b)<Math.max(b.w,b.d)*.5+t.height*.65){this.damage(b);t.attackKind=kind;t.attackUntil=this.g.time+1;t.inspectUntil=this.g.time+1.2;t.inspected=b;}return;}
+  const victim=this.people.filter(n=>!n.dead&&!n.held&&flat(n.p,t.pos)<t.height*(kind==='ground'?.54:.73)).sort((a,b)=>flat(a.p,t.pos)-flat(b.p,t.pos))[0];
+  if(!victim)return;t.attackKind=kind;t.attackUntil=this.g.time+1;
+  const room=shelterAt(victim.p);if(room&&kind==='ground')return;
+  if(room){const openings=[-5.5,5.5].map(z=>vec(lotPoint(room,0,z)));if(!openings.some(door=>flat(door,t.pos)<t.height*.6&&flat(door,victim.p)<t.height*.65))return;}
+  this.spatial('cry',victim.p);
+  if(kind==='ground'){victim.dead=true;this.spatial('step',t.pos);}else{victim.held=t;victim.start=this.g.time;victim.origin=victim.p.clone();t.inspectUntil=this.g.time+1.75;t.inspected=room;}
+ }
+ visible(t,n){
+  const g=this.g,room=shelterAt(n.p),target=room?vec(lotPoint(room,0,n.side*6.1)):n.p.clone();
+  const eye=t.pos.clone();eye.y=t.height*.8;target.y+=1.3;const d=target.sub(eye);
+  if(Math.sin(t.actor.root.rotation.y)*d.x+Math.cos(t.actor.root.rotation.y)*d.z < -2)return false;
+  g.raycaster.far=Math.max(0,d.length()-.35);g.raycaster.set(eye,d.normalize());
+  return !g.raycaster.intersectObjects(g.world.candidates(g.raycaster),false).length;
+ }
+ target(t){
+  if(t.peopleAt>this.g.time)return t.civilGoal;
+  t.peopleAt=this.g.time+.55;t.civilGoal=null;
+  const n=this.people.filter(n=>!n.dead&&!n.held&&flat(n.p,t.pos)<18&&this.visible(t,n)).sort((a,b)=>flat(a.p,t.pos)-flat(b.p,t.pos))[0];
+  if(!n)return null;const room=shelterAt(n.p);t.civilGoal=room?vec(lotPoint(room,0,n.side*7)):n.p;
+  if(this.g.time>(t.attackAt||0)&&flat(t.pos,t.civilGoal)<t.height*.57){t.attackAt=this.g.time+2.2;if(room)this.strike(t,'building');this.strike(t,room||n.id%3?'grab':'ground');}
+  return t.civilGoal;
+ }
+ tick(dt,simulate){
+  const g=this.g;this.debt+=dt;
+  if(this.debt>.10&&simulate){const step=this.debt;this.debt=0;
+   for(const n of this.people){
+    if(n.dead)continue;if(n.held){const k=Math.min(1,(g.time-n.start)/1.75);const t=n.held;
+     const target=t.pos.clone().add(new T.Vector3(Math.sin(t.actor.root.rotation.y)*.55,t.height*.86,Math.cos(t.actor.root.rotation.y)*.55));
+     n.p.lerpVectors(n.origin,target,k);if(k>=1){n.dead=true;n.held=null;}continue;}
+    const t=g.titans.find(t=>!t.defeated&&flat(t.pos,n.p)<17);const threatened=t&&flat(t.pos,n.b)<15;
+    if(t&&n.mode!=='flee'&&n.mode!=='hide'){n.mode='flee';if(n.id%7===0)this.spatial('cry',n.p);}
+    if(n.mode==='hide'&&!threatened&&g.time<n.next)continue;
+    if(n.mode==='hide'&&threatened){n.side=flat(t.pos,vec(lotPoint(n.b,0,7)))<flat(t.pos,vec(lotPoint(n.b,0,-7)))?-1:1;n.mode='exit';}
+    if(n.mode==='hide'&&!threatened)n.mode='exit';
+    const phase=n.mode==='exit'?7.5:n.mode==='flee'&&n.b.damage!==4?2.1:7.8;
+    let dest=vec(lotPoint(n.b,n.mode==='walk'?Math.sin(n.phase)*3:0,n.side*phase));
+    if(n.mode==='flee'&&(threatened||n.b.damage===4)&&!shelterAt(n.p))dest=n.p.clone().add(n.p.clone().sub(t?.pos||vec(n.b)).setY(0).normalize().multiplyScalar(3));
+    const delta=dest.sub(n.p);if(delta.length()<.45){if(n.mode==='flee'){n.mode='hide';n.next=g.time+4+n.id%9;}else if(n.mode==='walk'){n.phase+=1.7;if(n.phase>12){n.mode='flee';n.phase=0;}}else n.mode='walk';continue;}
+    if(n.mode==='flee'&&n.id%4===0&&g.time>(n.stepAt||0)){this.spatial('run',n.p);n.stepAt=g.time+.42;}n.yaw=Math.atan2(delta.x,delta.z);n.p.addScaledVector(delta.normalize(),step*(n.mode==='flee'||n.mode==='exit'?3.2:1.13));collide(n.p,.22);
+   }
+  }
+  if(!simulate)this.debt=0;
+  for(const t of g.titans)if(!t.defeated&&(t.inspectUntil>g.time||t.attackUntil>g.time)){
+   t.actor.setAnimation('idle');t.actor.update(0,g.time);t.actor.bones.spine_02?.rotateX(.38);
+   if(t.inspected){const dest=vec(t.inspected);dest.y=t.inspected.h*.48;t.actor.reach(dest);}
+   if(t.attackKind==='ground')t.actor.bones.upperarm_r?.rotateX(.8*Math.sin(Math.PI*Math.max(0,t.attackUntil-g.time)));
+   const n=this.people.find(n=>n.held===t);if(n)t.actor.reach(n.p.clone().add(new T.Vector3(0,1,0)));}
+  this.draw(dt);
+ }
+ draw(dt){const g=this.g;
+  const closest=this.people.filter(n=>!n.dead&&flat(n.p,g.camera.position)<14).sort((a,b)=>flat(a.p,g.camera.position)-flat(b.p,g.camera.position)).slice(0,this.detail.length);
+  this.detail.forEach((rig,i)=>{const n=closest[i];rig.pivot.visible=!!n;if(!n)return;rig.pivot.position.copy(n.p);rig.pivot.rotation.y=n.yaw;
+   const name=n.held?'fall':n.mode==='hide'?'idle':n.mode==='walk'?'walk':'run';
+   if(name!==rig.name){rig.actions[rig.name]?.stop();rig.actions[name]?.reset().play();rig.name=name;}rig.mixer.update(dt);
+  });for(const {batch} of this.parts)batch.count=0;
+  const p=this.pose;
+  for(const n of this.people){if(n.dead||closest.includes(n)||flat(n.p,g.camera.position)>65)continue;const scale=.88+(n.id%8)*.033;
+   for(const {part,batch} of this.parts){for(const side of (part==='arm'||part==='leg'?[-1,1]:[0])){
+    const arm=part==='arm',leg=part==='leg',offset=side*(arm?.245:.11)*scale;
+    p.position.set(n.p.x+Math.cos(n.yaw)*offset,n.p.y+scale*({coat:1.04,face:1.54,hair:1.57,leg:.39,arm:1.04}[part]),n.p.z-Math.sin(n.yaw)*offset);
+    p.rotation.set(0,n.yaw,0);if((leg||arm)&&n.mode!=='hide')p.rotateX(Math.sin(g.time*(n.mode==='walk'?5:10)+n.id)*side*(arm?-.49:.55));
+    p.scale.set(scale*(n.id%3===0?1.12:1),scale,scale);p.updateMatrix();const j=batch.count++;batch.setMatrixAt(j,p.matrix);
+    const tint=part==='face'?[0xc99070,0xe3b793,0xad795d][n.id%3]:part==='hair'?0x46332a:leg?0x403e3c:palette[n.id%6];if(!this.colors.has(tint))this.colors.set(tint,new T.Color(tint));batch.setColorAt(j,this.colors.get(tint));
+   }}
+  }
+  for(const {batch} of this.parts){batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;}
+ }
+ packet(){return {s:this.sounds.splice(0),n:this.people.map(n=>[Math.round(n.p.x*10),Math.round(n.p.y*10),Math.round(n.p.z*10),Math.round(n.yaw*10),n.dead?0:n.mode==='walk'?1:n.mode==='hide'?2:3,n.held?.id??-1]),b:this.g.world.buildings.filter(b=>b.damage).map(b=>[b.id,b.damage])};}
+ apply(m){if(!Array.isArray(m.n)||m.n.length!==this.people.length)return;
+  for(const [kind,x,z] of m.s||[])if(["step","cry","wire","run"].includes(kind))this.spatial(kind,{x,z},false);
+  m.n.forEach(([x,y,z,r,s,h],i)=>{const n=this.people[i];n.p.set(x/10,y/10,z/10);n.yaw=r/10;n.dead=!s;n.mode=['','walk','hide','flee'][s];n.held=h>=0?this.g.titans[h]:null;if(n.held)n.held.inspectUntil=this.g.time+.35;});
+  for(const [id,stage] of m.b){const b=this.g.world.buildings[id];if(b&&stage>b.damage||b&&!b.damage){this.g.world.damage(b,stage);this.impact(b);}}
+ }
+}

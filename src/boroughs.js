@@ -1,4 +1,5 @@
 // Original town kit. One baked material spans renderable plaster, timber, roofs and joinery.
+import {damagedGeometry} from './ruins.js';
 import * as T from '../vendor/three.module.js';
 import {mergeGeometries} from '../vendor/BufferGeometryUtils.js';
 
@@ -184,7 +185,7 @@ export function buildBoroughs(scene,map,lots){
   for(const b of members){
    q.setFromAxisAngle(new T.Vector3(0,1,0),b.turn?Math.PI/2:0);matrix.compose(p.set(b.x,0,b.z),q,scale.set(b.lw/W,1,b.ld/D));b.matrix=matrix.clone();
    const proxy=new T.Mesh(families[k][2].hull,hullMaterial);proxy.matrixAutoUpdate=false;
-   proxy.matrix.copy(matrix);proxy.updateMatrixWorld(true);proxies.push(proxy);
+   b.hull=proxy;b.shell=families[k][2];proxy.userData.house=b;proxy.matrix.copy(matrix);proxy.updateMatrixWorld(true);proxies.push(proxy);
   }
   groups.push({members,levels});
  }
@@ -194,7 +195,7 @@ export function buildBoroughs(scene,map,lots){
  const doorHulls=lots.map(b=>[-1,1].map(side=>{
   hinge.position.set(-1.28,.055,side*5.56);hinge.rotation.set(0,0,0);hinge.updateMatrix();
   const mesh=new T.Mesh(doorGeo,hullMaterial);mesh.matrixAutoUpdate=false;mesh.matrix.multiplyMatrices(b.matrix,hinge.matrix);mesh.updateMatrixWorld(true);
-  const broad=new T.Box3().setFromObject(mesh);broad.expandByScalar(3.5);mesh.userData.sweptBounds=broad;proxies.push(mesh);return mesh;
+  const broad=new T.Box3().setFromObject(mesh);broad.expandByScalar(3.5);mesh.userData.house=b;mesh.userData.door=true;mesh.userData.sweptBounds=broad;proxies.push(mesh);return mesh;
  }));
  const frustum=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere();
  function refresh(camera,quality,player=camera.position,dt=.016){
@@ -204,6 +205,7 @@ export function buildBoroughs(scene,map,lots){
   for(const {members,levels} of groups){
    for(const mesh of levels){mesh.count=0;mesh.material=surface;}
    for(const b of members){
+    if(b.damage)continue;
     sphere.center.set(b.x,b.h/2,b.z);sphere.radius=15;
     if(!frustum.intersectsSphere(sphere))continue;
     const d=sphere.center.distanceTo(camera.position),mesh=levels[d<close?2:d<mid?1:0];
@@ -223,5 +225,21 @@ export function buildBoroughs(scene,map,lots){
   }
   doors.instanceMatrix.needsUpdate=true;
  }
- return {proxies,refresh};
+ const broken=new Map();
+ function damage(b,stage){
+  if(b.ruin){scene.remove(b.ruin);b.ruin=null;}
+  b.damage=stage;b.hull.geometry=b.shell.hull;
+  if(!stage)return;
+  const key=b.kind+'-'+stage;
+  if(!broken.has(key))broken.set(key,[damagedGeometry(b.shell.visible,stage,b.h),damagedGeometry(b.shell.hull,stage,b.h)]);
+  const [visible,hull]=broken.get(key);b.hull.geometry=hull;
+  b.ruin=new T.Group();const shell=new T.Mesh(visible,material);b.ruin.add(shell);
+  for(let i=0;i<stage*4;i++){
+   const rock=new T.Mesh(rubble,stone);rock.position.set(Math.sin(i*15.7+1)*4,.16+(i%3)*.15,3.8+Math.cos(i*2)*1.8);
+   rock.rotation.set(i,i*3,i*.2);rock.scale.set(.4+i%3*.27,.3,.55);b.ruin.add(rock);
+  }
+  b.ruin.matrixAutoUpdate=false;b.ruin.matrix.copy(b.matrix);scene.add(b.ruin);
+ }
+ const rubble=new T.DodecahedronGeometry(1),stone=new T.MeshLambertMaterial({color:0x796a59});
+ return {proxies,refresh,damage};
 }

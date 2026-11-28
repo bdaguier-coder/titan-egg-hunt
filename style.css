@@ -62,3 +62,10 @@ body[data-split=true] #inventory{left:8px;top:48px}
 body[data-split=true] .hud-right{top:7px;right:5px}
 body[data-split=true] #timer{font-size:20px}
 body[data-split=true] #pov-toggle{margin-left:0}
+
+#hunter-actions{display:none}
+body[data-role=titan][data-game-state=titan] #hunter-actions{display:flex;position:fixed;z-index:12;right:1rem;top:5.8rem;gap:.4rem}
+#hunter-actions button{background:#182d29e6;color:#fff4d7;border:1px solid #bcad83;border-radius:1rem;padding:.58rem .7rem}
+body[data-role=titan] #pov-toggle{display:inline-flex}
+@media(max-height:650px){.menu-nav button{min-height:32px;padding-top:.36rem;padding-bottom:.36rem}}
+body[data-role=titan] #gas-meter,body[data-role=titan] #sword{display:none}

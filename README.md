@@ -1,6 +1,6 @@
 # TITAN EGG HUNT
 
-Aventure 3D originale en vue extérieure ou subjective, conçue pour tablette en paysage. Projet indépendant de ChatGPT Sites. Aucun backend, aucune API payante, aucune inscription, aucun achat intégré. Le code est modulaire et toutes les ressources du jeu sont locales.
+Aventure 3D originale en vue extérieure ou subjective, conçue pour tablette en paysage. Projet indépendant de ChatGPT Sites. Le solo fonctionne hors ligne. Les salons privés utilisent une connexion réseau sans compte joueur. Le code est modulaire et toutes les ressources du jeu sont locales.
 
 **[Jouer à Titan Egg Hunt](https://bdaguier-coder.github.io/titan-egg-hunt/)**
 
@@ -25,9 +25,13 @@ Dix Titans de 3 à 15 mètres ont chacun une morphologie, une allure et une vite
 
 ## Jouer à deux
 
-**Jouer à deux → À deux sur cet écran** partage la ville en deux vues. À gauche, on joue l’exploratrice. À droite, le second joystick déplace le Titan et **Attraper** tente une saisie. Sur ordinateur, le Titan utilise les flèches et Entrée, et l’humain ZQSD ou WASD. Les maisons protègent l’humain. Le Titan gagne en le capturant. L’humain gagne à la fin des dix minutes ou en neutralisant le Titan.
+Les deux tablettes ouvrent le même mode. Sur la première, choisir **Créer** et communiquer le code privé de dix caractères. Sur la seconde, choisir **Rejoindre** et saisir ce code. La version GitHub Pages utilise PeerJS 1.5.5 (MIT) pour établir la liaison WebRTC. Le courtage des invitations exige une connexion Internet. Le réseau doit permettre une connexion WebRTC entre partenaires.
 
-Sur deux appareils reliés au même Wi-Fi, l’un crée une partie dans le rôle de son choix. Il partage le lien d’invitation. Son partenaire l’ouvre et lui envoie la réponse. On peut aussi coller l’invitation dans **Rejoindre**. Le créateur la colle et valide. La connexion WebRTC passe directement entre les deux appareils et dépend des règles du réseau local. En option pour un hôte local, `python3 tools/serve_lan.py` sert le même jeu et un relais de salon par code sur le port 8765. Les deux joueurs ouvrent l’adresse locale du serveur. Aucun relais payant.
+En **Humain contre humain**, chaque personne trouve son propre harnais et gère son gaz. Le premier décès met fin à la chasse. À dix minutes, le total de points départage les survivants, avec match nul à égalité. Les deux joueurs voient les mêmes œufs, habitants, maisons et Titans.
+
+En **Titan contre humain**, le géant est le seul Titan. Le joystick oriente ses déplacements, **Courir** accélère, **Attraper** tente une saisie. **Frapper le sol**, **Briser la maison**, **Observer** et **POV** complètent ses commandes. Une attaque réussie à la nuque l’étourdit temporairement. Une capture définitive lui donne la victoire. Si le temps expire, l’humain gagne. La capture multijoueur est non graphique.
+
+Le bouton **À deux sur cet écran** conserve le duel à deux joysticks. Pour un réseau privé, le serveur Python inclus sert le jeu et un transport indépendant de WebRTC. Lancer `python3 tools/serve_lan.py` et ouvrir l’adresse locale du serveur sur le port 8765 sur les deux appareils. Ce serveur délivre des codes de huit caractères.
 
 ## Lancement Android
 

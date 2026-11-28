@@ -27,7 +27,7 @@ export class Supplies{
    const p=lotPoint(b,0,2.2),mesh=this.models[type].clone();mesh.position.set(p.x,.52,p.z);this.scene.add(mesh);this.items.push({type,b,mesh,used:false});
   }
  }
- nearby(p,room){return this.items.find(i=>!i.used&&i.b===room&&p.distanceToSquared(i.mesh.position)<2.6**2);}
+ nearby(p,room){return this.items.find(i=>!i.used&&(i.b===room||i.b.damage>=3)&&p.distanceToSquared(i.mesh.position)<2.6**2);}
  take(i){
   if(!i||i.used)return false;
   if(i.type==='gas'&&(!this.equipped||this.gas===CAPACITY))return false;

@@ -11,6 +11,12 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const crest='<svg viewBox="0 0 80 90"><use href="#crest"/></svg>';
 function persist(){saveSafe('teh-settings-v1',settings);}
 function showResults(result){if(game.duel?.active){
+ if(game.duel.mode==='race'){
+  const r=game.duel.race;$('result-title').textContent=r.winner<0?'Match nul':r.winner===r.index?'Tu remportes la partie':'Ton partenaire gagne';
+  $('result-message').textContent='Points · '+r.scores[0]+' / '+r.scores[1];
+  $('result-score').textContent=result.score;$('result-eggs').textContent=result.eggs;$('result-time').textContent=formatTime(result.seconds);
+  $('result-eyebrow').textContent='HUMAIN CONTRE HUMAIN';$('result-emblem').innerHTML=crest;$('result-best').textContent='—';$('medal').textContent='';$('storage-note').textContent='Partie privée';$('results').classList.remove('hidden');return;
+ }
  const hunter=game.duel.role==='titan',humanWon=result.won;
  $('result-title').textContent=humanWon?'Victoire de l’humain':'Victoire du Titan';
  $('result-message').textContent=(game.duel.shared?'':hunter!==humanWon?'Tu remportes le duel. ':'Ton partenaire remporte le duel. ')+result.eggs+' œufs récoltés.';
@@ -27,12 +33,14 @@ function openPanel(kind){if(!game||game.state==='loading')return;let html='';con
  if(kind==='characters'){content.querySelectorAll('[data-character]').forEach(btn=>btn.onclick=()=>{settings.character=Number(btn.dataset.character);settings.name=settings.character?'Cousine':'Sarah';persist();openPanel('characters');});$('player-name').oninput=e=>{settings.name=e.target.value;persist();};$('choose-done').onclick=()=>{closePanel();game.start(settings.character);};}
  if(kind==='settings'){$('setting-quality').value=settings.quality;for(const key of ['sound','music','quality','sensitivity','fullscreen','stable','intense'])$('setting-'+key).onchange=e=>{settings[key]=e.target.type==='checkbox'?e.target.checked:key==='sensitivity'?Number(e.target.value):e.target.value;persist();game.sound.configure(settings.sound,settings.music);if(key==='quality')game.applyQuality();};}
 }
-try{game=new Game(settings,showResults);game.load((p,message)=>{$('load-track').firstElementChild.style.width=`${Math.round(p*100)}%`;$('load-status').textContent=message;}).then(()=>{$('duel-menu').disabled=false;$('play').disabled=false;window.gameLoaded=true;if(location.hash.startsWith('#duel=')){const invitation=location.hash;history.replaceState(null,'',location.pathname+location.search);game.duel.panel();$('join-room').click();$('signal-in').value=invitation;$('signal-accept').click();}$('fatal').classList.add('hidden');$('load-track').classList.add('hidden');}).catch(fatal);}catch(e){fatal(e);}
+try{game=new Game(settings,showResults);game.load((p,message)=>{$('load-track').firstElementChild.style.width=`${Math.round(p*100)}%`;$('load-status').textContent=message;}).then(()=>{$('race-menu').disabled=false;$('duel-menu').disabled=false;$('play').disabled=false;window.gameLoaded=true;if(location.hash.startsWith('#duel=')){const invitation=location.hash;history.replaceState(null,'',location.pathname+location.search);game.duel.panel();$('join-room').click();$('signal-in').value=invitation;$('signal-accept').click();}$('fatal').classList.add('hidden');$('load-track').classList.add('hidden');}).catch(fatal);}catch(e){fatal(e);}
 function fatal(e){console.error(e);$('fatal-message').textContent='Vérifie la connexion pour le premier chargement, puis réessaie. '+(e.message||'Le navigateur doit prendre en charge WebGL 2.');$('fatal').classList.remove('hidden');}
 $('pov-toggle').onclick=()=>{
+ if(game?.state==='titan'){game.duel.eyes=!game.duel.eyes;$('pov-toggle').setAttribute('aria-pressed',String(game.duel.eyes));return;}
  if(!game||!['playing','paused','capture'].includes(game.state))return;
  settings.pov=!settings.pov;game.applyPerspective();persist();
 };
+$('race-menu').onclick=()=>game.duel.panel('race');
 $('duel-menu').onclick=()=>{if(game?.state==='menu')game.duel.panel();};
 $('pickup').onclick=()=>game?.action('pickup');
 window.addEventListener('keydown',e=>{if(e.code==='KeyB'&&!e.repeat&&game?.state==='playing')game.action('pickup');});

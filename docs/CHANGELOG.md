@@ -1,5 +1,9 @@
 # Historique
 
+## Version 3.0 · 28 novembre 2026
+
+Trois modes, salons privés, inventaires individuels, arbitrage des œufs et du résultat, 96 habitants, poursuites et saisies, maisons à quatre niveaux de dommages, sons directionnels et commandes spécifiques du Titan. Le démarrage Android limite son attente de mise à jour à 2,2 secondes.
+
 ## Version 2.1 · 28 novembre 2026
 
 Le départ dure dix minutes. Le harnais se ramasse dans une maison et dispose de trente tirs avant recharge. La cape et les réserves portées ont été retravaillées. Le duel oppose un humain à un Titan en écran partagé ou sur deux écrans. Le lancement Android installé utilise une page de démarrage légère.

@@ -16,7 +16,7 @@
      worker.addEventListener('statechange',activate);activate();
     });
    };
-   await Promise.race([prepare(),new Promise(r=>setTimeout(r,20000))]);
+   await Promise.race([prepare(),new Promise(r=>setTimeout(r,2200))]);
   }
  }catch(e){status.textContent='Ouverture en mode local…';}
  location.replace('./index.html'+(/Android/i.test(navigator.userAgent)?'?installed=1&safe=1':'?installed=1'));
