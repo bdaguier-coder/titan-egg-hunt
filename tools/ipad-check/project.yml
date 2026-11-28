@@ -1,0 +1,29 @@
+name: TabletCheck
+options:
+  bundleIdPrefix: org.titanegghunt.qa
+  deploymentTarget:
+    iOS: '17.0'
+settings:
+  GENERATE_INFOPLIST_FILE: YES
+  TARGETED_DEVICE_FAMILY: '2'
+targets:
+  TabletCheck:
+    type: application
+    platform: iOS
+    sources: [App]
+  SafariTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: TabletCheck
+    settings:
+      TEST_TARGET_NAME: TabletCheck
+schemes:
+  TabletCheck:
+    build:
+      targets:
+        TabletCheck: all
+        SafariTests: [test]
+    test:
+      targets: [SafariTests]
