@@ -49,9 +49,14 @@ export const eggSites=[];
 const towers=[-134,134].flatMap(x=>[-134,134].map(z=>({x,z,r:4.8,h:49.4})));
 const rand=(n)=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 
-export async function createWorld(scene,progress=()=>{}){
+export async function createWorld(scene,progress=()=>{},compact=false){
  const loader=new THREE.TextureLoader();
- async function tex(id,kind='color') {const t=await loader.loadAsync(`./assets/textures/${id}_${kind}.jpg`);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;if(kind==='color')t.colorSpace=THREE.SRGBColorSpace;return t;}
+ function fitTexture(t,size){
+  if(!compact||t.image.width<=size)return;
+  const canvas=document.createElement('canvas');canvas.width=size;canvas.height=Math.round(size*t.image.height/t.image.width);
+  canvas.getContext('2d').drawImage(t.image,0,0,canvas.width,canvas.height);t.image=canvas;t.needsUpdate=true;
+ }
+ async function tex(id,kind='color') {if(compact&&kind==='normal')return null;const t=await loader.loadAsync(`./assets/textures/${id}_${kind}.jpg`);fitTexture(t,512);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;if(kind==='color')t.colorSpace=THREE.SRGBColorSpace;return t;}
  const [cob,cn,plaster,pn,tile,tn,wood,wn,stone,sn]=await Promise.all([
   tex('cobblestone_floor_04'),tex('cobblestone_floor_04','normal'),tex('plastered_stone_wall'),tex('plastered_stone_wall','normal'),tex('clay_roof_tiles_02'),tex('clay_roof_tiles_02','normal'),tex('wood_planks_dirt'),tex('wood_planks_dirt','normal'),tex('castle_brick_02_white'),tex('castle_brick_02_white','normal')]);
  const mats={
@@ -109,7 +114,7 @@ export async function createWorld(scene,progress=()=>{}){
  const uv=ground.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*98,uv.getY(i)*98);
  add(ground,'cob',0,-.025,0,-Math.PI/2);
  const atlas=await loader.loadAsync('./assets/textures/town-atlas.jpg');
- atlas.colorSpace=THREE.SRGBColorSpace;atlas.anisotropy=4;
+ fitTexture(atlas,1024);atlas.colorSpace=THREE.SRGBColorSpace;atlas.anisotropy=4;
  buildings.push(...lots());const kit=buildBoroughs(scene,atlas,buildings);anchors.push(...kit.proxies);
  for(const b of buildings){
   b.walls=houseWalls(b);
