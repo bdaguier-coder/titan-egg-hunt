@@ -19,10 +19,14 @@ jobs:
           set -euo pipefail
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
-          sdkmanager "system-images;android-35;google_apis_playstore;x86_64"
+          sudo rm -rf /usr/local/lib/android/sdk/ndk /usr/share/dotnet /opt/ghc
+          sdkmanager "emulator" "platform-tools" "system-images;android-35;google_apis_playstore;x86_64"
           echo no | avdmanager create avd --force -n tablet -k "system-images;android-35;google_apis_playstore;x86_64" --device pixel_tablet
-          emulator -avd tablet -no-snapshot -no-window -no-boot-anim -no-audio -gpu swiftshader_indirect -memory 3072 -cores 2 > "$RUNNER_TEMP/tablet.log" 2>&1 &
-          adb wait-for-device
+          export QT_QPA_PLATFORM=offscreen
+          emulator -avd tablet -no-snapshot -no-window -no-boot-anim -no-audio -gpu swiftshader -memory 3072 -cores 2 > "$RUNNER_TEMP/tablet.log" 2>&1 &
+          pid=$!
+          for i in {1..90}; do kill -0 "$pid" || { tail -80 "$RUNNER_TEMP/tablet.log"; exit 1; }; if adb devices | grep -q emulator; then break; fi; sleep 2; done
+          timeout 90 adb wait-for-device || { tail -80 "$RUNNER_TEMP/tablet.log"; exit 1; }
           for i in {1..120}; do if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi; sleep 3; done
           adb shell input keyevent 82
           adb shell settings put system accelerometer_rotation 0
