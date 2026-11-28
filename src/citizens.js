@@ -24,7 +24,8 @@ export class Citizens{
   const houses=this.g.world.buildings;for(const b of houses)if(b.damage)this.g.world.damage(b,0);
   this.people=Array.from({length:96},(_,i)=>{
    const b=houses[i<18?i%18:(i*47)%houses.length],side=i%2?1:-1;
-   return {id:i,b,side,p:vec(lotPoint(b,0,side*(i%4?7.3:2.3))),yaw:0,mode:i%4?'walk':'hide',phase:i%6,next:i%4?0:6+i%21,dead:false};
+   const p=vec(lotPoint(b,0,side*(i%4?7.3:2.3)));
+   return {id:i,b,side,p,pos:p,visitAt:this.g.time+2+i%9,thinkDebt:0,yaw:0,mode:i%4?'walk':'hide',phase:i%6,next:i%4?0:6+i%21,dead:false};
   });this.debt=0;this.lastNet=0;this.sounds=[];
  }
  spatial(kind,p,network=true){
@@ -79,16 +80,40 @@ export class Citizens{
     if(n.dead)continue;if(n.held){const k=Math.min(1,(g.time-n.start)/1.75);const t=n.held;
      const target=t.pos.clone().add(new T.Vector3(Math.sin(t.actor.root.rotation.y)*.55,t.height*.86,Math.cos(t.actor.root.rotation.y)*.55));
      n.p.lerpVectors(n.origin,target,k);if(k>=1){n.dead=true;n.held=null;}continue;}
-    const t=g.titans.find(t=>!t.defeated&&flat(t.pos,n.p)<17);const threatened=t&&flat(t.pos,n.b)<15;
-    if(t&&n.mode!=='flee'&&n.mode!=='hide'){n.mode='flee';if(n.id%7===0)this.spatial('cry',n.p);}
-    if(n.mode==='hide'&&!threatened&&g.time<n.next)continue;
-    if(n.mode==='hide'&&threatened){n.side=flat(t.pos,vec(lotPoint(n.b,0,7)))<flat(t.pos,vec(lotPoint(n.b,0,-7)))?-1:1;n.mode='exit';}
-    if(n.mode==='hide'&&!threatened)n.mode='exit';
+    n.thinkDebt+=step;
+    if(flat(n.p,g.camera.position)>65&&n.thinkDebt<.4)continue;
+    const thought=Math.min(n.thinkDebt,.5);n.thinkDebt=0;
+    const t=g.titans.find(t=>!t.defeated&&flat(t.pos,n.p)<17),room=shelterAt(n.p);
+    const threatened=t&&flat(t.pos,n.b)<15;
+    if(n.mode==='hide'){
+     if(!threatened&&g.time<n.next)continue;
+     if(threatened)n.side=flat(t.pos,vec(lotPoint(n.b,0,7)))<flat(t.pos,vec(lotPoint(n.b,0,-7)))?-1:1;
+     n.mode='exit';
+    }
+    const leavingTownhouse=n.id%5===1&&n.mode==='walk'&&!n.trip&&g.time>=n.visitAt;
+    if(!room&&!n.trip&&(leavingTownhouse||t&&threatened)){
+     const choices=g.world.buildings.filter(b=>b!==n.b&&!(b.damage>=3)&&(!t||flat(t.pos,b)>17))
+      .sort((a,b)=>flat(a,n.p)-flat(b,n.p)).slice(0,3);
+     if(choices.length){
+      const home=choices[n.id%choices.length];const a=vec(lotPoint(home,0,7.4)),b=vec(lotPoint(home,0,-7.4));
+      n.side=flat(n.p,a)<flat(n.p,b)?1:-1;n.trip=n.side===1?a:b;n.b=home;n.route=null;
+      n.mode=t?'flee':'walk';if(t&&n.id%7===0)this.spatial('cry',n.p);
+     }
+    }
+    if(n.trip){
+     if(flat(n.p,n.trip)<.7){n.trip=null;n.route=null;n.mode='flee';n.visitAt=g.time+15+n.id%12;}
+     else{
+      const point=g.routes.next(n,n.trip,g.time,.22),dx=point.x-n.p.x,dz=point.z-n.p.z,d=Math.hypot(dx,dz);
+      if(d>.01){const travel=Math.min(d,thought*(n.mode==='flee'?3.2:1.25));n.p.x+=dx/d*travel;n.p.z+=dz/d*travel;n.yaw=Math.atan2(dx,dz);collide(n.p,.22);}
+      continue;
+     }
+    }
+    if(t&&!threatened&&n.mode==='walk')n.mode='flee';
     const phase=n.mode==='exit'?7.5:n.mode==='flee'&&n.b.damage!==4?2.1:7.8;
     let dest=vec(lotPoint(n.b,n.mode==='walk'?Math.sin(n.phase)*3:0,n.side*phase));
     if(n.mode==='flee'&&(threatened||n.b.damage===4)&&!shelterAt(n.p))dest=n.p.clone().add(n.p.clone().sub(t?.pos||vec(n.b)).setY(0).normalize().multiplyScalar(3));
     const delta=dest.sub(n.p);if(delta.length()<.45){if(n.mode==='flee'){n.mode='hide';n.next=g.time+4+n.id%9;}else if(n.mode==='walk'){n.phase+=1.7;if(n.phase>12){n.mode='flee';n.phase=0;}}else n.mode='walk';continue;}
-    if(n.mode==='flee'&&n.id%4===0&&g.time>(n.stepAt||0)){this.spatial('run',n.p);n.stepAt=g.time+.42;}n.yaw=Math.atan2(delta.x,delta.z);n.p.addScaledVector(delta.normalize(),step*(n.mode==='flee'||n.mode==='exit'?3.2:1.13));collide(n.p,.22);
+    if(n.mode==='flee'&&n.id%4===0&&g.time>(n.stepAt||0)){this.spatial('run',n.p);n.stepAt=g.time+.42;}n.yaw=Math.atan2(delta.x,delta.z);n.p.addScaledVector(delta.normalize(),thought*(n.mode==='flee'||n.mode==='exit'?3.2:1.13));collide(n.p,.22);
    }
   }
   if(!simulate)this.debt=0;
