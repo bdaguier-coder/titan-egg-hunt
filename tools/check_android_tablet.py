@@ -42,17 +42,21 @@ for attempt in range(12):
             if 'titan-egg-hunt' in r.read().decode(): break
     except OSError: pass
     select(['Use without an account','Continue without an account','No thanks','Accept & continue','Got it','Skip'],1)
-    open_game()
 with sync_playwright() as pw:
     browser=pw.chromium.connect_over_cdp('http://127.0.0.1:9222')
     page=next(p for c in browser.contexts for p in c.pages if 'titan-egg-hunt' in p.url)
+    page.bring_to_front()
+    page.on('pageerror',lambda err:print('Game error',err,flush=True))
     page.wait_for_function('window.gameLoaded',timeout=110000)
-    page.locator('#play').click();page.wait_for_function("document.body.dataset.gameState==='playing'")
+    print('Android viewport',page.evaluate('[innerWidth,innerHeight,document.visibilityState]'),flush=True)
+    page.locator('#play').click();page.wait_for_timeout(1200);print('After play',page.locator('body').get_attribute('data-game-state'),page.locator('#fatal-message').text_content(),flush=True)
+    if page.locator('#resume').is_visible():page.locator('#resume').click()
+    page.wait_for_function("document.body.dataset.gameState==='playing'")
     print('Android Chrome played',page.locator('#timer').text_content(),flush=True)
     page.locator('#pov-toggle').click();assert page.locator('#pov-toggle').get_attribute('aria-pressed')=='true'
     page.locator('#pause').click();page.locator('#quit').click()
     page.evaluate("navigator.serviceWorker.ready.then(r=>r.active.state)")
-    assert select(['More options','menu_button'])
+    assert select(['More options','menu_button','Customize and control Google Chrome'])
     assert select(['Add to Home screen','Install app','Install'])
     select(['Create shortcut','Install','Add','Add to Home screen','Add automatically'],3)
     select(['Add','Create','Install','Add to Home screen','Add automatically'],2)
