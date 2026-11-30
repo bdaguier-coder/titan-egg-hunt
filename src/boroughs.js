@@ -3,51 +3,12 @@ import {damagedGeometry} from './ruins.js';
 import * as T from '../vendor/three.module.js';
 import {mergeGeometries} from '../vendor/BufferGeometryUtils.js';
 
-export const EXTENT=139;
+import {elevations,rises,lotPoint,localPoint,districts,sectorKey} from './city-plan.js';
+import {frontages} from './frontages.js';
+import {buildInteriors} from './interiors.js';
+export {EXTENT,lots,districtAt,lotPoint,localPoint} from './city-plan.js';
 export const UPPER_FLOOR=3.26;
 const W=10,D=11,door=2.6;
-const elevations=[8.5,11.6,9.1,14.4,8.7,11.1,10.2,13.1];
-const rises=[3.6,4.5,3.1,5.4,3.9,4.8,4.7,4.2];
-const random=n=>{const s=Math.sin(n*77.13+4.29)*45712.133;return s-Math.floor(s);};
-
-export function districtAt(x,z){
- if(Math.abs(x)<46&&Math.abs(z)<51)return 'Le Vieux-Marché';
- if(z < -52)return 'La Porte des Veilleurs';
- if(x < -46)return 'Les Tanneries';
- if(x > 46)return 'Les Halles du Levant';
- return 'Les Hauts de la Cloche';
-}
-export function lots(){
- const result=[];
- function plot(x,z,w,d,k){
-  const turn=result.length>=20&&(random(result.length+634)>.55||x>52&&z>5);
-  result.push({id:result.length,x,z,w:turn?d:w,d:turn?w:d,lw:w,ld:d,turn,h:elevations[k],rh:rises[k],kind:k,
-   upper:k%3===1, balcony:k%3!==0, district:districtAt(x,z)});
- }
- for(const z of [-42,-22,2,24,43])for(const x of [-35,-15,15,35]){
-  const i=result.length;plot(x,z,10.5+random(i)*2.5,11.3+random(i+1)*2,(i*5+2)%8);
- }
- for(let row=0;row<15;row++)for(let col=0;col<16;col++){
-  const id=row*16+col, z=-124+row*17.5+1.4*Math.sin(col*.7+row),
-   x=-123+col*16.3+2.3*Math.sin(row*.68)+1.1*Math.cos(col*1.6);
-  if(Math.abs(x)<48&&Math.abs(z)<54)continue;
-  if(z < -90 && Math.abs(x)<13 || Math.abs(x-3)<13&&Math.abs(z-84)<17)continue;
-  if(Math.abs(x+79)<12&&Math.abs(z+6)<15 || Math.abs(x-79)<12&&Math.abs(z+24)<17)continue;
-  const sector=x<-46?0:x>46?1:z<0?2:3;
-  const family=[[0,4,2,7],[1,3,5,7],[5,2,0,3],[6,1,4,7]][sector];
-  plot(x,z,9+3.5*random(id+13),9.7+3.4*random(id+59),family[Math.floor(random(id+9)*4)]);
- }
- return result;
-}
-
-export function lotPoint(b,u,v){
- const dx=u*(b.lw??b.w)/W,dz=v*(b.ld??b.d)/D;
- return b.turn?{x:b.x+dz,z:b.z-dx}:{x:b.x+dx,z:b.z+dz};
-}
-export function localPoint(b,x,z){
- const dx=x-b.x,dz=z-b.z;
- return {x:(b.turn?-dz:dx)*W/(b.lw??b.w),z:(b.turn?dx:dz)*D/(b.ld??b.d)};
-}
 export function stairLevel(b,x,z){
  if(!b.upper)return null;
  const {x:lx,z:lz}=localPoint(b,x,z);
@@ -78,10 +39,28 @@ function prototype(kind,detail){
   g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));g.computeVertexNormals();add(g,t,0,0,0,0,0,0,true);
  }
  const gableT=kind,roofT=kind===5||kind===3?13:8;
+ if(detail===0){
+  box(gableT,0,h/2,0,W,h,D);
+  for(const sign of [-1,1]){
+   const edge=sign*5.55;
+   tri([0,h+rh,-6,edge,h,-6,edge,h,6],roofT);
+   tri([0,h+rh,-6,edge,h,6,0,h+rh,6],roofT);
+   tri([-5,h,sign*5.5,5,h,sign*5.5,0,h+rh,sign*5.5],11);
+  }
+  return {visible:mergeGeometries(geos,false)};
+ }
  for(const sign of [-1,1]){
   const z=sign*(D/2-.15);
   for(const half of [-1,1])box(9,half*(W+door)/4,1.6,z,(W-door)/2,3.2,.3,true);
-  box(9,sign*(W/2-.15),1.6,0,.3,3.2,D,true);
+  // Actual window apertures on both long walls.
+  const sideX=sign*(W/2-.15);
+  box(9,sideX,.54,0,.3,1.08,D,true);box(9,sideX,2.77,0,.3,.86,D,true);
+  let windowEdge=-D/2;
+  for(const mid of [-3.65,0,3.65,6.12]){
+   const end=Math.min(D/2,mid-.62);
+   if(end>windowEdge)box(9,sideX,1.71,(end+windowEdge)/2,.3,1.26,end-windowEdge,true);
+   windowEdge=mid+.62;
+  }
   if(upper&&sign===1){
    for(const half of [-1,1])box(gableT,half*(W+door)/4,4.52,z,(W-door)/2,2.68,.34,true);
    box(gableT,0,(h+5.85)/2,z,W+.24,h-5.85,.34,true);
@@ -103,7 +82,22 @@ function prototype(kind,detail){
    box(10,0,2.87,sign*5.64,3,.29,.22);
   }
  }
- box(10,0,.025,0,9.9,.05,10.96);
+ if(kind===5){
+  box(10,1.56,.025,0,6.83,.05,10.96,true);
+  box(10,-3.39,.025,4.87,3.10,.05,1.24,true);
+  box(10,-3.39,.025,-4.75,3.10,.05,1.45,true);
+  box(9,0,-3.12,0,9.94,.18,10.95,true);
+  for(const s of [-1,1]){box(9,s*4.85,-1.5,0,.30,3.1,11,true);box(9,0,-1.51,s*5.36,9.9,3.1,.28,true);}
+  if(detail===2){for(let i=0;i<18;i++)box(9,-3.35,-(i+.5)*3.05/18-.10,4.05-i*.39,3.05,.2,.41);
+   for(const dx of [1.15,3.2])add(new T.CylinderGeometry(.56,.56,1.07,12),10,dx,-2.53,-2.4);}
+ }else box(10,0,.025,0,9.9,.05,10.96);
+ if(kind===1){
+  const loft=h-.7;
+  box(10,-1.18,loft-.12,0,7.53,.24,10.73,true);
+  box(10,3.67,loft-.12,-4.89,2.13,.24,.99,true);
+  if(detail===2){for(let i=0;i<28;i++)box(10,3.65,UPPER_FLOOR+(i+1)*(loft-UPPER_FLOOR)/28-.11,3.86-i*.282,1.98,.22,.33);
+   box(14,-2,loft+.4,1.8,1.14,.8,1.2);box(10,-2.7,loft+.27,3,1.22,.54,1.1);}
+ }
  if(upper){
   box(10,1.04,UPPER_FLOOR-.1,0,7.86,.2,10.7,true);
   box(10,-3.92,UPPER_FLOOR-.1,4.42,2.14,.2,1.85,true);
@@ -129,8 +123,8 @@ function prototype(kind,detail){
    box(13,sign*5.58,h-.17,0,.17,.17,12.2);
    box(13,sign*5.19,h*.5,4.94,.13,h,.13);
    for(const z of [-3.65,0,3.65]){
-    box(10,sign*5.1,1.52,z,.25,1.65,1.32);box(13,sign*5.25,1.58,z,.05,1.37,.97);
-    box(10,sign*5.29,1.56,z,.06,.07,1.08);box(10,sign*5.29,1.56,z,.06,1.41,.07);
+    box(12,sign*5.13,1.68,z-.82,.13,1.43,.37);box(12,sign*5.13,1.68,z+.82,.13,1.43,.37);
+    box(10,sign*5.07,1.69,z,.10,.08,1.25);box(10,sign*5.07,1.69,z,.10,1.34,.075);
    }
   }
   if(kind===1||kind===3||kind===7){
@@ -173,7 +167,7 @@ export function buildBoroughs(scene,map,lots){
  }
  ctx.putImageData(pix,0,0);const contactMap=new T.CanvasTexture(shadeCanvas);
  const contact=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false}),lots.length);
- const pose=new T.Object3D();lots.forEach((b,i)=>{pose.position.set(b.x,.002,b.z);pose.scale.set(b.w*1.29,1,b.d*1.29);pose.updateMatrix();contact.setMatrixAt(i,pose.matrix);});scene.add(contact);
+ const pose=new T.Object3D();lots.forEach((b,i)=>{pose.position.set(b.x,b.base+.02,b.z);pose.rotation.y=b.angle;pose.scale.set(b.lw*1.25,1,b.ld*1.25);pose.updateMatrix();contact.setMatrixAt(i,pose.matrix);});scene.add(contact);
  const groups=[],proxies=[],matrix=new T.Matrix4(),scale=new T.Vector3(),q=new T.Quaternion(),p=new T.Vector3();
  for(let k=0;k<families.length;k++){
   const members=lots.filter(b=>b.kind===k);
@@ -183,11 +177,18 @@ export function buildBoroughs(scene,map,lots){
    scene.add(batch);return batch;
   });
   for(const b of members){
-   q.setFromAxisAngle(new T.Vector3(0,1,0),b.turn?Math.PI/2:0);matrix.compose(p.set(b.x,0,b.z),q,scale.set(b.lw/W,1,b.ld/D));b.matrix=matrix.clone();
+   q.setFromAxisAngle(new T.Vector3(0,1,0),b.angle);matrix.compose(p.set(b.x,b.base,b.z),q,scale.set(b.lw/W,b.heightScale,b.ld/D));b.matrix=matrix.clone();
    const proxy=new T.Mesh(families[k][2].hull,hullMaterial);proxy.matrixAutoUpdate=false;
    b.hull=proxy;b.shell=families[k][2];proxy.userData.house=b;proxy.matrix.copy(matrix);proxy.updateMatrixWorld(true);proxies.push(proxy);
   }
-  groups.push({members,levels});
+  const chunks=new Map();
+  for(const b of members){const key=sectorKey(b.x,b.z,48);if(!chunks.has(key))chunks.set(key,{members:[],bounds:new T.Box3()});
+   const chunk=chunks.get(key);chunk.members.push(b);
+   chunk.bounds.expandByPoint(new T.Vector3(b.x-b.w*.7,b.base-1,b.z-b.d*.7));
+   chunk.bounds.expandByPoint(new T.Vector3(b.x+b.w*.7,b.base+b.h+b.rh+2,b.z+b.d*.7));
+   b.colour=new T.Color([0xffe6bf,0xeac9b8,0xd4c0a3,0xf2eee2,0xc6c2a9,0xdfd39b,0xc8d1cf][districts.indexOf(b.district)]).lerp(new T.Color(0xffffff),b.tint*.83);
+  }
+  groups.push({chunks:[...chunks.values()],levels});
  }
  const doorGeo=atlasUV(new T.BoxGeometry(2.52,2.76,.12).translate(1.26,1.38,0),12);
  const doors=new T.InstancedMesh(doorGeo,material,lots.length*2);doors.frustumCulled=false;doors.name='Portes en chêne';scene.add(doors);
@@ -198,22 +199,38 @@ export function buildBoroughs(scene,map,lots){
   const broad=new T.Box3().setFromObject(mesh);broad.expandByScalar(3.5);mesh.userData.house=b;mesh.userData.door=true;mesh.userData.sweptBounds=broad;proxies.push(mesh);return mesh;
  }));
  const frustum=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere();
- function refresh(camera,quality,player=camera.position,dt=.016){
+ const shops=frontages(scene,map,lots);
+ const interiors=buildInteriors(scene,economical,atlasUV,lots);
+ function refresh(camera,quality,player=camera.position,dt=.016,visitors=[]){
+  const doorTraffic=new Map();
+  for(const person of [player,...visitors]){
+   for(const dx of [-8,8])for(const dz of [-9,9]){
+    const key=sectorKey(person.x+dx,person.z+dz,24);if(!doorTraffic.has(key))doorTraffic.set(key,new Set());doorTraffic.get(key).add(person);
+   }
+  }
   camera.updateMatrixWorld();vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(vp);
   const close=quality==='low'?26:quality==='high'?58:40,mid=quality==='low'?62:100;
   const surface=quality==='low'?economical:material;doors.material=surface;doors.count=0;
-  for(const {members,levels} of groups){
+  shops.begin();interiors.begin();
+  for(const {chunks,levels} of groups){
    for(const mesh of levels){mesh.count=0;mesh.material=surface;}
-   for(const b of members){
+   for(const chunk of chunks){
+    if(!frustum.intersectsBox(chunk.bounds))continue;
+    if(camera.position.y<33 && chunk.bounds.distanceToPoint(camera.position)>(quality==='low'?145:235))continue;
+    for(const b of chunk.members){
     if(b.damage)continue;
-    sphere.center.set(b.x,b.h/2,b.z);sphere.radius=15;
+    sphere.center.set(b.x,b.base+b.h/2,b.z);sphere.radius=18;
     if(!frustum.intersectsSphere(sphere))continue;
     const d=sphere.center.distanceTo(camera.position),mesh=levels[d<close?2:d<mid?1:0];
-    mesh.setMatrixAt(mesh.count++,b.matrix);
+    mesh.setColorAt(mesh.count,b.colour);mesh.setMatrixAt(mesh.count++,b.matrix);
+    if(d<close)interiors.show(b);
+    if(d<(quality==='low'?46:75))shops.show(b);
     if(d<85){
-     const local=localPoint(b,player.x,player.z);
+     const people=doorTraffic.get(sectorKey(b.x,b.z,24));
      for(const [i,side] of [[0,-1],[1,1]]){
-      const near=player.y<3&&Math.abs(local.x)<3.4&&Math.abs(local.z-side*5.56)<4.9;
+      let near=false;if(people)for(const person of people){const local=localPoint(b,person.x,person.z);
+       if(person.y<b.base+3&&Math.abs(local.x)<3.4&&Math.abs(local.z-side*5.56)<4.9){near=true;break;}}
+
       const angle=doorStates[b.id][i]=T.MathUtils.damp(doorStates[b.id][i],near?1.54:0,near?13:3,dt);
       hinge.position.set(-1.28,.055,side*5.56);hinge.rotation.y=-side*angle;hinge.updateMatrix();
       doors.setMatrixAt(doors.count++,doorPose.multiplyMatrices(b.matrix,hinge.matrix));
@@ -221,9 +238,10 @@ export function buildBoroughs(scene,map,lots){
      }
     }
    }
-   for(const mesh of levels){mesh.visible=mesh.count>0;if(mesh.visible)mesh.instanceMatrix.needsUpdate=true;}
+   }
+   for(const mesh of levels){if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.visible=mesh.count>0;if(mesh.visible)mesh.instanceMatrix.needsUpdate=true;}
   }
-  doors.instanceMatrix.needsUpdate=true;
+  shops.end();interiors.end();doors.instanceMatrix.needsUpdate=true;
  }
  const broken=new Map();
  function damage(b,stage){
@@ -231,7 +249,7 @@ export function buildBoroughs(scene,map,lots){
   b.damage=stage;b.hull.geometry=b.shell.hull;
   if(!stage)return;
   const key=b.kind+'-'+stage;
-  if(!broken.has(key))broken.set(key,[damagedGeometry(b.shell.visible,stage,b.h),damagedGeometry(b.shell.hull,stage,b.h)]);
+  if(!broken.has(key))broken.set(key,[damagedGeometry(b.shell.visible,stage,elevations[b.kind]),damagedGeometry(b.shell.hull,stage,elevations[b.kind])]);
   const [visible,hull]=broken.get(key);b.hull.geometry=hull;
   b.ruin=new T.Group();const shell=new T.Mesh(visible,material);b.ruin.add(shell);
   for(let i=0;i<stage*4;i++){

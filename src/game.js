@@ -7,6 +7,8 @@ import {districtAt} from './boroughs.js';
 import {StreetRoutes} from './navigation.js';
 import {prepareJaw,jawAt,BITE_TIME,BiteEffects} from './capture.js';
 import {Supplies} from './supplies.js';
+import {terrain,terrainMeshHeight} from './city-plan.js';
+import {LivingCity} from './living-city.js';
 import {Citizens} from './citizens.js';
 import {Duel} from './duel.js';
 import {Controls} from './input.js';
@@ -20,7 +22,7 @@ const $=id=>document.getElementById(id),v3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,
 export class Game {
  constructor(settings,onEnd){this.settings=settings;this.onEnd=onEnd;this.state='loading';this.selected=0;this.elapsed=0;this.score=0;this.collected=0;this.time=0;this.yaw=0;this.pitch=.18;this.velocity=0;this.onGround=true;this.grappling=null;this.airDrift=v3();this.aimAt=0;this.aimRay=new THREE.Raycaster();this.sound=new Soundscape();this.eggMeshes=[];this.particles=[];this.titans=[];this.stepTimer=0;this.fps=60;this.lowFrames=0;
   this.safeMode=new URLSearchParams(location.search).has('safe')||(/Android/i.test(navigator.userAgent)&&['auto','low'].includes(settings.quality));
-  this.scene=new THREE.Scene();this.scene.fog=new THREE.FogExp2(0xaebdb6,.0059);this.camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,650);
+  this.scene=new THREE.Scene();this.scene.fog=new THREE.FogExp2(0xaebdb6,.0059);this.camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,1250);
   this.viewFrustum=new THREE.Frustum();this.viewMatrix=new THREE.Matrix4();this.viewSphere=new THREE.Sphere();
   this.renderer=new THREE.WebGLRenderer({canvas:$('game-canvas'),antialias:!(/Android/i.test(navigator.userAgent)||this.safeMode),alpha:false,powerPreference:'high-performance'});this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.05;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.quality=settings.quality;this.applyQuality();
   this.scene.add(new THREE.HemisphereLight(0xd6e9f1,0x83715a,1.7));this.sun=new THREE.DirectionalLight(0xffd69d,2.5);this.sun.position.set(-30,58,24);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);Object.assign(this.sun.shadow.camera,{left:-65,right:65,top:65,bottom:-65,near:1,far:150});this.sun.shadow.bias=-.00025;this.sun.shadow.normalBias=.08;this.scene.add(this.sun,this.sun.target);this.lamplight=new THREE.PointLight(0xffcf90,0,12,1.4);this.scene.add(this.lamplight);this.applyQuality();
@@ -28,7 +30,7 @@ export class Game {
   this.controls=new Controls((dx,dy)=>{this.yaw-=dx*settings.sensitivity;this.pitch=THREE.MathUtils.clamp(this.pitch+dy*settings.sensitivity,-1.25,1.18);},(a,point)=>this.action(a,point));window.addEventListener('resize',()=>this.resize());document.addEventListener('visibilitychange',()=>{if(document.hidden&&['playing','titan'].includes(this.state))this.pause();});this.renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();this.pause();$('fatal-message').textContent='La tablette a interrompu l’affichage 3D. Ferme les autres onglets puis recharge le jeu.';$('fatal').classList.remove('hidden');});
   this.last=performance.now();this.frame=this.frame.bind(this);requestAnimationFrame(this.frame);this.raycaster=new THREE.Raycaster();
  }
- async load(progress){const manager=new THREE.LoadingManager();manager.onProgress=(url,loaded,total)=>progress(Math.min(.85,.1+.75*loaded/Math.max(total,1)),'Préparation des personnages…');const loader=new GLTFLoader(manager);let [sarah,lou,titan,world,forms]=await Promise.all([loader.loadAsync('./assets/models/explorer-sarah.glb'),loader.loadAsync('./assets/models/explorer-lou.glb'),loader.loadAsync('./assets/models/titan.glb'),createWorld(this.scene,undefined,this.safeMode),loadForms()]);this.world=world;this.supplies=new Supplies(this.scene);this.duel=new Duel(this);this.city=new Citizens(this,[sarah,lou]);this.routes=new StreetRoutes(MAP_RADIUS,collide);this.players=[new Actor(sarah,{female:true}),new Actor(lou,{female:true,variant:1})];this.players.forEach(p=>{this.scene.add(p.root);p.root.visible=false;});this.player=this.players[0];
+ async load(progress){const manager=new THREE.LoadingManager();manager.onProgress=(url,loaded,total)=>progress(Math.min(.85,.1+.75*loaded/Math.max(total,1)),'Préparation des personnages…');const loader=new GLTFLoader(manager);let [sarah,lou,titan,world,forms]=await Promise.all([loader.loadAsync('./assets/models/explorer-sarah.glb'),loader.loadAsync('./assets/models/explorer-lou.glb'),loader.loadAsync('./assets/models/titan.glb'),createWorld(this.scene,undefined,this.safeMode),loadForms()]);this.world=world;this.supplies=new Supplies(this.scene);this.duel=new Duel(this);this.city=new Citizens(this,[sarah,lou]);this.life=new LivingCity(this);this.routes=new StreetRoutes(MAP_RADIUS,collide);this.players=[new Actor(sarah,{female:true}),new Actor(lou,{female:true,variant:1})];this.players.forEach(p=>{this.scene.add(p.root);p.root.visible=false;});this.player=this.players[0];
   this.scene.add(this.camera);
   this.povGear=new FirstPersonGear(this.camera,this.player.sword,this.player);
   for(const [i,[height,chaseSpeed]] of giants.entries()){
@@ -40,7 +42,7 @@ export class Game {
   }
   this.makeEggMaterials();this.createParticles();this.bites=new BiteEffects(this.scene,$('bite-overlay'));this.rope=new THREE.Line(new THREE.BufferGeometry().setFromPoints([v3(),v3()]),new THREE.LineBasicMaterial({color:0xbfc5ba}));this.rope.visible=false;this.scene.add(this.rope);this.rope.frustumCulled=false;this.cameraSolids=world.anchors;this.state='menu';progress(1,'Prêt à explorer · 36 œufs à retrouver');this.resetTitans();this.resize();this.updateCamera(.016,true);
  }
- makeSky(){const g=new THREE.SphereGeometry(425,32,16),m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{top:{value:new THREE.Color(0x7cacc2)},bottom:{value:new THREE.Color(0xe7d6b8)}},vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 v;uniform vec3 top;uniform vec3 bottom;float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}void main(){vec3 dir=normalize(v);float h=dir.y;vec3 c=mix(bottom,top,pow(max(h,0.),.55));vec2 uv=dir.xz/max(.071,h+.06)*2.8;float cloud=.52*noise(uv)+.27*noise(uv*2.1)+.14*noise(uv*4.3)+.07*noise(uv*8.6);c=mix(c,vec3(.95,.91,.81),smoothstep(.41,.67,cloud)*smoothstep(.0,.17,h)*.83);gl_FragColor=vec4(c,1.);}'});this.scene.add(new THREE.Mesh(g,m));}
+ makeSky(){const g=new THREE.SphereGeometry(1100,32,16),m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{top:{value:new THREE.Color(0x7cacc2)},bottom:{value:new THREE.Color(0xe7d6b8)}},vertexShader:'varying vec3 v;void main(){v=position;vec4 clip=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=clip.xyww;}',fragmentShader:'varying vec3 v;uniform vec3 top;uniform vec3 bottom;float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}void main(){vec3 dir=normalize(v);float h=dir.y;vec3 c=mix(bottom,top,pow(max(h,0.),.55));vec2 uv=dir.xz/max(.071,h+.06)*2.8;float cloud=.52*noise(uv)+.27*noise(uv*2.1)+.14*noise(uv*4.3)+.07*noise(uv*8.6);c=mix(c,vec3(.95,.91,.81),smoothstep(.41,.67,cloud)*smoothstep(.0,.17,h)*.83);gl_FragColor=vec4(c,1.);}'});const sky=new THREE.Mesh(g,m);sky.frustumCulled=false;sky.renderOrder=-1000;this.scene.add(sky);}
  makeEggMaterials(){this.eggMaterials=EGG_TYPES.map((type,tier)=>{const c=document.createElement('canvas');c.width=256;c.height=512;const ctx=c.getContext('2d');ctx.fillStyle=type.color;ctx.fillRect(0,0,256,512);ctx.strokeStyle=tier===3?'#d4ab53':'#fff0c7';ctx.lineWidth=tier>1?5:3;for(let y=50;y<480;y+=90){ctx.beginPath();for(let x=-10;x<280;x+=16){let yy=y+Math.sin(x/256*Math.PI*8)*(tier===0?7:15);x===-10?ctx.moveTo(x,yy):ctx.lineTo(x,yy);}ctx.stroke();for(let x=16;x<256;x+=32){ctx.beginPath();ctx.arc(x,y+38,tier===3?5:3,0,Math.PI*2);ctx.fillStyle=tier>1?'#fff6d7':'#e7d79f';ctx.fill();}}if(tier===3){for(let x=0;x<4;x++){ctx.save();ctx.translate(x*64+32,245);ctx.rotate(Math.PI/4);ctx.strokeRect(-14,-14,28,28);ctx.restore();}}
    const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:tex,roughness:tier>1?.3:.48,metalness:tier>1?.5:.12,emissive:type.color,emissiveIntensity:tier===3?.4:.12});});
   const pts=[];for(let i=0;i<=24;i++){const t=i/24,a=t*Math.PI,r=Math.sin(a)*(.35-.075*Math.cos(a));pts.push(new THREE.Vector2(r,.47+.47*Math.cos(a)));}this.eggGeometry=new THREE.LatheGeometry(pts,20);this.eggGeometry.computeVertexNormals();
@@ -49,8 +51,8 @@ export class Game {
  resetTitans(){const paths=[[[0,22],[0,12],[9,12],[0,22]],[[25,-2],[25,-12],[25,-2]],[[0,-45],[0,-25],[9,-21],[0,-25]], [[-25,-11],[-25,13],[-25,-11]],
    [[-77,-9],[-62,-3],[-87,19]],[[75,-23],[81,15],[68,42]],
    [[-4,-96],[2,-122],[23,-109]],[[10,83],[-12,71],[-21,89]],
-   [[-80,70],[-111,87],[-70,106]],[[92,-87],[113,-61],[84,-45]]];for(const t of this.titans){t.path=paths[t.id].map(([x,z])=>v3(x,0,z));t.jaw?.open(0);t.peopleAt=0;t.civilGoal=null;t.attackUntil=0;t.inspectUntil=0;t.inspected=null;t.index=0;t.route=null;t.animDebt=0;t.momentum=0;t.lastSeen=v3();t.sees=false;t.lookAtTime=0;t.defeated=false;t.fallTime=0;t.actor.root.rotation.x=0;t.pos.copy(t.path[0]);t.pos.z+=(Math.random()-.5)*2;collide(t.pos,t.height*.085,true);t.chasing=0;t.actor.root.rotation.y=t.id%2?Math.PI:0;t.actor.setAnimation(t.id===1?'idle_look':'walk',.7);t.step=0;}}
- start(character=0){if(!this.players)return;this.city.reset();this.routes.grids.clear();this.bites.reset();this.bladesDrawn=false;$('draw').setAttribute('aria-pressed','false');this.selected=character;this.pickAnimation=null;this.supplies.reset(this.world.buildings);this.titans.forEach(t=>t.actor.root.visible=true);this.players.forEach((p,i)=>p.root.visible=i===character);this.player=this.players[character];this.setEquipment(false);this.player.root.position.set(0,0,49);this.player.root.rotation.set(0,Math.PI,0);this.yaw=0;this.pitch=.04;this.velocity=0;this.onGround=true;this.elapsed=0;this.roundStart=performance.now();this.pauseTotal=0;this.score=0;this.collected=0;this.capturedBy=null;this.grappling=null;this.airDrift.set(0,0,0);this.aimAt=0;this.releaseCable();this.onGround=true;$('shelter-label').classList.add('hidden');$('grapple-hint').classList.add('hidden');this.controls.reset();this.controls.enabled=true;this.sound.mode='play';this.spawnEggs();this.resetTitans();this.state='playing';this.applyPerspective();this.last=performance.now();this.danger=0;$('danger').classList.add('hidden');$('capture-fade').style.opacity=0;$('vignette').style.opacity=0;$('timer').classList.remove('urgent');$('results').classList.add('hidden');$('pause-screen').classList.add('hidden');$('menu').classList.add('hidden');$('hud').classList.remove('hidden');$('touch-controls').classList.remove('hidden');$('egg-count').textContent='0';$('score').textContent='0';this.updateCamera(.016,true);this.toast('Trouve le harnais dans une maison du Vieux-Marché',5);this.sound.start().then(()=>this.sound.configure(this.settings.sound,this.settings.music)).catch(()=>{});this.tryFullscreen();}
+   [[-80,70],[-111,87],[-70,106]],[[92,-87],[113,-61],[84,-45]]];for(const t of this.titans){t.path=paths[t.id].map(([x,z])=>v3(x,terrain(x,z),z));t.jaw?.open(0);t.peopleAt=0;t.civilGoal=null;t.attackUntil=0;t.inspectUntil=0;t.inspected=null;t.index=0;t.route=null;t.animDebt=0;t.momentum=0;t.lastSeen=v3();t.sees=false;t.lookAtTime=0;t.defeated=false;t.fallTime=0;t.actor.root.rotation.x=0;t.pos.copy(t.path[0]);t.pos.z+=(Math.random()-.5)*2;collide(t.pos,t.height*.085,true);t.chasing=0;t.actor.root.rotation.y=t.id%2?Math.PI:0;t.actor.setAnimation(t.id===1?'idle_look':'walk',.7);t.step=0;}}
+ start(character=0){if(!this.players)return;this.city.reset();this.life.reset();this.routes.grids.clear();this.bites.reset();this.bladesDrawn=false;$('draw').setAttribute('aria-pressed','false');this.selected=character;this.pickAnimation=null;this.supplies.reset(this.world.buildings);this.titans.forEach(t=>t.actor.root.visible=true);this.players.forEach((p,i)=>p.root.visible=i===character);this.player=this.players[character];this.setEquipment(false);this.player.root.position.set(0,0,49);this.player.root.rotation.set(0,Math.PI,0);this.yaw=0;this.pitch=.04;this.velocity=0;this.onGround=true;this.elapsed=0;this.roundStart=performance.now();this.pauseTotal=0;this.score=0;this.collected=0;this.capturedBy=null;this.grappling=null;this.airDrift.set(0,0,0);this.aimAt=0;this.releaseCable();this.onGround=true;$('shelter-label').classList.add('hidden');$('grapple-hint').classList.add('hidden');this.controls.reset();this.controls.enabled=true;this.sound.mode='play';this.spawnEggs();this.resetTitans();this.state='playing';this.applyPerspective();this.last=performance.now();this.danger=0;$('danger').classList.add('hidden');$('capture-fade').style.opacity=0;$('vignette').style.opacity=0;$('timer').classList.remove('urgent');$('results').classList.add('hidden');$('pause-screen').classList.add('hidden');$('menu').classList.add('hidden');$('hud').classList.remove('hidden');$('touch-controls').classList.remove('hidden');$('egg-count').textContent='0';$('score').textContent='0';this.updateCamera(.016,true);this.toast('Trouve le harnais dans une maison du Vieux-Marché',5);this.sound.start().then(()=>this.sound.configure(this.settings.sound,this.settings.music)).catch(()=>{});this.tryFullscreen();}
  setEquipment(on){this.player.gear.visible=on;for(const mesh of this.povGear.equipment)mesh.visible=on;$('draw').disabled=!on;}
  supplyHud(){
   const pack=this.supplies,p=this.player.root.position,item=pack.nearby(p,shelterAt(p));
@@ -67,6 +69,7 @@ export class Game {
   if(action==='pause'){if(['playing','titan'].includes(this.state))this.pause();else if(this.state==='paused')this.resume();return;}
   if(this.state==='titan'){if(action==='grab'||action==='grapple')this.duel.grab();return;}
   if(this.state!=='playing')return;
+  if(action==='city'){this.life.open();return;}
   if(action==='pickup'){
    const pack=this.supplies,item=pack.nearby(this.player.root.position,shelterAt(this.player.root.position));
    if(pack.take(item)){this.pickAnimation={item,from:item.mesh.position.clone(),time:0};item.mesh.visible=true;this.setEquipment(true);this.sound.collect(0);this.toast(item.type==='kit'?'Équipement récupéré · 30 tirs':'Recharge faite · 30 tirs',2);}
@@ -222,7 +225,7 @@ export class Game {
  toast(text,seconds=3){$('toast').textContent=text;$('toast').classList.add('show');clearTimeout(this.toastTimeout);this.toastTimeout=setTimeout(()=>$('toast').classList.remove('show'),seconds*1000);}
  updatePlayer(dt){const p=this.player.root.position,input=this.controls.vector();
   if(this.grappling){this.updateCable(dt);if(this.state!=='playing')return;}
-  else {const speed=input.running?6.4:3.5;const move=v3(input.x*Math.cos(this.yaw)-input.y*Math.sin(this.yaw),0,-input.x*Math.sin(this.yaw)-input.y*Math.cos(this.yaw));const moving=move.lengthSq()>.01;let remaining=dt;while(remaining>0){const step=Math.min(.016,remaining);const room=shelterAt(p);p.addScaledVector(move,speed*step).addScaledVector(this.airDrift,step);this.airDrift.multiplyScalar(Math.exp(-step*(this.onGround?3.2:.93)));collide(p);const floor=groundAt(p.x,p.z,p.y);const q=stepVertical(p.y,this.velocity,step,floor);const wasGround=this.onGround;p.y=q.y;this.velocity=q.velocity;this.onGround=q.landed;
+  else {const speed=input.running?6.4:3.5;const move=v3(input.x*Math.cos(this.yaw)-input.y*Math.sin(this.yaw),0,-input.x*Math.sin(this.yaw)-input.y*Math.cos(this.yaw));const moving=move.lengthSq()>.01;let remaining=dt;while(remaining>0){const step=Math.min(.016,remaining);const room=shelterAt(p);p.addScaledVector(move,speed*step).addScaledVector(this.airDrift,step);this.airDrift.multiplyScalar(Math.exp(-step*(this.onGround?3.2:.93)));collide(p);this.life.collideProps(p);const floor=groundAt(p.x,p.z,p.y);const q=stepVertical(p.y,this.velocity,step,floor);const wasGround=this.onGround;p.y=q.y;this.velocity=q.velocity;this.onGround=q.landed;
     if(room && p.y>ceilingAt(room,p)-1.65){p.y=ceilingAt(room,p)-1.65;this.velocity=Math.min(0,this.velocity);}
     if(this.onGround)this.airDrift.set(0,0,0);if(!wasGround&&this.onGround){this.landingTime=.18;this.sound.step(p.y>1);}remaining-=step;}
    if(moving){const goal=Math.atan2(move.x,move.z);const diff=Math.atan2(Math.sin(goal-this.player.root.rotation.y),Math.cos(goal-this.player.root.rotation.y));this.player.root.rotation.y+=diff*Math.min(1,dt*12);this.stepTimer-=dt;if(this.stepTimer<=0&&this.onGround){this.sound.step(p.y>1);this.stepTimer=input.running?.25:.4;}}
@@ -250,7 +253,7 @@ export class Game {
     const progress=Math.min(1,t.fallTime/1.25);
     t.actor.update(dt,this.time);t.actor.bones.pelvis?.rotateX(.42*Math.sin(progress*Math.PI));t.actor.bones.lowerarm_r?.rotateX(.8*progress);
     t.actor.root.rotation.x=-progress*progress*1.38;
-    t.actor.root.position.y=-t.height*.22*progress;
+    t.actor.root.position.y=terrain(t.pos.x,t.pos.z)-t.height*.22*progress;
     if(progress===1)t.actor.root.visible=false;
     continue;
    }
@@ -289,7 +292,7 @@ export class Game {
     const distance=delta.length(),dir=delta.normalize(),speed=chasing||seesRival?t.chaseSpeed:t.speed;
     t.momentum=THREE.MathUtils.damp(t.momentum,speed,chasing?6:4,dt);
     const travel=Math.min(distance,t.momentum*dt),steps=Math.max(1,Math.ceil(travel/.39)),next=t.pos.clone();
-    for(let i=0;i<steps;i++){next.addScaledVector(dir,travel/steps);collide(next,t.height*.085,true);}const actual=next.clone().sub(t.pos);t.pos.copy(next);
+    for(let i=0;i<steps;i++){next.addScaledVector(dir,travel/steps);collide(next,t.height*.085,true);next.y=terrain(next.x,next.z);}const actual=next.clone().sub(t.pos);t.pos.copy(next);
     if(actual.lengthSq()>.0001){
      const angle=Math.atan2(actual.x,actual.z),diff=angle-t.actor.root.rotation.y;
      t.actor.root.rotation.y+=Math.atan2(Math.sin(diff),Math.cos(diff))*Math.min(1,dt*(chasing?3:1.8));
@@ -310,7 +313,7 @@ export class Game {
     danger=Math.max(danger,chasing?.8:Math.max(0,1-dist/(t.detect+3))*.4);
     const hookedHere=this.grappling?.target.titan===t;
     const front=facingDot(t,p)>.12;
-    if(!mountedHere && dist<1.15+t.height*.115 && p.y<t.height*(front?.98:.71) &&
+    if(!mountedHere && dist<1.15+t.height*.115 && p.y-t.pos.y<t.height*(front?.98:.71) &&
        (hookedHere?front:this.elapsed>2.5) && (!this.grappling||front)){
      this.capture(t);return;
     }
@@ -409,7 +412,7 @@ export class Game {
   }
   if(snap||room!==this.cameraRoom)this.camera.position.copy(desired);
   else this.camera.position.lerp(desired,1-Math.exp(-dt*18));
-  this.cameraRoom=room;this.camera.position.y=Math.max(this.camera.position.y,.3);
+  this.cameraRoom=room;this.camera.position.y=Math.max(this.camera.position.y,terrainMeshHeight(this.camera.position.x,this.camera.position.z)+.16);
   if(!this.settings.stable&&this.cameraShake>.002){this.camera.position.x+=(Math.random()-.5)*this.cameraShake;this.cameraShake*=Math.exp(-dt*12);}
   this.camera.lookAt(this.camera.position.clone().sub(orbit));if(!this.settings.stable&&this.grappling?.phase==='pull')this.camera.rotateZ(-this.controls.vector().x*.045);this.camera.updateMatrixWorld();this.updateCableOrigin();
  }
@@ -424,12 +427,15 @@ export class Game {
   else if(this.state==='result'){this.updateParticles(dt);this.sound.update(false);}
   else if(this.state==='paused'){this.sound.update(false);}
   if(this.city&&['playing','titan'].includes(this.state)){
-   this.city.tick(dt,!this.duel.active||this.duel.role==='human');
+   this.city.tick(dt,!this.duel.active||this.duel.role==='human');this.life.tick(dt,!this.duel.active||this.duel.role==='human');
    if(this.duel?.active&&this.duel.mode==='race')this.duel.race.other.update(dt,this.time);
   }else if(this.city){this.city.chips.count=0;for(const {batch} of this.city.parts)batch.count=0;for(const rig of this.city.detail)rig.pivot.visible=false;}
   this.duel?.tick(now);
   if(this.state!=='menu'&&this.state!=='loading'){const level=this.settings.quality==='auto'&&(this.safeMode||this.software)?'low':this.settings.quality;
-   this.world?.refresh(this.camera,level,this.player.root.position,dt);
+   this.scene.fog.density=this.camera.position.y>38?.0017:.0051;const visitors=this.city.people.filter(n=>!n.dead&&!n.held).map(n=>n.p);
+   visitors.push(...this.life.entities.filter(e=>e.kind==='éclaireur').map(e=>e.p));
+   if(this.duel.active&&this.duel.mode==='race'&&this.duel.race.other)visitors.push(this.duel.race.other.root.position);
+   this.world?.refresh(this.camera,level,this.player.root.position,dt,visitors);
    this.viewFrustum.setFromProjectionMatrix(this.viewMatrix.multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse));
    for(const t of this.titans){
     this.viewSphere.center.copy(t.pos);this.viewSphere.center.y+=t.height*.48;this.viewSphere.radius=t.height*.76;

@@ -33,7 +33,7 @@ Le script `tools/build_characters.py`, exécuté dans Blender 4.3.2, applique le
 
 ## Déplacements
 
-La marche utilise des pas maximaux de 16 ms. Le rez-de-chaussée des 207 maisons utilise les mêmes pans de murs pour les collisions et pour les ouvertures du décor. Le joueur traverse les portes dans les deux sens. Les Titans rencontrent un obstacle sur toute l’emprise de la maison. Un témoin indique quand le joueur est à couvert.
+La marche utilise des pas maximaux de 16 ms. Le rez-de-chaussée des maisons utilise les mêmes pans de murs pour les collisions et pour les ouvertures du décor. Le joueur traverse les portes dans les deux sens. Les Titans rencontrent un obstacle sur toute l’emprise de la maison. Un témoin indique quand le joueur est à couvert.
 
 Un rayon part de la caméra au pixel touché, ou au centre du viseur pour le bouton et le clavier. Le premier impact visible est comparé aux volumes mobiles des Titans puis à la portée du câble mesurée depuis le joueur. Les volumes simples de la ville servent aussi à la caméra et à l’occlusion. Le câble tire par pas de 16 cm au maximum, accepte la direction du joystick, le décrochage et un nouveau tir pendant le vol.
 
@@ -45,7 +45,7 @@ Une cible visible dans le champ de vision déclenche la course. Après perte de 
 
 ## Rendu et collisions de la ville
 
-La surface utile passe de 124,5 × 124,5 m à 278 × 278 m. Le noyau central conserve les départs et les trajets historiques. Huit modules de maison permettent 207 implantations. Les orientations des parcelles, les décalages de rangées, les places ménagées pour les marchés, les passages entre cours et le beffroi différencient les quartiers. Les pièces utilisent des enveloppes ouvertes et des objets 3D. Cent maisons disposent d’un escalier et d’un plancher supérieur. Les objets manipulables par le joueur restent les œufs et l’équipement. La vaisselle, les livres et le mobilier sont décoratifs.
+La génération, les volumes, les intérieurs, la faune et les interactions de la ville actuelle sont décrits dans [la documentation de la cité](CITE.md).
 
 Le grappin vise les surfaces des façades, des toits, des rebords et des portes. Il accélère progressivement et conserve une partie de la vitesse lors du changement de câble ou du décrochage. Les Titans accélèrent à vue et suivent la dernière position aperçue. Les bâtiments restent infranchissables à leur gabarit. Les maisons utilisent le même repère local pour les escaliers, les points de collecte et les collisions quelle que soit leur orientation.
 

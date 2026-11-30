@@ -1,5 +1,6 @@
 import * as T from '../vendor/three.module.js';
 import {collide,shelterAt} from './world.js';
+import {terrain} from './city-plan.js';
 import {Race} from './race.js';
 import {internetRoom} from './rooms.js';
 import {lanPair} from './lan.js';
@@ -107,13 +108,15 @@ export class Duel{
    g.toast('Poursuis l’humain · Attraper ou E à portée',4);}
  }
  receive(m){const g=this.g;
+  if(m.type==='city-action'&&this.active&&this.mode==='race'&&this.role==='human'){g.life.execute(1,m.id,m.cmd);return;}
+  if(m.type==='city-reply'&&this.active&&this.role==='runner'&&typeof m.msg==='string'){g.life.say(m.msg.slice(0,200),!!m.voice);return;}
   if(this.mode==='race'){
    if(m.type==='ready'&&this.role==='human'&&!this.active){const count=Math.min(g.titans.length,m.capacity||4);this.race.start(null,count);this.send({type:'start',eggs:g.eggs,count});return;}
    if(m.type==='start'&&this.role==='runner'&&!this.active){this.race.start(m.eggs,m.count);return;}
    if(this.active)this.race.sync(m);
    if(!['quit','pause','resume','city'].includes(m.type))return;
   }
-  if(m.type==='city'&&this.active&&this.role!=='human'){g.city.apply(m);return;}
+  if(m.type==='city'&&this.active&&this.role!=='human'){g.city.apply(m);g.life.apply(m.life);return;}
   if(m.type==='ready'&&this.role==='human'&&!this.active){this.begin();this.send({type:'start',eggs:g.eggs,character:g.selected});return;}
   if(m.type==='start'&&this.role==='titan'&&!this.active&&Array.isArray(m.eggs)&&m.eggs.length===36){
    this.begin();g.players.forEach(p=>p.root.visible=false);g.player=g.players[m.character===1?1:0];g.player.root.visible=true;g.spawnEggs(m.eggs);return;}
@@ -140,12 +143,12 @@ export class Duel{
  grab(){if(this.role==='titan'&&this.g.state==='titan')this.send({type:'grab'});}
  drive(dt){
   const g=this.g,t=this.t,p=g.player.root.position;
-  if(t.defeated){t.defeated=false;t.fallTime=0;t.actor.root.rotation.x=0;t.pos.y=0;t.stunnedUntil=g.time+4;g.toast('Titan étourdi',2);}if(t.stunnedUntil>g.time){t.actor.setAnimation('fall');return;}
+  if(t.defeated){t.defeated=false;t.fallTime=0;t.actor.root.rotation.x=0;t.pos.y=terrain(t.pos.x,t.pos.z);t.stunnedUntil=g.time+4;g.toast('Titan étourdi',2);}if(t.stunnedUntil>g.time){t.actor.setAnimation('fall');return;}
   const keys=this.arrows;const local=keys.size?{x:Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')),z:Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown')),yaw:Math.PI,run:true}:this.intent;
   const cmd=this.shared?local:performance.now()-(this.inputAt||0)<800?this.intent:{},x=cmd.x||0,z=cmd.z||0,yaw=cmd.yaw||0;
   const moving=Math.hypot(x,z)>.05;
   const delta=new T.Vector3(x*Math.cos(yaw)-z*Math.sin(yaw),0,-x*Math.sin(yaw)-z*Math.cos(yaw)).clampLength(0,1);
-  const n=Math.max(1,Math.ceil(dt/.035));for(let i=0;i<n;i++){t.pos.addScaledVector(delta,(cmd.run?t.chaseSpeed:4.5)*dt/n);collide(t.pos,t.height*.085,true);}
+  const n=Math.max(1,Math.ceil(dt/.035));for(let i=0;i<n;i++){t.pos.addScaledVector(delta,(cmd.run?t.chaseSpeed:4.5)*dt/n);collide(t.pos,t.height*.085,true);t.pos.y=terrain(t.pos.x,t.pos.z);}
   if(moving)t.actor.root.rotation.y=Math.atan2(delta.x,delta.z);
   else if(!this.shared)t.actor.root.rotation.y=yaw+Math.PI;
   if(moving&&g.time>(t.nextHeavyStep||0)){g.city.spatial('step',t.pos);t.nextHeavyStep=g.time+(cmd.run?.35:.8);}
@@ -153,8 +156,8 @@ export class Duel{
   const room=shelterAt(p);$('shelter-label').classList.toggle('hidden',!room);
   if(this.wantGrab&&g.time-this.lastGrab>.4){
    this.lastGrab=g.time;g.city.strike(t,'grab');const dx=p.x-t.pos.x,dz=p.z-t.pos.z;
-   if(!room&&Math.hypot(dx,dz)<2.1+t.height*.12&&p.y<t.height*.95&&facingDot(t,p)>-.08){
-    const shoulder=t.pos.clone();shoulder.y=t.height*.68;
+   if(!room&&Math.hypot(dx,dz)<2.1+t.height*.12&&p.y-t.pos.y<t.height*.95&&facingDot(t,p)>-.08){
+    const shoulder=t.pos.clone();shoulder.y+=t.height*.68;
     const ray=g.raycaster,reach=p.clone();reach.y+=1;reach.sub(shoulder);ray.far=Math.max(0,reach.length()-.25);
     ray.set(shoulder,reach.normalize());if(!ray.intersectObjects(g.world.candidates(ray),false).length)g.capture(t);
    }
@@ -184,7 +187,7 @@ export class Duel{
   r.setScissorTest(false);r.setViewport(0,0,w,h);
  }
  tick(now){if(this.shared||!this.active||this.ended||now-this.last<65)return;this.last=now;
-  if(this.role==='human'&&now-(this.citySent||0)>300){this.citySent=now;this.send({type:'city',...this.g.city.packet()});}
+  if(this.role==='human'&&now-(this.citySent||0)>300){this.citySent=now;this.send({type:'city',...this.g.city.packet(),life:this.g.life.packet()});}
   if(this.mode==='race'){if(this.g.state==='playing')this.race.tick();return;}
   const g=this.g,t=this.t;if(this.role==='titan'&&g.state==='titan'){const v=g.controls.vector();this.send({type:'move',x:v.x,z:v.y,yaw:g.yaw,run:v.running});}
   if(this.role==='human'&&['playing','capture'].includes(g.state))this.send({type:'state',phase:g.state,h:g.player.root.position.toArray(),hy:g.player.root.rotation.y,ha:g.player.current,kit:g.supplies.equipped,gas:g.supplies.gas,blades:g.bladesDrawn,t:t.pos.toArray(),ty:t.actor.root.rotation.y,ta:t.actor.current,action:t.attackUntil>g.time?t.attackKind:null,house:t.inspected?.id,score:g.score,eggs:g.collected,elapsed:g.elapsed,picked:g.eggs.filter(e=>e.collected).map(e=>e.id)});

@@ -18,7 +18,11 @@ Touche **POV** à côté du plein écran pour voir à hauteur des yeux. Le même
 
 Les parties durent dix minutes et proposent 36 œufs : 22 classiques à 10 points, 8 rares à 25, 4 dorés à 50 et 2 légendaires à 100. Total maximal : 820. Les emplacements changent parmi les rues et les toits. Les scores restent dans le navigateur et sur l’appareil utilisés.
 
-La ville s’étend sur 278 mètres de côté, soit environ cinq fois la surface jouable de la 1.2. Ses cinq quartiers comptent 207 maisons, dont 100 avec un étage accessible et 144 avec balcon. Les 36 œufs de chaque chasse se répartissent entre rues, cours, maisons, étages, balcons, toits, tours et remparts.
+La cité fortifiée s’étend sur 622 mètres de côté. Ses sept quartiers comptent 1 029 maisons, dont 332 à étage et 703 avec balcon. Les parcelles suivent des rues courbes et les quartiers hauts dominent le marché de 25 mètres. Les escaliers militaires au nord et au sud conduisent au chemin de ronde à 41 mètres de hauteur.
+
+Au marché, approche-toi de la poule, touche son nom puis **Attraper la poule**. Le même bouton permet de la lancer. Au clavier, C ouvre les interactions. Approche-toi d’un éclaireur en cape verte pour former une escouade de quatre soldats. Une autre joueuse peut donner des ordres à sa propre escouade. Le bouton **Parler** affiche les répliques en français. La lecture à voix haute dépend des voix disponibles sur l’appareil.
+
+[Extension de la cité, essais et limites](docs/CITE.md)
 
 Dix Titans de 3 à 15 mètres ont chacun une morphologie, une allure et une vitesse de poursuite. Selon le profil, ils accélèrent jusqu’à 8,2 à 12 m/s. L’exploratrice sprinte à 6,4 m/s. Une poursuite peut se terminer dans un refuge ou dans la main du Titan. Pendant la capture, il serre les doigts, soulève l’exploratrice et la porte à sa bouche. Le réglage **Capture intense**, activé par défaut, ajoute du sang stylisé et renforce le son de l’impact. **Caméra stable** atténue les secousses et le roulis en vol.
 

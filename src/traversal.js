@@ -15,7 +15,7 @@ export function facingDot(titan, position) {
 export function canSeePlayer(titan, position, occluded) {
  if (occluded || titan.defeated) return false;
  const distance=Math.hypot(position.x-titan.pos.x,position.z-titan.pos.z);
- return distance<titan.detect && position.y<titan.height*1.4 &&
+ return distance<titan.detect && position.y-(titan.pos.y||0)<titan.height*1.4 &&
   (distance<2 || facingDot(titan,position)>.15);
 }
 

@@ -1,0 +1,120 @@
+"""Run the city checks against the working tree with a local Chromium executable."""
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parents[1]
+with socket.socket() as sock:
+    sock.bind(("127.0.0.1", 0))
+    port = sock.getsockname()[1]
+url = f"http://127.0.0.1:{port}/"
+server = subprocess.Popen([sys.executable, str(root / "tools/serve_lan.py"),
+                           "--port", str(port), "--bind", "127.0.0.1"])
+errors = []
+try:
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.environ.get("CHROME_BIN") or shutil.which("google-chrome"),
+            args=["--no-sandbox", "--enable-unsafe-swiftshader", "--use-angle=swiftshader",
+                  "--disable-dev-shm-usage", "--disable-background-timer-throttling"])
+        def client(offline=False):
+            ctx = browser.new_context(viewport={"width": 800, "height": 480}, has_touch=True)
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            if not offline:
+                def instrument(route):
+                    response = route.fetch()
+                    route.fulfill(response=response, body=response.text().replace(
+                        "game=new Game(settings,showResults)", "game=window.g=new Game(settings,showResults)"))
+                page.route("**/src/main.js", instrument)
+            page.goto(url + ("?safe=1&offline=1" if offline else "?safe=1&touch=1"))
+            page.wait_for_function("window.gameLoaded", timeout=120000)
+            return page
+
+        host = client()
+        host.locator("#play").tap()
+        host.wait_for_function("!document.querySelector('#city-interact').hidden")
+        host.locator("#city-interact").tap()
+        if not host.locator("[data-cmd=take]").is_visible():
+            host.locator('#city-sheet [data-id="1"]').tap()
+        host.locator("[data-cmd=take]").tap()
+        host.wait_for_function("document.querySelector('#city-interact').textContent==='Lancer la poule'")
+        host.locator("#city-interact").tap()
+        host.wait_for_function("g.life.entities[1].owner<0&&!g.life.entities[1].flight")
+        assert host.evaluate("g.life.entities[1].p.distanceTo(g.player.root.position)>2")
+        print("Touch pickup, throw and landing verified", flush=True)
+        result = host.evaluate("""async()=>{
+          const {lotPoint,stairRuns}=await import('./src/city-plan.js');
+          const {collide,groundAt,shelterAt}=await import('./src/world.js');
+          let doors=0;const blocked=[];
+          for(const h of g.world.buildings)for(const side of [-1,1]){
+            let clear=true;
+            for(let u=6.9;u>=4.75;u-=.22){const pt=lotPoint(h,0,side*u),p={...pt,y:h.base};
+              collide(p);if(Math.hypot(p.x-pt.x,p.z-pt.z)>.22){clear=false;break;}}
+            if(clear)doors++;else blocked.push([h.id,side,h.x,h.z]);
+          }
+          const heights=stairRuns.map(r=>{const p={x:r.x,y:0,z:r.z};
+            for(let i=0;i<800;i++){p.x+=.1*r.dir;collide(p);p.y=groundAt(p.x,p.z,p.y);}return p.y;});
+          const h=g.world.buildings[1],out=lotPoint(h,0,8.2),inside=lotPoint(h,0,2.4);
+          const s=g.life.entities[0],player=g.player.root.position,t=g.titans[0];
+          g.titans.forEach(t=>t.defeated=true);s.p.set(out.x,h.base,out.z);player.copy(s.p);
+          g.life.execute(0,0,'follow');player.set(inside.x,h.base,inside.z);
+          for(let i=0;i<220;i++){g.time+=.05;g.life.updateEntity(s,.05);}
+          const followed=shelterAt(s.p)===h;
+          s.p.set(2,0,51);player.copy(s.p);t.defeated=false;t.pos.set(2,0,55);
+          g.life.execute(0,0,'attack');let cable=false;
+          for(let i=0;i<160&&!t.defeated;i++){g.time+=.04;g.life.updateEntity(s,.04);cable||=!!s.cable;}
+          return {houses:g.world.buildings.length,doors,blocked,heights,followed,cable,defeated:t.defeated};
+        }""")
+        print(result, flush=True)
+        assert result["houses"] > 1000 and result["doors"] == 2 * result["houses"]
+        assert min(result["heights"]) > 41 and result["followed"] and result["cable"] and result["defeated"]
+        host.evaluate("g.menu()")
+        guest = client()
+        for mode in ("race", "duel"):
+            for page in (host, guest):
+                page.locator("#" + mode + "-menu").tap()
+                page.wait_for_function("document.querySelector('#link-help')?.textContent.includes('Wi-Fi disponible')")
+            host.locator("#host-human").tap()
+            host.wait_for_function("document.querySelector('#signal-out').value.length>0")
+            guest.locator("#join-room").tap()
+            guest.locator("#signal-in").fill(host.locator("#signal-out").input_value())
+            guest.locator("#signal-accept").tap()
+            for page in (host, guest):
+                page.wait_for_function("g.duel.active")
+            assert host.evaluate("g.eggs.map(e=>e.x)") == guest.evaluate("g.eggs.map(e=>e.x)")
+            if mode == "race":
+                guest.evaluate("g.player.root.position.set(1.7,0,45.8)")
+                host.wait_for_function("g.duel.race.other.root.position.z<46")
+                guest.evaluate("g.life.command(1,'take')")
+                for page in (host, guest):
+                    page.wait_for_function("g.life.entities[1].owner===1")
+                guest.evaluate("g.life.command(1,'throw')")
+                for page in (host, guest):
+                    page.wait_for_function("g.life.entities[1].owner===-1")
+            else:
+                guest.evaluate("g.duel.send({type:'move',x:1,z:0,yaw:0,run:true})")
+                host.wait_for_function("g.duel.t.pos.x>.05")
+            host.evaluate("g.menu()")
+            guest.wait_for_function("g.state==='menu'")
+            print(mode, "two clients verified", flush=True)
+        host.context.close()
+        guest.context.close()
+        offline = client(True)
+        offline.evaluate("navigator.serviceWorker.ready")
+        offline.wait_for_function("!!navigator.serviceWorker.controller")
+        offline.context.set_offline(True)
+        offline.goto(url + "launch.html")
+        offline.wait_for_function("window.gameLoaded", timeout=120000)
+        offline.locator("#play").tap()
+        offline.locator("#hud").wait_for(state="visible")
+        print("Installed entry point started solo offline", flush=True)
+        assert not errors, errors
+        browser.close()
+finally:
+    server.terminate()
+    server.wait()

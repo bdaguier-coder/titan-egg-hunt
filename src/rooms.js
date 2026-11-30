@@ -1,5 +1,5 @@
 // The room code is a bearer invitation. PeerServer brokers the initial handshake only.
-const prefix='titan-egg-hunt-v3-';
+const prefix='titan-egg-hunt-v4-';
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function code(){return Array.from(crypto.getRandomValues(new Uint8Array(10)),n=>alphabet[n%32]).join('');}
 export async function internetRoom(duel,join,role,mode,report){
