@@ -69,3 +69,8 @@ body[data-role=titan][data-game-state=titan] #hunter-actions{display:flex;positi
 body[data-role=titan] #pov-toggle{display:inline-flex}
 @media(max-height:650px){.menu-nav button{min-height:32px;padding-top:.36rem;padding-bottom:.36rem}}
 body[data-role=titan] #gas-meter,body[data-role=titan] #sword{display:none}
+
+#city-tools{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);z-index:18;pointer-events:auto;font:600 14px system-ui;color:#fff4d8}
+#city-tools button{border:1px solid #b5a375;border-radius:6px;color:#fff5da;background:rgba(30,44,37,.96);padding:.52rem .9rem;min-height:38px;cursor:pointer;font:inherit}
+#city-interact{box-shadow:0 2px 8px #1118}#city-sheet{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);width:min(315px,57vw);max-height:47vh;overflow:auto;display:grid;grid-template-columns:repeat(2,1fr);gap:4px;padding:7px;background:#1f2925f5;border:1px solid #918667;border-radius:8px;touch-action:pan-y}
+#city-tools [hidden]{display:none}body[data-role=titan] #city-tools{display:none}

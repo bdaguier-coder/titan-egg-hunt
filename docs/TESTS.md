@@ -2,7 +2,15 @@
 
 ## Version 3.0 · 28 novembre 2026
 
-32 tests Node. Les essais Chromium utilisent deux sessions tactiles indépendantes, reliées par le transport HTTP/SSE avec code. Vérifications : œuf partagé attribué une seule fois, inventaire indépendant, effondrement visible des deux côtés, défaite au premier décès, victoire aux points, match nul, déplacement du Titan et capture définitive. Un essai supplémentaire a contrôlé le POV du Titan, le zoom d’observation, une frappe sur une maison, la saisie d’un habitant à l’intérieur et sa disparition sur les deux écrans. La victoire de l’humain au signal a également été vérifiée. Les tests avancent le chronomètre pour contrôler le signal des dix minutes. Démarrage hors ligne, POV et solo contrôlés en émulation Android. Le service public de signalisation a transmis le code et l’offre entre les navigateurs ; aucune paire de candidats ICE ne s’est établie dans cet environnement. Essais physiques Android/iPad et mesures sur matériel familial à effectuer.
+32 tests Node vérifient les règles et les interactions. En navigateur, deux sessions tactiles reliées par le serveur local ont vérifié l’attribution unique des œufs, les inventaires individuels, l’effondrement commun, la défaite au premier décès, la victoire aux points et le match nul. Le chronomètre est avancé pour tester le signal des dix minutes.
+
+Le duel a également été joué sur deux clients. Les essais couvrent le déplacement du Titan, sa vue subjective, son zoom d’observation, la frappe d’une maison, la saisie d’un habitant à l’intérieur et sa disparition sur les deux écrans. La capture définitive donne la victoire au Titan. L’expiration du temps la donne à l’humain.
+
+Le site GitHub Pages a été ouvert depuis deux processus Chrome indépendants. Dans les deux modes réseau, l’un a créé le salon, l’autre a saisi le code en minuscules et les deux sont entrés en partie. Les commandes de pause, reprise et déconnexion ont traversé la connexion publique dans les deux sens. Une deuxième exécution a fait ramasser un œuf par le second joueur puis a conduit le premier au même emplacement : aucun double point. Le Titan a ensuite capturé le joueur distant et les deux écrans ont annoncé sa victoire. [Essai des deux parties publiques](https://github.com/bdaguier-coder/titan-egg-hunt/actions/runs/46165921192)
+
+Le lanceur Android, le démarrage hors ligne après mise en cache et le bouton POV ont également été testés avec un navigateur tactile émulé. Sur iPadOS simulé, WebKit a chargé le jeu publié et exécuté une partie avec POV actif ; le chronomètre indiquait 09:52. [Essai iPadOS](https://github.com/bdaguier-coder/titan-egg-hunt/actions/runs/46167862026)
+
+Chrome a chargé les ressources et le menu sur une tablette Android 15 virtuelle. Les anciens raccourcis Android qui ciblent l’accueil passent par le lanceur allégé. L’essai Android du parcours complet n’a pas pu retrouver l’icône sur le lanceur après la demande d’installation. La réouverture d’une partie par cette icône sur la tablette de Sarah reste à confirmer. La fluidité sur les tablettes physiques de la famille reste à mesurer.
 
 ## Version 2.1 · 28 novembre 2026
 

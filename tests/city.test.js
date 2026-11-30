@@ -7,13 +7,17 @@ import {resolveRect} from '../src/physics.js';
 import {BITE_TIME,jawAt} from '../src/capture.js';
 import {giants} from '../src/giants.js';
 
-test('Les cinq quartiers, les pièces hautes et les orientations ont des accès cohérents',()=>{
- const city=lots();assert.equal(city.length,207);assert.equal(new Set(city.map(b=>b.district)).size,5);
+test('Les sept quartiers, les pièces hautes et les orientations ont des accès cohérents',()=>{
+ const city=lots();assert.ok(city.length>1000);assert.equal(new Set(city.map(b=>b.district)).size,7);
  for(const b of city){
   const walls=houseWalls(b);
   for(const sign of [-1,1]){
    const door=lotPoint(b,0,sign*5.5),point={...door};
-   for(const panel of walls)resolveRect(point,panel,.36);
+   for(const panel of walls){
+    const dx=point.x-panel.x,dz=point.z-panel.z,q={x:dx*b.c-dz*b.s,z:dx*b.s+dz*b.c};
+    resolveRect(q,{x:0,z:0,w:panel.rw,d:panel.rd},.36);
+    point.x=panel.x+q.x*b.c+q.z*b.s;point.z=panel.z-q.x*b.s+q.z*b.c;
+   }
    assert.ok(Math.hypot(point.x-door.x,point.z-door.z)<.001);
   }
   const landing=lotPoint(b,-3.78,3.36),local=localPoint(b,landing.x,landing.z);

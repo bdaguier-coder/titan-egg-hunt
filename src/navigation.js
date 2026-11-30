@@ -7,31 +7,44 @@ export class StreetRoutes {
   const clearance=radius<=.78?.8:1.46;
   if(this.grids.has(clearance))return this.grids.get(clearance);
   const grid=new Uint8Array(this.n*this.n);
-  for(let i=0;i<grid.length;i++){const {x,z}=this.point(i),p={x,y:0,z};this.collision(p,clearance,true);grid[i]=Math.hypot(p.x-x,p.z-z)<.001;}
   this.grids.set(clearance,grid);return grid;
  }
  route(start,goal,radius){
-  const grid=this.map(radius),n=this.n,near=(p)=>{
+  const grid=this.map(radius),n=this.n,openCell=i=>{
+   if(i<0||i>=grid.length)return false;
+   if(!grid[i]){const {x,z}=this.point(i),p={x,y:0,z};this.collision(p,radius<=.78?.8:1.46,true);grid[i]=Math.hypot(p.x-x,p.z-z)<.001?1:2;}
+   return grid[i]===1;
+  },near=(p)=>{
    const home=this.cell(p.x,p.z);let best=-1,dist=Infinity;
    for(let dz=-4;dz<=4;dz++)for(let dx=-4;dx<=4;dx++){
-    const j=home+dz*n+dx;if(!grid[j])continue;const q=this.point(j),d=(p.x-q.x)**2+(p.z-q.z)**2;if(d<dist){best=j;dist=d;}
+    const j=home+dz*n+dx;if(!openCell(j))continue;const q=this.point(j),d=(p.x-q.x)**2+(p.z-q.z)**2;if(d<dist){best=j;dist=d;}
    }return best;
   };
   const a=near(start),b=near(goal);if(a<0||b<0||a===b)return [];
-  const prev=new Int32Array(grid.length).fill(-1),cost=new Float32Array(grid.length).fill(Infinity);
-  const open=[a],target=this.point(b),estimate=i=>{const p=this.point(i);return cost[i]+Math.hypot(p.x-target.x,p.z-target.z)/this.step;};
-  cost[a]=0;let found=false;
-  for(let guard=0;open.length&&guard<grid.length;guard++){
-   let k=0;for(let j=1;j<open.length;j++)if(estimate(open[j])<estimate(open[k]))k=j;
-   const h=open[k];open[k]=open[open.length-1];open.pop();if(h===b){found=true;break;}
+  const prev=new Map(),cost=new Map([[a,0]]),closed=new Set(),target=this.point(b),heap=[];
+  const push=(id,g)=>{
+   const p=this.point(id),node={id,f:g+Math.hypot(p.x-target.x,p.z-target.z)/this.step};
+   let i=heap.length;heap.push(node);
+   while(i){const parent=(i-1)>>1;if(heap[parent].f<=node.f)break;heap[i]=heap[parent];i=parent;}heap[i]=node;
+  };
+  const pop=()=>{
+   const first=heap[0],last=heap.pop();if(!heap.length)return first.id;
+   let i=0;
+   while(i*2+1<heap.length){let child=i*2+1;if(child+1<heap.length&&heap[child+1].f<heap[child].f)child++;
+    if(last.f<=heap[child].f)break;heap[i]=heap[child];i=child;}
+   heap[i]=last;return first.id;
+  };
+  push(a,0);let found=false;
+  while(heap.length){
+   const h=pop();if(h===b){found=true;break;}if(closed.has(h))continue;closed.add(h);
    for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
     if(!dx&&!dz)continue;const i=h+dx+dz*n;
-    if(!grid[i]||Math.abs(i%n-h%n)>1||dx&&dz&&(!grid[h+dx]||!grid[h+dz*n]))continue;
-    const g=cost[h]+(dx&&dz?1.414:1);if(g>=cost[i]-.0001)continue;
-    prev[i]=h;cost[i]=g;open.push(i);
+    if(closed.has(i)||!openCell(i)||Math.abs(i%n-h%n)>1||dx&&dz&&(!openCell(h+dx)||!openCell(h+dz*n)))continue;
+    const g=cost.get(h)+(dx&&dz?1.414:1);if(g>=(cost.get(i)??Infinity)-.0001)continue;
+    prev.set(i,h);cost.set(i,g);push(i,g);
    }
   }
-  if(!found)return [];const path=[];for(let j=b;j!==a;j=prev[j])path.push(this.point(j));path.push(this.point(a));return path.reverse();
+  if(!found)return [];const path=[];for(let j=b;j!==a;j=prev.get(j))path.push(this.point(j));path.push(this.point(a));return path.reverse();
  }
  clear(a,b,r){
   const dx=b.x-a.x,dz=b.z-a.z,steps=Math.ceil(Math.hypot(dx,dz)/.75);
