@@ -64,3 +64,7 @@ Sur iPad, ouvrir le jeu dans Safari et choisir **Partager → Sur l’écran d�
 ## Documents
 
 `docs/ARCHITECTURE.md` décrit les modules et les évolutions. `docs/ASSETS.md` documente les ressources et leurs licences. Les essais de la version 2.0, les mesures et les conditions matérielles figurent dans `docs/TESTS.md`. La direction artistique et les références visuelles figurent dans `docs/ART_DIRECTION.md`.
+
+## Titan Factory
+
+[Character Lab](character-lab.html) · [Fabrication et licences](docs/TITAN-FACTORY.md) · [Rendus et tests](docs/TITAN-FACTORY-TESTS.md)
