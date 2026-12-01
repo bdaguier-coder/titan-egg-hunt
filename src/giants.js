@@ -1,3 +1,4 @@
+import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import * as THREE from '../vendor/three.module.js';
 
 // Height in metres, chase speed in metres per second, body width, skin, hair.
@@ -8,12 +9,16 @@ export const giants=[
  [9.5,8.4,1.18,0xad8974,0x252726],[6.5,12,.93,0xe5ae95,0x5b3a2d],
  [13.2,9.5,1.04,0xb29c85,0x787771],[10.4,10.2,1.1,0xd3ae93,0x3d322e]
 ];
-export async function loadForms(){
- const [response,img]=await Promise.all([fetch('./assets/models/giant-forms.json'),new THREE.ImageLoader().loadAsync('./assets/models/giant-forms.png')]);
+export async function loadForms(limit=10){
+ const [response,img,motion]=await Promise.all([fetch('./assets/models/giant-forms.json'),new THREE.ImageLoader().loadAsync('./assets/models/giant-forms.png'),new GLTFLoader().loadAsync('./assets/models/factory-motion.glb')]);
  if(!response.ok)throw new Error('Formes des géants indisponibles');
  const sheet=document.createElement('canvas');sheet.width=img.width;sheet.height=img.height;
  const ctx=sheet.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);
- return {meta:await response.json(),pixels:ctx.getImageData(0,0,img.width,img.height).data};
+ const meta=await response.json();
+ const textureLoader=new THREE.TextureLoader();
+ const skins=await Promise.all(meta.profiles.slice(0,limit).map(async(_,i)=>{const tex=await textureLoader.loadAsync('./assets/textures/factory/skin-'+i+'.jpg');tex.flipY=false;tex.colorSpace=THREE.SRGBColorSpace;return tex}));
+ meta.profiles.forEach((p,i)=>{giants[i]=[p.height,p.speed,p.width,parseInt(p.skin.slice(1),16),parseInt(p.hair.slice(1),16)]});
+ return {meta,skins,clips:motion.animations,pixels:ctx.getImageData(0,0,img.width,img.height).data};
 }
 export function shapeGiant(o,variant,forms){
  const source=o.geometry,entry=forms.meta[o.material.name];

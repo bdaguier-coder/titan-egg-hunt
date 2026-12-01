@@ -152,7 +152,7 @@ export class Duel{
   if(moving)t.actor.root.rotation.y=Math.atan2(delta.x,delta.z);
   else if(!this.shared)t.actor.root.rotation.y=yaw+Math.PI;
   if(moving&&g.time>(t.nextHeavyStep||0)){g.city.spatial('step',t.pos);t.nextHeavyStep=g.time+(cmd.run?.35:.8);}
-  t.actor.setAnimation(moving?(cmd.run?'run':'walk'):'idle');t.actor.update(dt,g.time);
+  t.actor.setAnimation(moving?(cmd.run?t.actor.design.run:t.actor.design.gait):'idle');t.actor.update(dt,g.time);
   const room=shelterAt(p);$('shelter-label').classList.toggle('hidden',!room);
   if(this.wantGrab&&g.time-this.lastGrab>.4){
    this.lastGrab=g.time;g.city.strike(t,'grab');const dx=p.x-t.pos.x,dz=p.z-t.pos.z;
