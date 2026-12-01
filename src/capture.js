@@ -16,7 +16,7 @@ export function prepareJaw(actor){
   for(let i=0;i<p.count;i++){
    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
    if(o.material.name==='Teeth'){
-    const score=x*x+(y-1.558)**2+(z-.148)**2;
+    const score=rest.getX(i)**2+(rest.getY(i)-1.558)**2+(rest.getZ(i)-.148)**2;
     if(score<best){best=score;tooth=o;anchorIndex=i;}
    }
    const ry=rest.getY(i),rz=rest.getZ(i),rx=rest.getX(i),seam=1.5488+.0015*Math.min(1,(rx/.037)**2);

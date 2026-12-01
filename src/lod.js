@@ -16,5 +16,5 @@ export function silhouette(source){
   const a=remap[idx.getX(i)],b=remap[idx.getX(i+1)],c=remap[idx.getX(i+2)];if(a!==b&&b!==c&&a!==c)indices.push(a,b,c);
  }
  const g=new T.BufferGeometry();for(const [name,attr] of Object.entries(source.attributes))g.setAttribute(name,attr);
- g.setIndex(indices);g.boundingSphere=source.boundingSphere;g.boundingBox=source.boundingBox;return g;
+ g.morphAttributes=source.morphAttributes;g.morphTargetsRelative=source.morphTargetsRelative;g.setIndex(indices);g.boundingSphere=source.boundingSphere;g.boundingBox=source.boundingBox;return g;
 }

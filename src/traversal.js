@@ -20,7 +20,9 @@ export function canSeePlayer(titan, position, occluded) {
 }
 
 function bodyHit(ray, titan, y, rx, ry, rz) {
- const scale=new THREE.Vector3(rx,ry,rz).multiplyScalar(titan.height);
+ const design=titan.actor.design;
+ const width=design?(y>.85?design.head:design.width*(y>.5?design.trunk:1)):1;
+ const scale=new THREE.Vector3(rx*width,ry*(y>.85?(design?.head??1):1),rz*(y>.85?(design?.head??1):1)).multiplyScalar(titan.height);
  const center=titan.pos.clone(); center.y+=y*titan.height;
  const origin=ray.origin.clone().sub(center).applyAxisAngle(up,-titan.actor.root.rotation.y).divide(scale);
  const direction=ray.direction.clone().applyAxisAngle(up,-titan.actor.root.rotation.y).divide(scale);
@@ -62,6 +64,10 @@ export function cableAnchor(target) {
 
 export function napePosition(titan) {
  const yaw=titan.actor.root.rotation.y;
+ if(titan.actor.design&&titan.actor.bones.neck_01){
+  const neck=titan.actor.point('neck_01'),offset=titan.height*.065*titan.actor.design.head+.43;
+  return neck.add(new THREE.Vector3(-Math.sin(yaw)*offset,-1.02,-Math.cos(yaw)*offset));
+ }
  const offset=titan.height*.115+.43;
  return titan.pos.clone().add(new THREE.Vector3(-Math.sin(yaw)*offset,titan.height*.82-1.02,-Math.cos(yaw)*offset));
 }

@@ -107,6 +107,20 @@ for mesh in old.g['meshes']:
    corner=gauss((abs(X)-.029)/.023)*gauss((Y-1.549)/.020)*np.clip((Z-.095)/.036,0,1)
    nose=gauss(X/.022)*gauss((Y-1.586)/.032)*np.clip((Z-.119)/.023,0,1)
    chin=gauss((Y-1.512)/.048)
+   # Individually developed limb volume and fabric hems; weight is continuous
+   # across cloth and skin so shorts remain fitted while the leg bends.
+   leg=np.clip((.94-Y)/.21,0,1)*gauss((Y-.49)/.49)
+   bulk=[-.11,.47,-.05,.42,-.22,.04,-.31,.20,.12,-.14][idx]
+   leg_axis=.084+.031*(1-np.clip(Y/.92,0,1))
+   displacement[:,0]+=(X-np.sign(X)*leg_axis)*leg*bulk
+   displacement[:,2]+=(Z-.027)*leg*bulk
+   abdomen=gauss((Y-1.10)/.22)*gauss(X/.22)
+   displacement[:,2]+=.085*d['belly']*abdomen*np.clip((Z+.01)/.11,0,1)
+   if key=='Cloth_shorts':
+    hem=np.clip((.87-Y)/.2,0,1)**2
+    displacement[:,1]+=hem*([-.015,-.13,.027,-.06,-.105,-.18,.046,.09,-.082,-.15][idx]+.014*np.cos(X*63+Z*25+idx))
+   if idx==6 and key=='Skin':
+    displacement[:,2]+=.006*gauss((Y-1.20)/.10)*gauss((abs(X)-.095)/.064)*np.cos(Y*139+abs(X)*23)
    face_delta=np.zeros_like(rest)
    face_delta[:,0]=X*(.22*jaw*chin+.11*cheek*gauss((Y-1.586)/.023))+nose*X*profile[4]*.28
    face_delta[:,0]+=(X-np.sign(X)*.032)*brow*(d['orbit']-1)+np.sign(X)*corner*d['grin']*.012

@@ -184,12 +184,12 @@
   "Skin": {
     "offset": 0,
     "count": 13803,
-    "scale": 0.13733454
+    "scale": 0.18528588
   },
   "Cloth_shorts": {
     "offset": 138030,
     "count": 503,
-    "scale": 0.09304357
+    "scale": 0.19615294
   },
   "Eyebrow": {
     "offset": 143060,
@@ -232,7 +232,7 @@
     "scale": 0.04849711
   },
   "files": {
-    "shared": 4411446,
+    "shared": 4408145,
     "skins": [
       92856,
       85306,

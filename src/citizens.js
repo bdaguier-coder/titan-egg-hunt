@@ -1,4 +1,6 @@
 import * as T from '../vendor/three.module.js';
+import {approach,lowerForGrip} from './factory-grip.js';
+import {prepareJaw,jawAt} from './capture.js';
 import {clone as cloneRig} from '../vendor/SkeletonUtils.js';
 import {terrain,field} from './city-plan.js';
 import {lotPoint} from './boroughs.js';
@@ -70,11 +72,11 @@ export class Citizens{
   const b=this.building(t);
   if(kind==='building'){if(b&&flat(t.pos,b)<Math.max(b.w,b.d)*.5+t.height*.65){this.damage(b);t.attackKind=kind;t.attackUntil=this.g.time+1;t.inspectUntil=this.g.time+1.2;t.inspected=b;}return;}
   const victim=this.people.filter(n=>!n.dead&&!n.held&&flat(n.p,t.pos)<t.height*(kind==='ground'?.54:.73)).sort((a,b)=>flat(a.p,t.pos)-flat(b.p,t.pos))[0];
-  if(!victim)return;t.attackKind=kind;t.attackUntil=this.g.time+1;
+  if(!victim||this.people.some(n=>n.held===t))return;t.attackKind=kind;t.attackUntil=this.g.time+1;
   const room=shelterAt(victim.p);if(room&&kind==='ground')return;
   if(room){const openings=[-5.5,5.5].map(z=>vec(lotPoint(room,0,z)));if(!openings.some(door=>flat(door,t.pos)<t.height*.6&&flat(door,victim.p)<t.height*.65))return;}
   this.spatial('cry',victim.p);
-  if(kind==='ground'){victim.dead=true;this.spatial('step',t.pos);}else{victim.held=t;victim.start=this.g.time;victim.origin=victim.p.clone();t.inspectUntil=this.g.time+1.75;t.inspected=room;}
+  if(kind==='ground'){victim.dead=true;this.spatial('step',t.pos);}else{victim.held=t;victim.gripKind=room?'interior':victim.mode==='flee'?'moving':'street';victim.feet=[t.actor.point('foot_l'),t.actor.point('foot_r')];victim.start=this.g.time;victim.origin=victim.p.clone();t.holdingUntil=t.inspectUntil=this.g.time+3.55;t.inspected=room;}
  }
  visible(t,n){
   const g=this.g,room=shelterAt(n.p),target=room?vec(lotPoint(room,0,n.side*6.1)):n.p.clone();
@@ -95,9 +97,7 @@ export class Citizens{
   const g=this.g;this.debt+=dt;
   if(this.debt>.10&&simulate){const step=this.debt;this.debt=0;
    for(const n of this.people){
-    if(n.dead)continue;if(n.held){const k=Math.min(1,(g.time-n.start)/1.75);const t=n.held;
-     const target=t.pos.clone().add(new T.Vector3(Math.sin(t.actor.root.rotation.y)*.55,t.height*.86,Math.cos(t.actor.root.rotation.y)*.55));
-     n.p.lerpVectors(n.origin,target,k);if(k>=1){n.dead=true;n.held=null;}continue;}
+    if(n.dead)continue;if(n.held){if(g.time-n.start>=3.55){n.held.jaw?.open(0);n.dead=true;n.held=null;}continue;}
     n.thinkDebt+=step;
     if(flat(n.p,g.camera.position)>65&&n.thinkDebt<.4)continue;
     const thought=Math.min(n.thinkDebt,.5);n.thinkDebt=0;
@@ -156,7 +156,9 @@ export class Citizens{
    t.actor.setAnimation('idle');t.actor.update(0,g.time);t.actor.bones.spine_02?.rotateX(.38);
    if(t.inspected){const dest=vec(t.inspected);dest.y=t.inspected.h*.48;t.actor.reach(dest);}
    if(t.attackKind==='ground')t.actor.bones.upperarm_r?.rotateX(.8*Math.sin(Math.PI*Math.max(0,t.attackUntil-g.time)));
-   const n=this.people.find(n=>n.held===t);if(n)t.actor.reach(n.p.clone().add(new T.Vector3(0,1,0)));}
+   const n=this.people.find(n=>n.held===t);if(n){const time=g.time-n.start;t.actor.setDetail(true);t.jaw??=prepareJaw(t.actor);lowerForGrip(t.actor,n.feet??[t.actor.point('foot_l'),t.actor.point('foot_r')],n.origin,time);t.jaw.open(jawAt(time));
+    const hand=approach(t.actor,n.origin,t.jaw.mouth(),time,n.gripKind);hand.y-=.84;
+    n.p.lerpVectors(n.origin,hand,T.MathUtils.smoothstep(time,.72,1.2));}}
   this.chips.count=0;
   for(const f of this.fragments){
    if(f.life<=0)continue;f.life-=dt;f.v.y-=9.8*dt;f.p.addScaledVector(f.v,dt);
@@ -194,10 +196,14 @@ export class Citizens{
   }
   for(const {batch} of this.parts){batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;}
  }
- packet(){return {s:this.sounds.splice(0),n:this.people.map(n=>[Math.round(n.p.x*10),Math.round(n.p.y*10),Math.round(n.p.z*10),Math.round(n.yaw*10),n.dead?0:n.mode==='walk'?1:n.mode==='hide'?2:3,n.held?.id??-1,n.activity]),b:this.g.world.buildings.filter(b=>b.damage).map(b=>[b.id,b.damage])};}
+ packet(){return {s:this.sounds.splice(0),n:this.people.map(n=>[Math.round(n.p.x*10),Math.round(n.p.y*10),Math.round(n.p.z*10),Math.round(n.yaw*10),n.dead?0:n.mode==='walk'?1:n.mode==='hide'?2:3,n.held?.id??-1,n.activity,n.held?[Math.round((this.g.time-n.start)*100),...n.origin.toArray(),n.gripKind]:null]),b:this.g.world.buildings.filter(b=>b.damage).map(b=>[b.id,b.damage])};}
  apply(m){if(!Array.isArray(m.n)||m.n.length!==this.people.length)return;
   for(const [kind,x,z] of m.s||[])if(["step","cry","wire","run"].includes(kind))this.spatial(kind,{x,z},false);
-  m.n.forEach(([x,y,z,r,s,h,activity],i)=>{const n=this.people[i];n.p.set(x/10,y/10,z/10);n.activity=activity||0;n.yaw=r/10;n.dead=!s;n.mode=['','walk','hide','flee'][s];n.held=h>=0?this.g.titans[h]:null;if(n.held)n.held.inspectUntil=this.g.time+.35;});
+  m.n.forEach(([x,y,z,r,s,h,activity,grip],i)=>{const n=this.people[i];n.p.set(x/10,y/10,z/10);n.activity=activity||0;n.yaw=r/10;n.dead=!s;n.mode=['','walk','hide','flee'][s];const holder=h>=0?this.g.titans[h]:null;
+   if(holder){if(n.held!==holder){n.feet=[holder.actor.point('foot_l'),holder.actor.point('foot_r')];n.origin=n.p.clone();n.start=this.g.time;n.gripKind='street';}
+    if(Array.isArray(grip)&&grip.length===5&&grip.slice(0,4).every(Number.isFinite)){n.start=this.g.time-grip[0]/100;n.origin.set(grip[1],grip[2],grip[3]);n.gripKind=grip[4];}
+    holder.inspectUntil=this.g.time+.35;
+   }else if(n.held)n.held.jaw?.open(0);n.held=holder;});
   for(const [id,stage] of m.b){const b=this.g.world.buildings[id];if(b&&stage>b.damage||b&&!b.damage){this.g.world.damage(b,stage);this.impact(b);}}
  }
 }
