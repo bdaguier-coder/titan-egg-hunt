@@ -24,7 +24,8 @@ class GLB:
   if a.get('normalized'):r=np.maximum(-1,r.astype('float32')/np.iinfo(dtype).max)
   return r
 # age, build, muscle, jaw, nose, cheekbones, eyes, asymmetry, open mouth, hair length
-profiles=[(.10,-.72,.18,-.42,.46,.65,.20,.1,.33,.6),(.65,.83,.36,.85,-.32,.24,-.15,-.25,.51,.12),(.16,-.22,.88,.52,.44,.62,-.38,.32,.76,1.6),(.34,.68,1,.92,.68,-.22,-.32,-.18,.28,1.2),(.90,-.66,.08,-.55,.82,.77,.12,.48,.58,.3),(.25,-.80,.51,-.52,-.48,.81,.43,-.45,.19,2.1),(.50,.95,.12,.23,.56,-.61,.22,.35,.37,.45),(.12,-.48,.93,.63,-.36,.34,-.58,-.52,.9,1.32),(.78,.15,.74,.21,.92,.52,.13,.3,.24,.18),(.42,.58,.95,.79,-.46,.78,-.27,-.19,.64,2.0)]
+profiles=[(.14,-.88,.16,-.64,.72,.90,1,.28,.36,.78),(.65,.83,.36,.85,-.32,.24,-.15,-.25,.51,.12),(.16,-.22,.88,.52,.44,.62,-.38,.32,.76,1.6),(.34,.68,1,.92,.68,-.22,-.32,-.18,.28,1.2),(.90,-.66,.08,-.55,.82,.77,.12,.48,.58,.3),(.25,-.80,.51,-.52,-.48,.81,.43,-.45,.19,2.1),(.43,-1,.04,-.65,.66,.95,.26,.08,.19,.3),(.12,-.48,.93,.63,-.36,.34,-.58,-.52,.9,1.32),(.78,.15,.74,.21,.92,.52,.13,.3,.24,.18),(.42,.58,.95,.79,-.46,.78,-.27,-.19,.64,2.0)]
+designs=json.loads((D.parents[1]/'factory/profiles.json').read_text())
 base=GLB('base_body_anim');old=GLB('titan');shorts=GLB('clothing_shorts');hair=GLB('hair_short02')
 previous={'gender_male':1,'muscle_max':.65,'face_mouth_width_incr':1,'face_jaw_width_incr':.75,'face_eye_size_incr':.45,'face_lips_decr':.7}
 def paired(params,name,v,neg='decr',pos='incr'):params[name+'_'+(pos if v>=0 else neg)]=abs(v)
@@ -41,7 +42,7 @@ def blended(pos,morph,p):
    left,right=key[5:].split('__');w=min(p.get(left,0),p.get(right,0))
   if w:result+=vec*w
  return result
-blocks=[];meta={};count=0
+blocks=[];meta={'profiles':designs};count=0
 for mesh in old.g['meshes']:
  src=shorts if mesh['name']=='Cloth_shorts' else hair if mesh['name'].startswith('Hair') else base
  sm=next(m for m in src.g['meshes'] if m['name']==mesh['name'])
@@ -65,6 +66,32 @@ for mesh in old.g['meshes']:
    if key.startswith('Hair'):
     dst[:,1]-=np.clip((1.602-pos[:,1])/.14,0,1)*hairlen*.08
     dst[:,0]+=.035*asym*head+np.sin(y*70+x*40)*.006*hairlen
+   d=designs[idx]
+   # Apply a continuous field to every layer including the eyes, cloth and teeth.
+   rx,ry,rz=pos.T
+   def gauss(u): return np.exp(-u*u)
+   lid=gauss((abs(rx)-.032)/.029)*gauss((ry-1.62)/.025)*np.clip((rz-.097)/.024,0,1)
+   dst[:,0]+=(rx-np.sign(rx)*.032)*lid*(d['orbit']-1)
+   dst[:,1]+=(ry-1.62)*lid*(d['orbit']-1)
+   dst[:,2]+=.021*lid*(d['orbit']-1)
+   smile=gauss((abs(rx)-.034)/.017)*gauss((ry-1.55)/.027)*np.clip((rz-.10)/.028,0,1)
+   dst[:,1]+=.024*d['grin']*smile
+   dst[:,0]+=.009*np.sign(rx)*d['grin']*smile
+   neck=np.clip((ry-1.425)/.092,0,1); neck=neck**2*(3-2*neck)
+   dst+=(dst-np.array([0,1.465,.062]))*(neck*(d['head']-1))[:,None]
+   torso=gauss((ry-1.21)/.25)*gauss(rx/.25)
+   dst[:,0]+=rx*torso*(d['trunk']-1)
+   dst[:,2]+=(rz+.04)*torso*(d['trunk']-1)+.09*d['belly']*gauss((ry-.99)/.18)*gauss(rx/.19)
+   arm=np.clip((abs(rx)-.18)/.12,0,1)*gauss((ry-1.16)/.5)
+   dst[:,0]+=(rx-np.sign(rx)*.18)*arm*(d['arm']-1)*.52
+   dst[:,2]+=.035*neck*d['stoop']
+   if idx==8:
+    dst[:,1]+=.021*np.tanh(rx/.03)*neck
+   if key.startswith('Hair'):
+    # Receding crown and tapered side locks, fitted to the same enlarged skull.
+    fringe=np.clip((1.68-ry)/.09,0,1)
+    dst[:,1]-=fringe*([.085,0,.16,.012,-.025,.11,.015,.008,.068,.20][idx])
+    dst[:,2]-=fringe*.025
    offsets.append((dst-prev)[ids])
   data=np.stack(offsets);scale=float(np.max(abs(data))) or 1
   packed=np.round(data/scale*127+128).clip(1,255).astype('uint8').reshape(-1,3)
