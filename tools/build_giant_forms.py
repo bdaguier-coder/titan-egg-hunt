@@ -85,6 +85,11 @@ for mesh in old.g['meshes']:
    arm=np.clip((abs(rx)-.18)/.12,0,1)*gauss((ry-1.16)/.5)
    dst[:,0]+=(rx-np.sign(rx)*.18)*arm*(d['arm']-1)*.52
    dst[:,2]+=.035*neck*d['stoop']
+   if key=='Cloth_shorts':
+    waistband=np.clip((ry-.91)/.075,0,1)
+    dst[:,1]+=.052*waistband
+    dst[:,0]*=1+.13*waistband
+    dst[:,2]+=(dst[:,2]-.01)*.22*waistband
    if idx==8:
     dst[:,1]+=.021*np.tanh(rx/.03)*neck
    if key.startswith('Hair'):
@@ -92,7 +97,26 @@ for mesh in old.g['meshes']:
     fringe=np.clip((1.68-ry)/.09,0,1)
     dst[:,1]-=fringe*([.085,0,.16,.012,-.025,.11,.015,.008,.068,.20][idx])
     dst[:,2]-=fringe*.025
-   offsets.append((dst-prev)[ids])
+   displacement=(dst-prev)[ids]
+   # Anatomical layers must undergo exactly the same facial warp. Upstream
+   # targets are authored independently for brows, eyeballs and face skin.
+   # Compute this region on the final game bind mesh, after vertex remapping.
+   X,Y,Z=rest.T
+   neck=np.clip((Y-1.42)/.07,0,1); neck=neck**2*(3-2*neck)
+   brow=gauss((abs(X)-.032)/.03)*gauss((Y-1.62)/.032)*np.clip((Z-.081)/.034,0,1)
+   corner=gauss((abs(X)-.029)/.023)*gauss((Y-1.549)/.020)*np.clip((Z-.095)/.036,0,1)
+   nose=gauss(X/.022)*gauss((Y-1.586)/.032)*np.clip((Z-.119)/.023,0,1)
+   chin=gauss((Y-1.512)/.048)
+   face_delta=np.zeros_like(rest)
+   face_delta[:,0]=X*(.22*jaw*chin+.11*cheek*gauss((Y-1.586)/.023))+nose*X*profile[4]*.28
+   face_delta[:,0]+=(X-np.sign(X)*.032)*brow*(d['orbit']-1)+np.sign(X)*corner*d['grin']*.012
+   face_delta[:,1]=(Y-1.62)*brow*(d['orbit']-1)+corner*d['grin']*.011
+   face_delta[:,2]=nose*profile[4]*.018+chin*jaw*.009+brow*(d['orbit']-1)*.008
+   face_delta[:,0]+=(Y-1.49)*asym*.07
+   if idx==8:face_delta[:,1]+=.011*np.tanh(X/.035)
+   face_delta+=(rest+face_delta-np.array([0,1.465,.062]))*(d['head']-1)
+   displacement=displacement*(1-neck[:,None])+face_delta*neck[:,None]
+   offsets.append(displacement)
   data=np.stack(offsets);scale=float(np.max(abs(data))) or 1
   packed=np.round(data/scale*127+128).clip(1,255).astype('uint8').reshape(-1,3)
   meta[key]={'offset':count,'count':len(rest),'scale':round(scale,8)};blocks.append(packed);count+=len(packed)
@@ -100,4 +124,6 @@ for mesh in old.g['meshes']:
 allpos=np.concatenate(blocks);width=1024;height=(len(allpos)+width-1)//width
 r=np.full((height*width,3),128,dtype='uint8');r[:len(allpos)]=allpos
 Image.fromarray(r.reshape(height,width,3)).save(D/'giant-forms.png',optimize=True)
+skin_dir=D.parent/'textures/factory'
+meta['files']={'shared':sum((D/n).stat().st_size for n in ('titan.glb','factory-motion.glb','giant-forms.png')),'skins':[(skin_dir/f'skin-{i}.jpg').stat().st_size for i in range(len(designs))]}
 (D/'giant-forms.json').write_text(json.dumps(meta,indent=2)+'\n')
