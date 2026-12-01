@@ -12,6 +12,7 @@ self.addEventListener('activate',event=>{event.waitUntil((async()=>{
 })());});
 self.addEventListener('fetch',e=>{
  const req=e.request,url=new URL(req.url),scope=new URL(self.registration.scope);
+ if(url.pathname.startsWith(new URL('titan-factory/',scope).pathname))return;
  if(req.method!=='GET'||url.origin!==scope.origin||!url.pathname.startsWith(scope.pathname))return;
  e.respondWith((async()=>{
   const cache=await caches.open(CACHE);

@@ -1,0 +1,24 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#152a27"><title>Ouvrir Titan Egg Hunt</title><style>body{background:#142b27;color:#f6ead1;font:17px system-ui;text-align:center;margin:18vh 1rem}a,button{color:#162b22;background:#e5c586;padding:12px;border:0;border-radius:8px;display:inline-block;margin:.4rem}</style><h1>Titan Egg Hunt</h1><p id="status">Ouverture du jeu…</p><a href="./index.html?safe=1">Ouvrir en mode léger</a><script>
+(async function(){
+ const status=document.getElementById('status');
+ try{
+  if('serviceWorker' in navigator&&navigator.onLine){
+   const workers=navigator.serviceWorker;
+   const prepare=async()=>{
+    const reg=await workers.register('./sw.js',{updateViaCache:'none'});
+    if(!workers.controller)return;
+    await reg.update();
+    const worker=reg.waiting||reg.installing;if(!worker)return;
+    status.textContent='Mise à jour du jeu sur cet appareil…';
+    await new Promise(resolve=>{
+     workers.addEventListener('controllerchange',resolve,{once:true});
+     const activate=()=>{if(worker.state==='installed')worker.postMessage('ACTIVATE');if(worker.state==='activated'||worker.state==='redundant')resolve();};
+     worker.addEventListener('statechange',activate);activate();
+    });
+   };
+   await Promise.race([prepare(),new Promise(r=>setTimeout(r,2200))]);
+  }
+ }catch(e){status.textContent='Ouverture en mode local…';}
+ location.replace('./index.html'+(/Android/i.test(navigator.userAgent)?'?installed=1&safe=1':'?installed=1'));
+})();
+</script></html>

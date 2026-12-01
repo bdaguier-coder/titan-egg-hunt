@@ -1,0 +1,2 @@
+export function resolveRect(p,b,r=.36){const ax=b.x-b.w/2-r,bx=b.x+b.w/2+r,az=b.z-b.d/2-r,bz=b.z+b.d/2+r;if(p.x>ax&&p.x<bx&&p.z>az&&p.z<bz){const ds=[p.x-ax,bx-p.x,p.z-az,bz-p.z],k=ds.indexOf(Math.min(...ds));if(k===0)p.x=ax;else if(k===1)p.x=bx;else if(k===2)p.z=az;else p.z=bz;}return p;}
+export function stepVertical(y,velocity,dt,floor){velocity-=22*dt;y+=velocity*dt;if(y<=floor){return {y:floor,velocity:0,landed:true};}return{y,velocity,landed:false};}
