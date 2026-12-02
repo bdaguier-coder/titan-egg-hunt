@@ -30,3 +30,13 @@ Identité originale, sans logo, bande sonore, modèle extrait ou insignia offici
 `tools/build_giant_forms.py` reconstruit les dix visages et corps à partir des morphologies MakeHuman présentes dans les fichiers CC0. Les déplacements des sommets, y compris pour les dents, la langue, les yeux et les vêtements, sont quantifiés dans `giant-forms.png`. Le fichier JSON décrit les plages par matériau. Les mains de la vue subjective proviennent du corps articulé de l’exploratrice. Le fichier GLB du squelette et des animations reste partagé entre les géants.
 
 `tools/build_town_atlas.py` compose les huit élévations de maisons et les surfaces de menuiserie à partir des matériaux locaux Poly Haven. L’atlas, le kit architectural, les objets de maison et l’équipement additionnel sont originaux. Les feuilles, le tissu de la cape, les ombres de contact et les projections sont générés pour le jeu. Aucun achat ni service d’assets à l’exécution.
+
+
+## Graphic Engine 3.2
+
+| Fichier local | Provenance | Licence | Transformation |
+|---|---|---|---|
+| `ground037-color.webp` | [ambientCG Ground 037](https://ambientcg.com/view?id=Ground037) | [CC0-1.0](https://docs.ambientcg.com/license/) | Couleur 1K redimensionnée à 768 px pour la terre et la mousse |
+| `paving-surface.webp` | [Poly Haven cobblestone_floor_04](https://polyhaven.com/a/cobblestone_floor_04) | [CC0-1.0](https://polyhaven.com/license) | Occlusion et rugosité 1K regroupées dans les canaux rouge et vert à 768 px |
+| `town-normal.webp` et `town-surface.webp` | Normales des cinq surfaces Poly Haven ci-dessus et dessins architecturaux du projet | CC0-1.0 | Atlas tangent, occlusion et rugosité générés par `tools/build_town_atlas.py` |
+| Ciel, nuages, ombres de contact et détails géométriques | Génération originale dans le code du jeu | MIT pour le code | Calcul local au chargement ou au rendu |

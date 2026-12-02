@@ -1,5 +1,9 @@
 # Feuille de route de Titan Egg Hunt
 
+## Graphic Engine 3.2
+
+Cinq profils, résolution dynamique réversible, réglages accessibles depuis la pause, textures locales, relief du bâti, éclairage, ciel et visibilité de la ville retravaillés. Les 1 029 bâtiments, les Titans et les modes multijoueurs continuent à utiliser les systèmes de la 3.1. Voir [l’audit et les comparaisons](GRAPHIC-ENGINE.md).
+
 ## Titan Behavior Engine 3.1
 
 L’audit a comparé les huit modules ciblés sur `main` au commit `51f982e` et dans les fichiers servis par GitHub Pages. Ils étaient identiques. Le rendu masquait un Titan à 82 m en qualité basse et à 134 m avec les autres réglages. La recherche d’un habitant s’arrêtait à 18 m.

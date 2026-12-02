@@ -8,6 +8,8 @@ export const MAP_RADIUS=EXTENT;
 import {terrain,terrainMeshHeight,cellarStair,loftStair,spatialIndex,rampLevel,sectorKey} from './city-plan.js';
 import {interiorPlan} from './interiors.js';
 import {buildFort} from './fort.js';
+import {makeSurfaces,paintGround} from './surfaces.js';
+import {viewDistances} from './graphics.js';
 export const buildings=[],solids=[],eggSites=[];
 export const DOOR_WIDTH=2.5,ROOM_HEIGHT=3.2;
 const WALL=.32;
@@ -46,26 +48,19 @@ export function shelterAt(pos){
   const p=localPoint(b,pos.x,pos.z);return Math.abs(p.x)<4.75&&Math.abs(p.z)<5.22;
  });
 }
-export async function createWorld(scene,progress=()=>{},compact=false){
- const loader=new THREE.TextureLoader();
- function fitTexture(t,size){
-  if(!compact||t.image.width<=size)return;
-  const canvas=document.createElement('canvas');canvas.width=size;canvas.height=Math.round(size*t.image.height/t.image.width);
-  canvas.getContext('2d').drawImage(t.image,0,0,canvas.width,canvas.height);t.image=canvas;t.needsUpdate=true;
- }
- async function tex(id,kind='color') {if(compact&&kind==='normal')return null;const t=await loader.loadAsync(`./assets/textures/${id}_${kind}.jpg`);fitTexture(t,512);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;if(kind==='color')t.colorSpace=THREE.SRGBColorSpace;return t;}
- const [cob,cn,plaster,pn,tile,tn,wood,wn,stone,sn]=await Promise.all([
-  tex('cobblestone_floor_04'),tex('cobblestone_floor_04','normal'),tex('plastered_stone_wall'),tex('plastered_stone_wall','normal'),tex('clay_roof_tiles_02'),tex('clay_roof_tiles_02','normal'),tex('wood_planks_dirt'),tex('wood_planks_dirt','normal'),tex('castle_brick_02_white'),tex('castle_brick_02_white','normal')]);
+export async function createWorld(scene,progress=()=>{},textureQuality='medium',maxAnisotropy=4){
+ const surfaces=await makeSurfaces(textureQuality,maxAnisotropy);
+ const {cob,plaster,roof:tile,wood,stone,atlas,earth}=surfaces.maps;
  const mats={
-  cob:new THREE.MeshStandardMaterial({map:cob,normalMap:cn,roughness:.93,normalScale:new THREE.Vector2(.8,.8)}),
-  plaster:new THREE.MeshStandardMaterial({map:plaster,normalMap:pn,color:0xf3dfc1,roughness:.94}),
-  ochre:new THREE.MeshStandardMaterial({map:plaster,normalMap:pn,color:0xc5b38f,roughness:.95}),
-  rose:new THREE.MeshStandardMaterial({map:plaster,normalMap:pn,color:0xd5b7a6,roughness:.95}),
-  roof:new THREE.MeshStandardMaterial({map:tile,normalMap:tn,color:0xd99d84,roughness:.87,side:THREE.DoubleSide}),
-  roofDark:new THREE.MeshStandardMaterial({map:tile,normalMap:tn,color:0xa17868,roughness:.9,side:THREE.DoubleSide}),
-  timber:new THREE.MeshStandardMaterial({map:wood,normalMap:wn,color:0x564334,roughness:.91}),
-  wood:new THREE.MeshStandardMaterial({map:wood,normalMap:wn,color:0xb29a71,roughness:.84}),
-  stone:new THREE.MeshStandardMaterial({map:stone,normalMap:sn,color:0xc6c1ae,roughness:.92}),
+  cob:new THREE.MeshStandardMaterial({map:cob,roughness:.93,normalScale:new THREE.Vector2(.8,.8)}),
+  plaster:new THREE.MeshStandardMaterial({map:plaster,color:0xf3dfc1,roughness:.94}),
+  ochre:new THREE.MeshStandardMaterial({map:plaster,color:0xc5b38f,roughness:.95}),
+  rose:new THREE.MeshStandardMaterial({map:plaster,color:0xd5b7a6,roughness:.95}),
+  roof:new THREE.MeshStandardMaterial({map:tile,color:0xd99d84,roughness:.87,side:THREE.DoubleSide}),
+  roofDark:new THREE.MeshStandardMaterial({map:tile,color:0xa17868,roughness:.9,side:THREE.DoubleSide}),
+  timber:new THREE.MeshStandardMaterial({map:wood,color:0x564334,roughness:.91}),
+  wood:new THREE.MeshStandardMaterial({map:wood,color:0xb29a71,roughness:.84}),
+  stone:new THREE.MeshStandardMaterial({map:stone,color:0xc6c1ae,roughness:.92}),
   dark:new THREE.MeshStandardMaterial({color:0x222b29,roughness:.8}),
   glass:new THREE.MeshStandardMaterial({color:0x4f686c,metalness:.25,roughness:.35,emissive:0x463a23,emissiveIntensity:.14}),
   brass:new THREE.MeshStandardMaterial({color:0xb99452,metalness:.65,roughness:.42}),
@@ -109,23 +104,31 @@ export async function createWorld(scene,progress=()=>{},compact=false){
  function crate(x,z,s=1){solids.push({x,z,w:s,d:s,h:s});box('wood',x,s/2,z,s,s,s);for(const dx of [-s/2,s/2])box('timber',x+dx,s/2,z,.07,s+.04,s+.06);beam('timber',[x-s/2,.07,z+s/2+.02],[x+s/2,s-.07,z+s/2+.02],.08);}
  // Build terrain in independently cullable tiles; the same height field drives physics.
  const terrainTiles=[];
+ const ground=new THREE.MeshStandardMaterial({map:cob,roughness:.9,normalScale:new THREE.Vector2(.74,.74),vertexColors:true});
+ const groundLight=new THREE.MeshLambertMaterial({map:cob,vertexColors:true});
+ paintGround(ground,earth);
+ const smooth=THREE.MathUtils.smoothstep;
  for(let tx=-4;tx<4;tx++)for(let tz=-4;tz<4;tz++){
   const g=new THREE.PlaneGeometry(80,80,40,40);g.rotateX(-Math.PI/2);g.translate(tx*80+40,0,tz*80+40);
-  const a=g.attributes.position,uv=g.attributes.uv,colors=[];
+  const a=g.attributes.position,uv=g.attributes.uv,colors=[],cover=[];
   for(let i=0;i<a.count;i++){const x=a.getX(i),z=a.getZ(i);a.setY(i,terrainMeshHeight(x,z)-.028);uv.setXY(i,x/3,z/3);
    const soil=Math.hypot((x-194)/31,(z-129)/27),orchard=Math.hypot((x+113)/22,(z-94)/18);
-   const shade=new THREE.Color(soil<1?0x9a8052:orchard<1?0x879a68:Math.abs(x)>100&&z>72?0xd4c09a:0xffffff);
-   colors.push(shade.r,shade.g,shade.b);}
-  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.computeVertexNormals();mats.cob.vertexColors=true;const mesh=new THREE.Mesh(g,mats.cob);mesh.receiveShadow=true;scene.add(mesh);proxy(g,0,0,0);
+   const shade=new THREE.Color(soil<1?0xc3ac88:orchard<1?0xa9b394:Math.abs(x)>100&&z>72?0xd4c09a:0xffffff);
+   colors.push(shade.r,shade.g,shade.b);
+   const broken=Math.sin(x*.22+z*.19)*1.8+Math.sin(x*.81-z*.65)*.65;
+   const verge=smooth(Math.abs(x+Math.sin(z*.06)*2)+broken*.55,3.2,6)*smooth(Math.abs(z),25,52)*.39;
+   cover.push(Math.max(1-smooth(soil+broken*.035,.75,1.05),1-smooth(orchard+broken*.045,.72,1.05),verge));
+  }
+  g.setAttribute('soilCover',new THREE.Float32BufferAttribute(cover,1));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.computeVertexNormals();const mesh=new THREE.Mesh(g,ground);mesh.receiveShadow=true;scene.add(mesh);proxy(g,0,0,0);
   const low=new THREE.PlaneGeometry(80,80,8,8);low.rotateX(-Math.PI/2);low.translate(tx*80+40,0,tz*80+40);
-  const lp=low.attributes.position,lu=low.attributes.uv,lc=[];
+  const lp=low.attributes.position,lu=low.attributes.uv,lc=[],ldirt=[];
   for(let i=0;i<lp.count;i++){const x=lp.getX(i),z=lp.getZ(i),source=(Math.floor(i/9)*5)*41+(i%9)*5;
-   lp.setY(i,terrainMeshHeight(x,z)-.028);lu.setXY(i,x/3,z/3);lc.push(...colors.slice(source*3,source*3+3));}
+   lp.setY(i,terrainMeshHeight(x,z)-.028);lu.setXY(i,x/3,z/3);lc.push(...colors.slice(source*3,source*3+3));ldirt.push(cover[source]);}
+  low.setAttribute('soilCover',new THREE.Float32BufferAttribute(ldirt,1));
   low.setAttribute('color',new THREE.Float32BufferAttribute(lc,3));low.computeVertexNormals();
   terrainTiles.push({mesh,high:g,low,x:tx*80+40,z:tz*80+40});
  }
- const atlas=await loader.loadAsync('./assets/textures/town-atlas.jpg');
- fitTexture(atlas,1024);atlas.colorSpace=THREE.SRGBColorSpace;atlas.anisotropy=4;
  buildings.push(...lots());const kit=buildBoroughs(scene,atlas,buildings);anchors.push(...kit.proxies);
  for(const b of buildings){
   b.walls=houseWalls(b);
@@ -164,6 +167,11 @@ export async function createWorld(scene,progress=()=>{},compact=false){
   barrel(xx+2.5,zz+1);crate(xx+2.4,zz-1,.85);
  }
  // Plaza fountain, market stalls, benches, ivy and shade trees.
+ const waterMaterial=new THREE.MeshPhysicalMaterial({
+  color:0x436368,roughness:.27,clearcoat:.65,clearcoatRoughness:.22
+ });
+ const water=new THREE.Mesh(new THREE.CircleGeometry(2.69,40).rotateX(-Math.PI/2),waterMaterial);
+ water.position.set(0,.66,-7);water.receiveShadow=true;scene.add(water);
  cyl('stone',0,.3,-7,3.2,.6,32);cyl('dark',0,.63,-7,2.72,.04,32);cyl('stone',0,1.15,-7,.38,2,12);cyl('stone',0,1.9,-7,1.3,.24,24);
  for(const x of [-9,9]){solids.push({x,z:-6,w:1.1,d:3.2,h:.75});box('timber',x,.65,-6,1.1,.16,3.2);box('timber',x,.4,-7,.1,.8,.1);box('timber',x,.4,-5,.1,.8,.1);}
  for(let i=0;i<5;i++){const x=-9+i*4.5,z=-30;solids.push({x,z,w:3.6,d:2,h:1.22});box('wood',x,1.1,z,3.6,.2,2);for(const dx of [-1.8,1.8])for(const dz of [-1,1])box('timber',x+dx,1.5,z+dz,.1,3,.1);const a=new THREE.PlaneGeometry(3.9,2.7);add(a,i%2?'cloth':'rose',x,2.9,z,-Math.PI/2+.18);barrel(x-.7,z+.5,.55);crate(x+.9,z+.3,.6);}
@@ -209,15 +217,42 @@ export async function createWorld(scene,progress=()=>{},compact=false){
    }
   }return hits;
  }
- let previousQuality;
- return {nearbyBuildings,damage:kit.damage,mats,banners,buildings,anchors,eggSites,candidates,refresh(camera,quality,player,dt,visitors){
-  if(quality!==previousQuality){for(const [mesh,full,light] of townMeshes)mesh.material=quality==='low'?light:full;previousQuality=quality;}
-  for(const tile of terrainTiles){const distance=Math.max(Math.abs(camera.position.x-tile.x),Math.abs(camera.position.z-tile.z));
-   tile.mesh.visible=camera.position.y>33||distance<(quality==='low'?195:275);
-   tile.mesh.geometry=distance<57?tile.high:tile.low;
+ let previousQuality,requestedTextures;
+ function setTextureQuality(quality){
+  if(requestedTextures===quality)return;
+  requestedTextures=quality;
+  surfaces.setQuality(quality,relief=>{
+   const maps=surfaces.maps;
+   const bindings=[[mats.cob,'cobNormal'],[ground,'cobNormal'],[mats.plaster,'plasterNormal'],
+    [mats.ochre,'plasterNormal'],[mats.rose,'plasterNormal'],[mats.roof,'roofNormal'],
+    [mats.roofDark,'roofNormal'],[mats.timber,'woodNormal'],[mats.wood,'woodNormal'],[mats.stone,'stoneNormal']];
+   for(const [m,key] of bindings){
+    const map=relief?maps[key]??null:null;
+    if(m.normalMap!==map){m.normalMap=map;m.needsUpdate=true;}
+   }
+   const paving=relief&&quality==='high'?maps.cobSurface??null:null;
+   for(const m of [mats.cob,ground]){
+    if(m.roughnessMap!==paving){m.roughnessMap=m.aoMap=paving;m.needsUpdate=true;}
+   }
+   kit.setSurfaces(relief?maps.atlasNormal:null,relief&&quality==='high'?maps.atlasSurface:null);
+  });
+ }
+ return {nearbyBuildings,damage:kit.damage,mats,banners,buildings,anchors,eggSites,candidates,setTextureQuality,refresh(camera,quality,player,dt,visitors,graphics){
+  const view=viewDistances[graphics?.distance??'normal'];
+  const economy=graphics?.textures==='low';
+  if(economy!==previousQuality){
+   for(const [mesh,full,light] of townMeshes)mesh.material=economy?light:full;
+   previousQuality=economy;
   }
-  kit.refresh(camera,quality,player,dt,visitors);
+  for(const tile of terrainTiles){const distance=Math.max(Math.abs(camera.position.x-tile.x),Math.abs(camera.position.z-tile.z));
+   tile.mesh.visible=distance<view.terrain+(camera.position.y>33?80:0);
+   tile.mesh.geometry=distance<57?tile.high:tile.low;
+   tile.mesh.material=economy?groundLight:ground;
+  }
+  water.visible=graphics?.effects!=='off';
+  kit.refresh(camera,quality,player,dt,visitors,graphics);
  }};
+
 }
 
 export function roofHeight(b,x,z){
