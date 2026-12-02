@@ -19,12 +19,26 @@ export class Actor {
   for(const c of template.animations){const clip=c.clone();clip.tracks=clip.tracks.filter(t=>!t.name.endsWith('.scale'));this.actions[c.name]=this.mixer.clipAction(clip);}
   this.current='';this.setAnimation('idle');
   if(!female){this.model.scale.x*=giants[variant][2];}
-  this.lods=[];if(forms)this.model.traverse(o=>{if(!o.isMesh)return;const full=o.geometry,low=silhouette(full);if(low!==full)this.lods.push({o,full,low});});
-  this.facial=[];this.model.traverse(o=>{if(o.isMesh&&/Teeth|Tongue|Eyelash|Eyebrow|Cornea|Iris/.test(o.material?.name))this.facial.push(o);});
+  this.lods=[];this.facial=[];this.titanMeshes=[];
+  if(!female)this.model.traverse(o=>{
+   if(!o.isMesh)return;
+   this.titanMeshes.push(o);
+   if(/Teeth|Tongue|Eyelash|Eyebrow|Cornea|Iris/.test(o.material?.name))this.facial.push(o);
+   if(!forms)return;
+   const full=o.geometry,mid=silhouette(full),far=silhouette(full,17,5);
+   if(mid!==full||far!==full)this.lods.push({o,geometries:[full,mid,far]});
+  });
   this.animationPose=Object.values(this.bones).map(b=>[b,b.position.clone(),b.quaternion.clone(),b.scale.clone()]);
   if(female){this.makeCape(variant);this.makeGear();this.makeSword();}
  }
- setDetail(high){for(const {o,full,low} of this.lods)o.geometry=high?full:low;}
+ setDetail(high){this.setLOD(high?0:1);}
+ setLOD(level){
+  if(this.detailLevel===level)return;
+  this.detailLevel=level;
+  for(const {o,geometries} of this.lods)o.geometry=geometries[level];
+  for(const mesh of this.titanMeshes)mesh.castShadow=level!==2;
+  for(const mesh of this.facial)mesh.visible=level===0;
+ }
  setAnimation(name,speed=1){if(!this.actions[name])name='idle';if(this.current!==name){const a=this.actions[name];a.reset().setEffectiveTimeScale(speed).setEffectiveWeight(1).fadeIn(.15).play();if(this.actions[this.current])this.actions[this.current].fadeOut(.15);this.current=name;}else this.actions[name].timeScale=speed;}
  makeCape(variant){const g=new THREE.PlaneGeometry(1,1,12,16);const p=g.attributes.position;this.capeBase=[];for(let i=0;i<p.count;i++){let v=(.5-p.getY(i)),u=p.getX(i);p.setXYZ(i,u*(.52+.43*v),1.43-v*.94-Math.abs(u)*.10+.04*Math.cos(u*7)*v,-.12-v*.2-Math.cos(u*5)*.05+Math.sin(u*22)*(.012+.03*v));this.capeBase.push(p.getX(i),p.getY(i),p.getZ(i));}g.computeVertexNormals();const weave=document.createElement('canvas');weave.width=weave.height=256;const pen=weave.getContext('2d');
   pen.fillStyle=variant?'#41584d':'#526b4e';pen.fillRect(0,0,256,256);
