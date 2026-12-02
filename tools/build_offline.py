@@ -14,13 +14,15 @@ self.addEventListener('message',e=>{if(e.data==='ACTIVATE')self.skipWaiting();})
 self.addEventListener('install',event=>{event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
  for(let i=0;i<ASSETS.length;i+=4)await cache.addAll(ASSETS.slice(i,i+4).map(path=>new Request(path,{cache:'reload'})));
+ await self.skipWaiting();
 })());});
 self.addEventListener('activate',event=>{event.waitUntil((async()=>{
- await Promise.all((await caches.keys()).filter(k=>k.startsWith('titan-egg-hunt-')&&k!==CACHE).map(k=>caches.delete(k)));
  await self.clients.claim();
+ await Promise.all((await caches.keys()).filter(k=>k.startsWith('titan-egg-hunt-')&&k!==CACHE).map(k=>caches.delete(k)));
 })());});
 self.addEventListener('fetch',e=>{
  const req=e.request,url=new URL(req.url),scope=new URL(self.registration.scope);
+ if(url.pathname.startsWith(new URL('titan-factory/',scope).pathname))return;
  if(req.method!=='GET'||url.origin!==scope.origin||!url.pathname.startsWith(scope.pathname))return;
  e.respondWith((async()=>{
   const cache=await caches.open(CACHE);

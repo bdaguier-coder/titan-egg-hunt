@@ -73,6 +73,56 @@ try:
         print(result, flush=True)
         assert result["houses"] > 1000 and result["doors"] == 2 * result["houses"]
         assert min(result["heights"]) > 41 and result["followed"] and result["cable"] and result["defeated"]
+        print("Checking Titan persistence and behavior", flush=True)
+        host.goto(url + "?safe=1&diagnostics=1")
+        host.wait_for_function("window.gameLoaded", timeout=120000)
+        host.locator("#play").tap()
+        lod = host.evaluate("""() => {
+          const g=window.g,t=g.titans[0],root=t.actor.root;
+          const before=t.pos.clone(),camera=g.camera,saved=camera.position.clone();
+          camera.position.copy(t.pos).addScalar(115);camera.lookAt(t.pos);camera.updateMatrixWorld();
+          g.titanVisibility(camera,'low');
+          const rendered=root.visible&&t.actor.model.visible&&t.actor.detailLevel===2;
+          camera.lookAt(camera.position.clone().multiplyScalar(2));camera.updateMatrixWorld();
+          g.titanVisibility(camera,'low');
+          const culled=root.visible&&!t.actor.model.visible;
+          t.path=[before.clone().add({x:0,y:0,z:5})];
+          for(let i=0;i<20;i++){g.time+=.05;g.updateTitans(.05);}
+          const moved=t.pos.distanceTo(before)>.1;
+          camera.position.copy(saved);g.updateCamera(.016,true);
+          return {rendered,culled,moved};
+        }""")
+        assert all(lod.values()), lod
+        host.locator("#titan-diagnostics button").tap()
+        host.wait_for_function(
+            "['complete','timeout'].includes(document.querySelector('#titan-diagnostics').dataset.stage)",
+            timeout=120000)
+        diagnostic = host.locator("#titan-diagnostics")
+        states = diagnostic.get_attribute("data-states").split(",")
+        assert diagnostic.get_attribute("data-stage") == "complete", diagnostic.inner_text()
+        assert {"pursue", "attack", "inspect", "search-shelter"}.issubset(states), states
+        assert diagnostic.get_attribute("data-fixture-fled") == "true"
+        assert diagnostic.get_attribute("data-fixture-sheltered") == "true"
+        assert int(diagnostic.get_attribute("data-grabs")) >= 1
+        assert int(diagnostic.get_attribute("data-damaged")) >= 1
+        persisted = host.evaluate("""() => {
+          const g=window.g,h=g.diagnostics.house,stage=h.damage;
+          for(let i=0;i<25;i++){g.time+=.1;g.updateTitans(.1);g.city.tick(.1,true);}
+          return h.damage>=stage;
+        }""")
+        assert persisted
+        reopened = host.evaluate("""async () => {
+          const {collide}=await import('./src/world.js');
+          const g=window.g,h=g.diagnostics.house;
+          const before={x:h.x,y:h.base,z:h.z};
+          collide(before,.45,true);
+          while(h.damage<4)g.city.damage(h);
+          const after={x:h.x,y:h.base,z:h.z};
+          collide(after,.45,true);
+          return Math.hypot(before.x-h.x,before.z-h.z)>.4&&Math.hypot(after.x-h.x,after.z-h.z)<.01;
+        }""")
+        assert reopened
+        print("Silhouette beyond 134 m, off-camera movement, chase, grab, persistent damage and reopened collision verified", flush=True)
         host.evaluate("g.menu()")
         guest = client()
         for mode in ("race", "duel"):
@@ -99,6 +149,12 @@ try:
             else:
                 guest.evaluate("g.duel.send({type:'move',x:1,z:0,yaw:0,run:true})")
                 host.wait_for_function("g.duel.t.pos.x>.05")
+            id = host.evaluate("""() => {
+              const g=window.g,h=g.world.buildings.find(b=>b.id%3!==1&&!b.damage);
+              g.city.damage(h);g.city.damage(h);return h.id;
+            }""")
+            guest.wait_for_function("id=>g.world.buildings[id].damage===2", arg=id)
+            assert guest.evaluate("g.routes.revision") > 1
             host.evaluate("g.menu()")
             guest.wait_for_function("g.state==='menu'")
             print(mode, "two clients verified", flush=True)
