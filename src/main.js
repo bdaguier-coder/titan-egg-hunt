@@ -46,5 +46,22 @@ $('pickup').onclick=()=>game?.action('pickup');
 window.addEventListener('keydown',e=>{if(e.code==='KeyB'&&!e.repeat&&game?.state==='playing')game.action('pickup');});
 $('play').onclick=()=>game.start(settings.character);document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>openPanel(b.dataset.panel));$('close-panel').onclick=closePanel;$('panel').onclick=e=>{if(e.target===$('panel'))closePanel();};$('pause').onclick=()=>game.pause();$('resume').onclick=()=>game.resume();$('restart-pause').onclick=()=>{if(game.duel.active){game.menu();game.duel.panel();}else game.start(settings.character);};$('quit').onclick=()=>game.menu();$('replay').onclick=()=>{if(game.duel.active){game.menu();game.duel.panel();}else game.start(settings.character);};$('result-menu').onclick=()=>game.menu();
 document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});document.addEventListener('dblclick',e=>e.preventDefault());
-if('serviceWorker' in navigator&&location.protocol!=='file:'&&(!/^(127\.|localhost)/.test(location.hostname)||new URLSearchParams(location.search).has('offline')))navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(e=>console.warn('Mode hors-ligne indisponible',e));
-// Diagnostic state is observable through DOM data attributes; no network telemetry is sent.
+if('serviceWorker' in navigator&&location.protocol!=='file:'&&(!/^(127\.|localhost)/.test(location.hostname)||new URLSearchParams(location.search).has('offline'))){
+ const workers=navigator.serviceWorker;
+ let hadController=!!workers.controller;
+ let reloadAtMenu=false;
+ const roundActive=()=>['playing','titan','capture','paused'].includes(game?.state);
+ workers.addEventListener('controllerchange',()=>{
+  if(hadController){
+   if(roundActive())reloadAtMenu=true;
+   else location.reload();
+  }
+  hadController=true;
+ });
+ workers.register('./sw.js',{updateViaCache:'none'}).then(registration=>{
+  document.addEventListener('visibilitychange',()=>{
+   if(!document.hidden)registration.update().catch(()=>{});
+  });
+  game.onIdle=()=>{if(reloadAtMenu)location.reload();};
+ }).catch(e=>console.warn('Mode hors-ligne indisponible',e));
+}

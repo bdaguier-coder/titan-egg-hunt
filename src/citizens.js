@@ -2,7 +2,8 @@ import * as T from '../vendor/three.module.js';
 import {clone as cloneRig} from '../vendor/SkeletonUtils.js';
 import {terrain,field} from './city-plan.js';
 import {lotPoint} from './boroughs.js';
-import {collide,shelterAt} from './world.js';
+import {roomRoute} from './room-routes.js';
+import {collide,groundAt,shelterAt} from './world.js';
 const palette=[0x68725c,0x8e6653,0x646879,0x9b8970,0x51595a,0x887258];
 const vec=p=>new T.Vector3(p.x,terrain(p.x,p.z),p.z);
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -36,11 +37,12 @@ export class Citizens{
    if(i%12===1||i%12===5){const trade=i%12===1?5:7;b=houses.find(h=>Math.floor(h.plan/2)===trade&&h.id>=i);}
 
    const p=vec(lotPoint(b,0,side*(i%4?7.3:2.3)));
-   return {id:i,b,side,p,pos:p,job:i%12,activity:0,workUntil:0,workNext:0,visitAt:this.g.time+2+i%9,thinkDebt:0,yaw:0,mode:i%4?'walk':'hide',phase:i%6,next:i%4?0:6+i%21,dead:false};
+   return {kind:'citizen',id:i,b,side,p,pos:p,job:i%12,activity:0,workUntil:0,workNext:0,visitAt:this.g.time+2+i%9,thinkDebt:0,yaw:0,mode:i%4?'walk':'hide',phase:i%6,next:i%4?0:6+i%21,dead:false};
   });this.debt=0;this.lastNet=0;this.sounds=[];
  }
- spatial(kind,p,network=true){
+ spatial(kind,p,network=true,source=null){
   if(network&&['step','cry','wire','run'].includes(kind)&&this.g.duel?.active&&this.g.duel.role==='human'&&kind!=='break'&&this.sounds.length<16)this.sounds.push([kind,Math.round(p.x),Math.round(p.z)]);
+  if(network&&(kind==='cry'||kind==='wire'||kind==='run'))this.g.titanRuntime?.noise(p,kind==='run'?.72:1,source);
   const g=this.g,cam=g.camera,dx=p.x-cam.position.x,dz=p.z-cam.position.z,dist=Math.hypot(dx,dz);
   if(dist>72||!g.sound.ctx||!g.sound.enabled)return;
   const c=g.sound.ctx,pan=c.createStereoPanner?.();if(!pan)return;
@@ -56,7 +58,7 @@ export class Citizens{
  }
  impact(b){const g=this.g;
   if(b.damage>=2){
-   g.routes.grids.clear();
+   g.routes.invalidate();
    for(const e of g.eggs){if(!e.collected&&e.roof&&Math.abs(e.x-b.x)<b.w*.58&&Math.abs(e.z-b.z)<b.d*.68&&b.damage===4){e.y=b.base+.7;g.eggMeshes[e.id].position.y=e.y;}}
   }this.spatial('break',b);if(flat(g.camera.position,b)<46){
    for(let i=0;i<8;i++){
@@ -65,46 +67,167 @@ export class Citizens{
     if(b.turn)f.v.x+=2;else f.v.z+=2;f.life=1.8;f.angle=i;f.radius=.13+(i%3)*.085;
    }
    g.cameraShake=Math.max(g.cameraShake||0,.17);for(let i=0;i<5;i++)g.kickDust({pos:vec(lotPoint(b,i-2,5.4)),height:4,actor:{root:{rotation:{y:0}}}});}}
- building(t){return this.g.world.buildings.filter(b=>b.id%3!==1&&!(b.damage>=4)).sort((a,b)=>flat(a,t.pos)-flat(b,t.pos))[0];}
  strike(t,kind){
-  const b=this.building(t);
-  if(kind==='building'){if(b&&flat(t.pos,b)<Math.max(b.w,b.d)*.5+t.height*.65){this.damage(b);t.attackKind=kind;t.attackUntil=this.g.time+1;t.inspectUntil=this.g.time+1.2;t.inspected=b;}return;}
-  const victim=this.people.filter(n=>!n.dead&&!n.held&&flat(n.p,t.pos)<t.height*(kind==='ground'?.54:.73)).sort((a,b)=>flat(a.p,t.pos)-flat(b.p,t.pos))[0];
-  if(!victim)return;t.attackKind=kind;t.attackUntil=this.g.time+1;
-  const room=shelterAt(victim.p);if(room&&kind==='ground')return;
-  if(room){const openings=[-5.5,5.5].map(z=>vec(lotPoint(room,0,z)));if(!openings.some(door=>flat(door,t.pos)<t.height*.6&&flat(door,victim.p)<t.height*.65))return;}
-  this.spatial('cry',victim.p);
-  if(kind==='ground'){victim.dead=true;this.spatial('step',t.pos);}else{victim.held=t;victim.start=this.g.time;victim.origin=victim.p.clone();t.inspectUntil=this.g.time+1.75;t.inspected=room;}
+  const g=this.g,env=g.titanRuntime;
+  if(kind==='building'){
+   const house=g.world.nearbyBuildings(t.pos.x,t.pos.z).filter(b=>env.damageable(b))
+    .map(b=>({b,door:env.approach(t,b)})).filter(({door})=>door&&flat(t.pos,door)<4.2)
+    .sort((a,b)=>flat(a.door,t.pos)-flat(b.door,t.pos))[0];
+   if(!house)return;
+   if(this.damage(house.b)){env.attacks++;t.attackKind=kind;t.attackUntil=g.time+1;t.inspected=house.b;}
+   return;
+  }
+  const victim=[...env.people.near(t.pos,env.reach(t))].filter(n=>env.valid(n)&&env.contact(t,n))
+   .sort((a,b)=>flat(t.pos,a.p)-flat(t.pos,b.p))[0];
+  if(!victim)return;
+  env.attacks++;t.attackKind=kind;t.attackUntil=g.time+1.4;t.inspected=null;
+  if(kind==='ground'){this.spatial('cry',victim.p);this.release(victim,true);}
+  else{this.hold(t,victim);env.grabs++;}
  }
- visible(t,n){
-  const g=this.g,room=shelterAt(n.p),target=room?vec(lotPoint(room,0,n.side*6.1)):n.p.clone();
-  const eye=t.pos.clone();eye.y+=t.height*.8;target.y+=1.3;const d=target.sub(eye);
-  if(Math.sin(t.actor.root.rotation.y)*d.x+Math.cos(t.actor.root.rotation.y)*d.z < -2)return false;
-  g.raycaster.far=Math.max(0,d.length()-.35);g.raycaster.set(eye,d.normalize());
-  return !g.raycaster.intersectObjects(g.world.candidates(g.raycaster),false).length;
+ hold(t,n){
+  n.held=t;n.start=this.g.time;n.origin=n.p.clone();n.activity=0;
+  this.spatial('cry',n.p);
  }
- target(t){
-  if(t.peopleAt>this.g.time)return t.civilGoal;
-  t.peopleAt=this.g.time+.55;t.civilGoal=null;
-  const n=this.people.filter(n=>!n.dead&&!n.held&&flat(n.p,t.pos)<18&&this.visible(t,n)).sort((a,b)=>flat(a.p,t.pos)-flat(b.p,t.pos))[0];
-  if(!n)return null;const room=shelterAt(n.p);t.civilGoal=room?vec(lotPoint(room,0,n.side*7)):n.p;
-  if(this.g.time>(t.attackAt||0)&&flat(t.pos,t.civilGoal)<t.height*.57){t.attackAt=this.g.time+2.2;if(room)this.strike(t,'building');this.strike(t,room||n.id%3?'grab':'ground');}
-  return t.civilGoal;
+ release(n,dead){
+  n.held=null;n.dead=dead;n.mode='flee';n.indoorPath=null;
+  if(!dead)n.p.y=groundAt(n.p.x,n.p.z,n.p.y+.1);
+ }
+ walk(n,goal,dt,speed,house=null){
+  const g=this.g;
+  if(house){
+   if(!n.indoorPath||n.indoorGoal!==goal||n.indoorRevision!==g.routes.revision){
+    n.indoorPath=roomRoute(house,n.p,goal);n.indoorGoal=goal;n.indoorRevision=g.routes.revision;
+   }
+   while(n.indoorPath.length&&flat(n.p,n.indoorPath[0])<.27)n.indoorPath.shift();
+   if(n.indoorPath.length)goal=n.indoorPath[0];
+  }else if(flat(n.p,goal)>3)goal=g.routes.next(n,goal,g.time,.22);
+  const dx=goal.x-n.p.x,dz=goal.z-n.p.z,d=Math.hypot(dx,dz);
+  if(d<.02)return;
+  const travel=Math.min(speed*dt,d),steps=Math.ceil(travel/.22);
+  for(let i=0;i<steps;i++){
+   n.p.x+=dx/d*travel/steps;n.p.z+=dz/d*travel/steps;
+   collide(n.p,.22);n.p.y=groundAt(n.p.x,n.p.z,n.p.y+.2);
+  }
+  n.yaw=Math.atan2(dx,dz);
+ }
+ enclosure(n,t){
+  const g=this.g,options=[];
+  for(const house of g.world.nearbyBuildings(n.p.x,n.p.z)){
+   if(house.damage>=3||!house.walls||flat(house,n.p)>26||flat(house,t.pos)<6)continue;
+   for(const side of [-1,1]){
+    const door=vec(lotPoint(house,0,side*6.35)),inside=vec(lotPoint(house,0,side*3.1));
+    const score=flat(n.p,door)-flat(t.pos,door)*.33;
+    options.push({house,door,inside,side,score});
+   }
+  }
+  options.sort((a,b)=>a.score-b.score);
+  return options.find((opt,i)=>i<6&&g.routes.clear(n.p,opt.door,.22))??options[0];
+ }
+ react(n,dt){
+  const g=this.g,env=g.titanRuntime,room=shelterAt(n.p);
+  const limit=n.alertUntil>g.time?30:23;
+  const t=[...env.titans.near(n.p,limit)].filter(t=>!t.defeated&&Math.abs(t.pos.y-n.p.y)<7)
+   .sort((a,b)=>flat(a.pos,n.p)-flat(b.pos,n.p))[0];
+  if(!t&&!(n.alarmUntil>g.time)){
+   if(n.threat){n.threat=null;n.refuge=null;n.escapeGoal=null;n.mode=room?'hide':'walk';n.next=g.time+2;}
+   return false;
+  }
+  const threat=t??n.threat;
+  if(!threat||threat.defeated)return false;
+  if(!n.threat){
+   n.workNext=g.time+8;n.activity=0;n.trip=null;n.route=null;n.alarmUntil=g.time+4;
+   n.fleeAt=g.time;n.alertUntil=g.time+3;
+   if(g.time>=(n.cryAt??0)){
+    this.spatial('cry',n.p,true,n);n.cryAt=g.time+8;
+    for(const other of env.people.near(n.p,8))if(other!==n)other.alertUntil=g.time+3;
+    if(!g.diagnostics.running)g.life.alertScouts(n.p,threat);
+   }
+  }
+  n.threat=threat;
+  if(t)n.alarmUntil=g.time+3.4;
+  if(room){if(n.refuge)n.side=n.refuge.side??n.side;n.mode='hide';n.refuge=null;n.escapeGoal=null;n.b=room;return true;}
+  n.mode='flee';
+  if(n.refuge?.house.damage>=3)n.refuge=null;
+  if(!n.refuge&&g.time-n.fleeAt>.65&&g.time>=(n.refugeAt??0)){
+   n.refuge=this.enclosure(n,threat);n.refugeAt=g.time+1.2;n.route=null;
+  }
+  if(n.refuge){
+   const {door,inside,house}=n.refuge;
+   if(flat(n.p,door)<.65)n.refuge.entering=true;
+   this.walk(n,n.refuge.entering?inside:door,dt,3.55,n.refuge.entering?house:null);
+  }else{
+   if(!n.escapeGoal||flat(n.p,n.escapeGoal)<.55||g.time>=n.escapeAt){
+    const away=Math.atan2(n.p.x-threat.pos.x,n.p.z-threat.pos.z);
+    const options=[0,.58,-.58,1.18,-1.18].map(offset=>vec({x:n.p.x+Math.sin(away+offset)*5,z:n.p.z+Math.cos(away+offset)*5}));
+    n.escapeGoal=options.find(p=>g.routes.clear(n.p,p,.22))??options[0];n.escapeAt=g.time+.85;
+   }
+   this.walk(n,n.escapeGoal,dt,3.45);
+  }
+  if(n.id%6===0&&g.time>(n.stepAt??0)){this.spatial('run',n.p);n.stepAt=g.time+.58;}
+  return true;
+ }
+ poseAttacks(){
+  const g=this.g;
+  for(const t of g.titans){
+   const n=this.people.find(n=>n.held===t);
+   if(t.defeated||t.behavior.state==='react-hit'){
+    if(n&&(!g.duel.active||g.duel.role==='human'))this.release(n,false);
+    continue;
+   }
+   const a=t.behavior.attack,manual=t.attackUntil>g.time;
+   if(!a&&!manual&&!n&&t.behavior.state!=='inspect')continue;
+   if(!t.actor.model.visible&&t.pos.distanceTo(g.camera.position)>42&&!n)continue;
+   const actor=t.actor,focus=a?.house??t.inspected??(t.behavior.state==='inspect'?t.behavior.target?.pos:null);
+   const target=n?.origin??a?.target?.pos;
+   const hold=n?Math.min(1,(g.time-n.start)/.52):0;
+   actor.update(0,g.time);
+   actor.bones.spine_02?.rotateX(.54*(1-hold*.5));
+   if(actor.bones.pelvis){const bone=actor.bones.pelvis,parent=bone.parent;
+    const offset=new T.Vector3(0,-t.height*.24*(1-hold*.63),0)
+     .applyQuaternion(parent.getWorldQuaternion(new T.Quaternion()).invert()).divide(parent.getWorldScale(new T.Vector3()));
+    bone.position.add(offset);
+   }
+   if((a?.kind==='grab'||n)&&target){
+    const reach=target.clone().add(new T.Vector3(0,.96,0));
+    const lift=t.pos.clone().add(new T.Vector3(Math.sin(actor.root.rotation.y)*t.height*.26,t.height*.67,Math.cos(actor.root.rotation.y)*t.height*.26));
+    if(n)reach.lerp(lift,hold);
+    else reach.lerp(actor.point('hand_r'),Math.min(1,Math.max(0,(a.impactAt-g.time)*1.8)));
+    actor.reach(reach);
+    if(n&&(!g.duel.active||g.duel.role==='human')){
+     const hand=actor.point('hand_r');hand.y-=.91;
+     const delta=hand.clone().sub(n.p);const steps=Math.max(1,Math.ceil(delta.length()/.2));
+     for(let i=0;i<steps;i++){n.p.addScaledVector(delta,1/steps);collide(n.p,.18);}
+     n.p.y=Math.max(n.p.y,groundAt(n.p.x,n.p.z,n.p.y+.05));n.yaw=actor.root.rotation.y;
+    }
+   }else if(focus){
+    let reach;
+    if(a?.house||t.inspected){
+     const house=a?.house??t.inspected,side=flat(t.pos,lotPoint(house,0,5))<flat(t.pos,lotPoint(house,0,-5))?1:-1;
+     reach=vec(lotPoint(house,0,side*5.48));reach.y=house.base+Math.min(t.height*.55,house.h*.55);
+     if(a&&!a.resolved)reach.lerp(actor.point('hand_r'),Math.min(.9,(a.impactAt-g.time)*1.45));
+    }else reach=new T.Vector3(focus.x,focus.y+2,focus.z);
+    actor.reach(reach);
+   }else if(manual&&t.attackKind==='ground')actor.bones.upperarm_r?.rotateX(.8*Math.sin(Math.PI*Math.max(0,t.attackUntil-g.time)));
+  }
  }
  tick(dt,simulate){
   const g=this.g;this.debt+=dt;
   if(this.debt>.10&&simulate){const step=this.debt;this.debt=0;
    for(const n of this.people){
-    if(n.dead)continue;if(n.held){const k=Math.min(1,(g.time-n.start)/1.75);const t=n.held;
-     const target=t.pos.clone().add(new T.Vector3(Math.sin(t.actor.root.rotation.y)*.55,t.height*.86,Math.cos(t.actor.root.rotation.y)*.55));
-     n.p.lerpVectors(n.origin,target,k);if(k>=1){n.dead=true;n.held=null;}continue;}
+    if(n.dead||g.diagnostics.running&&n!==g.diagnostics.resident)continue;
+    if(n.held){
+     if(n.held.defeated||n.held.behavior.state==='react-hit')this.release(n,false);
+     else if(!n.held.behavior.attack&&g.time-n.start>=1.35)this.release(n,true);
+     continue;
+    }
     n.thinkDebt+=step;
-    if(flat(n.p,g.camera.position)>65&&n.thinkDebt<.4)continue;
+    const threatenedArea=[...g.titanRuntime.titans.near(n.p,26)].length>0;
+    if(!threatenedArea&&flat(n.p,g.camera.position)>65&&n.thinkDebt<.4)continue;
     const thought=Math.min(n.thinkDebt,.5);n.thinkDebt=0;
-    const t=g.titans.find(t=>!t.defeated&&flat(t.pos,n.p)<17),room=shelterAt(n.p);
-    const threatened=t&&flat(t.pos,n.b)<15;
+    if(this.react(n,thought))continue;
+    const room=shelterAt(n.p);
     // Residents carry out short work cycles at actual workstations and return to the street.
-    if(!t&&n.job!==10&&g.time>=n.workNext&&!n.trip){
+    if(n.job!==10&&g.time>=n.workNext&&!n.trip){
      if(!n.activity){n.activity=1;n.workUntil=g.time+6+n.id%7;}
      if(g.time<n.workUntil){
       const outside=[2,3,4,6,9,11].includes(n.job),u=outside?(n.job===3?Math.sin(g.time*.9+n.id)*2.8:1.55):1.66;
@@ -119,20 +242,19 @@ export class Citizens{
       continue;
      }
      n.workNext=g.time+8+n.id%11;n.activity=0;
-    }else if(t){n.activity=0;n.workNext=g.time+5;}
+    }
     if(n.mode==='hide'){
-     if(!threatened&&g.time<n.next)continue;
-     if(threatened)n.side=flat(t.pos,vec(lotPoint(n.b,0,7)))<flat(t.pos,vec(lotPoint(n.b,0,-7)))?-1:1;
+     if(g.time<n.next)continue;
      n.mode='exit';
     }
     const leavingTownhouse=n.id%5===1&&n.mode==='walk'&&!n.trip&&g.time>=n.visitAt;
-    if(!room&&!n.trip&&(leavingTownhouse||t&&threatened)){
-     const choices=g.world.nearbyBuildings(n.b.x+Math.sin(n.id)*14,n.b.z+Math.cos(n.id)*14).filter(b=>b!==n.b&&!(b.damage>=3)&&(!t||flat(t.pos,b)>17))
+    if(!room&&!n.trip&&leavingTownhouse){
+     const choices=g.world.nearbyBuildings(n.b.x+Math.sin(n.id)*14,n.b.z+Math.cos(n.id)*14).filter(b=>b!==n.b&&!(b.damage>=3))
       .sort((a,b)=>flat(a,n.p)-flat(b,n.p)).slice(0,3);
      if(choices.length){
       const home=choices[n.id%choices.length];const a=vec(lotPoint(home,0,7.4)),b=vec(lotPoint(home,0,-7.4));
       n.side=flat(n.p,a)<flat(n.p,b)?1:-1;n.trip=n.side===1?a:b;n.b=home;n.route=null;
-      n.mode=t?'flee':'walk';if(t&&n.id%7===0)this.spatial('cry',n.p);
+      n.mode='walk';
      }
     }
     if(n.trip){
@@ -143,20 +265,15 @@ export class Citizens{
       continue;
      }
     }
-    if(t&&!threatened&&n.mode==='walk')n.mode='flee';
     const phase=n.mode==='exit'?7.5:n.mode==='flee'&&n.b.damage!==4?2.1:7.8;
     let dest=vec(lotPoint(n.b,n.mode==='walk'?Math.sin(n.phase)*3:0,n.side*phase));
-    if(n.mode==='flee'&&(threatened||n.b.damage===4)&&!shelterAt(n.p))dest=n.p.clone().add(n.p.clone().sub(t?.pos||vec(n.b)).setY(0).normalize().multiplyScalar(3));
+    if(n.mode==='flee'&&n.b.damage===4&&!shelterAt(n.p))dest=n.p.clone().add(n.p.clone().sub(vec(n.b)).setY(0).normalize().multiplyScalar(3));
     const delta=dest.sub(n.p).setY(0);if(delta.length()<.45){if(n.mode==='flee'){n.mode='hide';n.next=g.time+4+n.id%9;}else if(n.mode==='walk'){n.phase+=1.7;if(n.phase>12){n.mode='flee';n.phase=0;}}else n.mode='walk';continue;}
     if(n.mode==='flee'&&n.id%4===0&&g.time>(n.stepAt||0)){this.spatial('run',n.p);n.stepAt=g.time+.42;}n.yaw=Math.atan2(delta.x,delta.z);n.p.addScaledVector(delta.normalize(),thought*(n.mode==='flee'||n.mode==='exit'?3.2:1.13));collide(n.p,.22);n.p.y=terrain(n.p.x,n.p.z);
    }
   }
   if(!simulate)this.debt=0;
-  for(const t of g.titans)if(!t.defeated&&(t.inspectUntil>g.time||t.attackUntil>g.time)){
-   t.actor.setAnimation('idle');t.actor.update(0,g.time);t.actor.bones.spine_02?.rotateX(.38);
-   if(t.inspected){const dest=vec(t.inspected);dest.y=t.inspected.h*.48;t.actor.reach(dest);}
-   if(t.attackKind==='ground')t.actor.bones.upperarm_r?.rotateX(.8*Math.sin(Math.PI*Math.max(0,t.attackUntil-g.time)));
-   const n=this.people.find(n=>n.held===t);if(n)t.actor.reach(n.p.clone().add(new T.Vector3(0,1,0)));}
+  this.poseAttacks();
   this.chips.count=0;
   for(const f of this.fragments){
    if(f.life<=0)continue;f.life-=dt;f.v.y-=9.8*dt;f.p.addScaledVector(f.v,dt);
@@ -194,10 +311,11 @@ export class Citizens{
   }
   for(const {batch} of this.parts){batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;}
  }
- packet(){return {s:this.sounds.splice(0),n:this.people.map(n=>[Math.round(n.p.x*10),Math.round(n.p.y*10),Math.round(n.p.z*10),Math.round(n.yaw*10),n.dead?0:n.mode==='walk'?1:n.mode==='hide'?2:3,n.held?.id??-1,n.activity]),b:this.g.world.buildings.filter(b=>b.damage).map(b=>[b.id,b.damage])};}
+ packet(){return {attacks:this.g.titanRuntime.attacks,grabs:this.g.titanRuntime.grabs,s:this.sounds.splice(0),n:this.people.map(n=>[Math.round(n.p.x*10),Math.round(n.p.y*10),Math.round(n.p.z*10),Math.round(n.yaw*10),n.dead?0:n.mode==='walk'?1:n.mode==='hide'?2:3,n.held?.id??-1,n.activity]),b:this.g.world.buildings.filter(b=>b.damage).map(b=>[b.id,b.damage])};}
  apply(m){if(!Array.isArray(m.n)||m.n.length!==this.people.length)return;
+  this.g.titanRuntime.attacks=m.attacks??0;this.g.titanRuntime.grabs=m.grabs??0;
   for(const [kind,x,z] of m.s||[])if(["step","cry","wire","run"].includes(kind))this.spatial(kind,{x,z},false);
-  m.n.forEach(([x,y,z,r,s,h,activity],i)=>{const n=this.people[i];n.p.set(x/10,y/10,z/10);n.activity=activity||0;n.yaw=r/10;n.dead=!s;n.mode=['','walk','hide','flee'][s];n.held=h>=0?this.g.titans[h]:null;if(n.held)n.held.inspectUntil=this.g.time+.35;});
-  for(const [id,stage] of m.b){const b=this.g.world.buildings[id];if(b&&stage>b.damage||b&&!b.damage){this.g.world.damage(b,stage);this.impact(b);}}
+  m.n.forEach(([x,y,z,r,s,h,activity],i)=>{const n=this.people[i];n.p.set(x/10,y/10,z/10);n.activity=activity||0;n.yaw=r/10;n.dead=!s;n.mode=['','walk','hide','flee'][s];const held=h>=0?this.g.titans[h]:null;if(held&&held!==n.held){n.origin=n.p.clone();n.start=this.g.time;}n.held=held;});
+  for(const [id,stage] of m.b??[]){const b=this.g.world.buildings[id];if(b&&Number.isInteger(stage)&&stage>(b.damage??0)&&stage<=4){this.g.world.damage(b,stage);this.impact(b);}}
  }
 }
