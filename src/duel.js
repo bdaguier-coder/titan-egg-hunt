@@ -179,13 +179,14 @@ export class Duel{
  }
  renderShared(level,dt){
   const g=this.g,r=g.renderer,w=innerWidth,h=innerHeight,left=Math.floor(w/2),cam=this.sideCamera;
+  r.info.autoReset=false;r.info.reset();
   r.setScissorTest(true);r.setViewport(0,0,left,h);r.setScissor(0,0,left,h);r.render(g.scene,g.camera);
-  cam.aspect=(w-left)/h;cam.updateProjectionMatrix();this.hunterCamera(cam,Math.PI,.13);
+  cam.aspect=(w-left)/h;cam.far=g.camera.far;cam.updateProjectionMatrix();this.hunterCamera(cam,Math.PI,.13);
   const humanVisible=g.player.root.visible,gear=g.povGear.root.visible;
   g.titanVisibility(cam,level,false);g.player.root.visible=true;g.povGear.root.visible=false;
-  g.world.refresh(cam,level,this.t.pos,dt);r.setViewport(left,0,w-left,h);r.setScissor(left,0,w-left,h);r.render(g.scene,cam);
+  g.world.refresh(cam,level,this.t.pos,dt,[],g.graphics);r.setViewport(left,0,w-left,h);r.setScissor(left,0,w-left,h);r.render(g.scene,cam);
   g.player.root.visible=humanVisible;g.povGear.root.visible=gear;g.titanVisibility(g.camera,level);
-  r.setScissorTest(false);r.setViewport(0,0,w,h);
+  r.setScissorTest(false);r.setViewport(0,0,w,h);r.info.autoReset=true;
  }
  tick(now){if(this.shared||!this.active||this.ended||now-this.last<65)return;this.last=now;
   if(this.role==='human'&&now-(this.citySent||0)>300)this.syncCity(now);

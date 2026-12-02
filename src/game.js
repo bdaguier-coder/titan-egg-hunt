@@ -13,6 +13,8 @@ import {Citizens} from './citizens.js';
 import {resetBehavior,thinkTitan,titanBlocked} from './titan-behavior.js';
 import {TitanRuntime} from './titan-runtime.js';
 import {TitanDiagnostics} from './titan-diagnostics.js';
+import {AdaptiveResolution, graphicsConfig, resolutionBounds, viewDistances} from './graphics.js';
+import {makeAtmosphere} from './atmosphere.js';
 import {Duel} from './duel.js';
 import {Controls} from './input.js';
 import {Soundscape} from './audio.js';
@@ -24,17 +26,34 @@ import {stepVertical} from './physics.js';
 import {titanDetail} from './lod.js';
 const $=id=>document.getElementById(id),v3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 export class Game {
- constructor(settings,onEnd){this.settings=settings;this.onEnd=onEnd;this.state='loading';this.selected=0;this.elapsed=0;this.score=0;this.collected=0;this.time=0;this.yaw=0;this.pitch=.18;this.velocity=0;this.onGround=true;this.grappling=null;this.airDrift=v3();this.aimAt=0;this.aimRay=new THREE.Raycaster();this.sound=new Soundscape();this.eggMeshes=[];this.particles=[];this.titans=[];this.stepTimer=0;this.fps=60;this.lowFrames=0;
-  this.safeMode=new URLSearchParams(location.search).has('safe')||(/Android/i.test(navigator.userAgent)&&['auto','low'].includes(settings.quality));
-  this.scene=new THREE.Scene();this.scene.fog=new THREE.FogExp2(0xaebdb6,.0059);this.camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,1250);
+ constructor(settings,onEnd){this.settings=settings;this.onEnd=onEnd;this.state='loading';this.selected=0;this.elapsed=0;this.score=0;this.collected=0;this.time=0;this.yaw=0;this.pitch=.18;this.velocity=0;this.onGround=true;this.grappling=null;this.airDrift=v3();this.aimAt=0;this.aimRay=new THREE.Raycaster();this.sound=new Soundscape();this.eggMeshes=[];this.particles=[];this.titans=[];this.stepTimer=0;this.fps=60;
+  this.forceSafe=new URLSearchParams(location.search).has('safe');
+  this.android=/Android/i.test(navigator.userAgent);
+  this.safeMode=this.forceSafe||this.android&&['auto','low'].includes(settings.quality);
+  this.scene=new THREE.Scene();this.scene.fog=new THREE.FogExp2(0xa7b9c3,.0035);this.camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,1250);
   this.viewFrustum=new THREE.Frustum();this.viewMatrix=new THREE.Matrix4();this.viewSphere=new THREE.Sphere();
-  this.renderer=new THREE.WebGLRenderer({canvas:$('game-canvas'),antialias:!(/Android/i.test(navigator.userAgent)||this.safeMode),alpha:false,powerPreference:'high-performance'});this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.05;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.quality=settings.quality;this.applyQuality();
-  this.scene.add(new THREE.HemisphereLight(0xd6e9f1,0x83715a,1.7));this.sun=new THREE.DirectionalLight(0xffd69d,2.5);this.sun.position.set(-30,58,24);this.sun.castShadow=true;this.sun.shadow.mapSize.set(2048,2048);Object.assign(this.sun.shadow.camera,{left:-65,right:65,top:65,bottom:-65,near:1,far:150});this.sun.shadow.bias=-.00025;this.sun.shadow.normalBias=.08;this.scene.add(this.sun,this.sun.target);this.lamplight=new THREE.PointLight(0xffcf90,0,12,1.4);this.scene.add(this.lamplight);this.applyQuality();
-  this.scene.add(new THREE.AmbientLight(0xa6b9b4,.25));this.makeSky();
+  this.mobile=/Android|iPhone|iPad/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
+  this.renderer=new THREE.WebGLRenderer({canvas:$('game-canvas'),antialias:!this.safeMode,alpha:false,powerPreference:this.safeMode?'low-power':'high-performance'});
+  this.renderer.outputColorSpace=THREE.SRGBColorSpace;
+  this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=.98;
+  this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  const gl=this.renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info');
+  this.software=!!debug&&/SwiftShader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
+  const [maxWidth,maxHeight]=gl.getParameter(gl.MAX_VIEWPORT_DIMS),maxBuffer=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
+  this.bufferLimits={width:Math.min(maxWidth,maxBuffer),height:Math.min(maxHeight,maxBuffer)};
+  this.resolution=new AdaptiveResolution();
+  this.skyDetail=makeAtmosphere(this.scene);
+  this.scene.add(new THREE.HemisphereLight(0xc2dcf6,0x877051,1.43));
+  this.sun=new THREE.DirectionalLight(0xffdfae,2.38);
+  this.sunOffset=v3(-35,48,15);this.sun.position.copy(this.sunOffset);
+  this.sun.shadow.bias=-.00015;this.sun.shadow.normalBias=.038;
+  this.scene.add(this.sun,this.sun.target);
+  this.lamplight=new THREE.PointLight(0xffca88,0,10,1.65);this.scene.add(this.lamplight);
+  this.applyQuality();
   this.controls=new Controls((dx,dy)=>{this.yaw-=dx*settings.sensitivity;this.pitch=THREE.MathUtils.clamp(this.pitch+dy*settings.sensitivity,-1.25,1.18);},(a,point)=>this.action(a,point));window.addEventListener('resize',()=>this.resize());document.addEventListener('visibilitychange',()=>{if(document.hidden&&['playing','titan'].includes(this.state))this.pause();});this.renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();this.pause();$('fatal-message').textContent='La tablette a interrompu l’affichage 3D. Ferme les autres onglets puis recharge le jeu.';$('fatal').classList.remove('hidden');});
   this.last=performance.now();this.frame=this.frame.bind(this);requestAnimationFrame(this.frame);this.raycaster=new THREE.Raycaster();
  }
- async load(progress){const manager=new THREE.LoadingManager();manager.onProgress=(url,loaded,total)=>progress(Math.min(.85,.1+.75*loaded/Math.max(total,1)),'Préparation des personnages…');const loader=new GLTFLoader(manager);let [sarah,lou,titan,world,forms]=await Promise.all([loader.loadAsync('./assets/models/explorer-sarah.glb'),loader.loadAsync('./assets/models/explorer-lou.glb'),loader.loadAsync('./assets/models/titan.glb'),createWorld(this.scene,undefined,this.safeMode),loadForms()]);this.world=world;this.supplies=new Supplies(this.scene);this.duel=new Duel(this);this.city=new Citizens(this,[sarah,lou]);this.titanRuntime=new TitanRuntime(this);this.diagnostics=new TitanDiagnostics(this);this.life=new LivingCity(this);this.routes=new StreetRoutes(MAP_RADIUS,collide);this.players=[new Actor(sarah,{female:true}),new Actor(lou,{female:true,variant:1})];this.players.forEach(p=>{this.scene.add(p.root);p.root.visible=false;});this.player=this.players[0];
+ async load(progress){const manager=new THREE.LoadingManager();manager.onProgress=(url,loaded,total)=>progress(Math.min(.85,.1+.75*loaded/Math.max(total,1)),'Préparation des personnages…');const loader=new GLTFLoader(manager);let [sarah,lou,titan,world,forms]=await Promise.all([loader.loadAsync('./assets/models/explorer-sarah.glb'),loader.loadAsync('./assets/models/explorer-lou.glb'),loader.loadAsync('./assets/models/titan.glb'),createWorld(this.scene,undefined,this.graphics.textures,this.renderer.capabilities.getMaxAnisotropy()),loadForms()]);this.world=world;this.world.setTextureQuality(this.graphics.textures);this.supplies=new Supplies(this.scene);this.duel=new Duel(this);this.city=new Citizens(this,[sarah,lou]);this.titanRuntime=new TitanRuntime(this);this.diagnostics=new TitanDiagnostics(this);this.life=new LivingCity(this);this.routes=new StreetRoutes(MAP_RADIUS,collide);this.players=[new Actor(sarah,{female:true}),new Actor(lou,{female:true,variant:1})];this.players.forEach(p=>{this.scene.add(p.root);p.root.visible=false;});this.player=this.players[0];
   this.scene.add(this.camera);
   this.povGear=new FirstPersonGear(this.camera,this.player.sword,this.player);
   for(const [i,[height,chaseSpeed]] of giants.entries()){
@@ -46,7 +65,7 @@ export class Game {
   }
   this.makeEggMaterials();this.createParticles();this.bites=new BiteEffects(this.scene,$('bite-overlay'));this.rope=new THREE.Line(new THREE.BufferGeometry().setFromPoints([v3(),v3()]),new THREE.LineBasicMaterial({color:0xbfc5ba}));this.rope.visible=false;this.scene.add(this.rope);this.rope.frustumCulled=false;this.cameraSolids=world.anchors;this.state='menu';progress(1,'Prêt à explorer · 36 œufs à retrouver');this.resetTitans();this.resize();this.updateCamera(.016,true);
  }
- makeSky(){const g=new THREE.SphereGeometry(1100,32,16),m=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{top:{value:new THREE.Color(0x7cacc2)},bottom:{value:new THREE.Color(0xe7d6b8)}},vertexShader:'varying vec3 v;void main(){v=position;vec4 clip=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=clip.xyww;}',fragmentShader:'varying vec3 v;uniform vec3 top;uniform vec3 bottom;float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}void main(){vec3 dir=normalize(v);float h=dir.y;vec3 c=mix(bottom,top,pow(max(h,0.),.55));vec2 uv=dir.xz/max(.071,h+.06)*2.8;float cloud=.52*noise(uv)+.27*noise(uv*2.1)+.14*noise(uv*4.3)+.07*noise(uv*8.6);c=mix(c,vec3(.95,.91,.81),smoothstep(.41,.67,cloud)*smoothstep(.0,.17,h)*.83);gl_FragColor=vec4(c,1.);}'});const sky=new THREE.Mesh(g,m);sky.frustumCulled=false;sky.renderOrder=-1000;this.scene.add(sky);}
+
  makeEggMaterials(){this.eggMaterials=EGG_TYPES.map((type,tier)=>{const c=document.createElement('canvas');c.width=256;c.height=512;const ctx=c.getContext('2d');ctx.fillStyle=type.color;ctx.fillRect(0,0,256,512);ctx.strokeStyle=tier===3?'#d4ab53':'#fff0c7';ctx.lineWidth=tier>1?5:3;for(let y=50;y<480;y+=90){ctx.beginPath();for(let x=-10;x<280;x+=16){let yy=y+Math.sin(x/256*Math.PI*8)*(tier===0?7:15);x===-10?ctx.moveTo(x,yy):ctx.lineTo(x,yy);}ctx.stroke();for(let x=16;x<256;x+=32){ctx.beginPath();ctx.arc(x,y+38,tier===3?5:3,0,Math.PI*2);ctx.fillStyle=tier>1?'#fff6d7':'#e7d79f';ctx.fill();}}if(tier===3){for(let x=0;x<4;x++){ctx.save();ctx.translate(x*64+32,245);ctx.rotate(Math.PI/4);ctx.strokeRect(-14,-14,28,28);ctx.restore();}}
    const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:tex,roughness:tier>1?.3:.48,metalness:tier>1?.5:.12,emissive:type.color,emissiveIntensity:tier===3?.4:.12});});
   const pts=[];for(let i=0;i<=24;i++){const t=i/24,a=t*Math.PI,r=Math.sin(a)*(.35-.075*Math.cos(a));pts.push(new THREE.Vector2(r,.47+.47*Math.cos(a)));}this.eggGeometry=new THREE.LatheGeometry(pts,20);this.eggGeometry.computeVertexNormals();
@@ -426,8 +445,35 @@ export class Game {
   if(!this.settings.stable&&this.cameraShake>.002){this.camera.position.x+=(Math.random()-.5)*this.cameraShake;this.cameraShake*=Math.exp(-dt*12);}
   this.camera.lookAt(this.camera.position.clone().sub(orbit));if(!this.settings.stable&&this.grappling?.phase==='pull')this.camera.rotateZ(-this.controls.vector().x*.045);this.camera.updateMatrixWorld();this.updateCableOrigin();
  }
- applyQuality(){const mobile=matchMedia('(pointer:coarse)').matches;const max=this.settings.quality==='low'?1:this.settings.quality==='high'?1.7:mobile?1.15:1.45;const gl=this.renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info'),rendererName=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'';this.software=/SwiftShader|llvmpipe|software/i.test(rendererName);const softwareRatio={low:.5,medium:.63,high:.8,auto:.6};
-  this.renderer.setPixelRatio(this.safeMode?.75:this.software?softwareRatio[this.settings.quality]:Math.min(devicePixelRatio||1,max));this.renderer.shadowMap.enabled=this.settings.quality!=='low'&&!this.software&&!this.safeMode;if(this.sun){this.sun.castShadow=this.settings.quality!=='low'&&!this.software&&!this.safeMode;this.sun.shadow.mapSize.set(this.settings.quality==='high'?2048:1024,this.settings.quality==='high'?2048:1024);this.sun.shadow.map?.dispose();this.sun.shadow.map=null;}this.resize();}
+ applyQuality(){
+  this.graphics=graphicsConfig(this.settings,{mobile:this.mobile,software:this.software,safe:this.forceSafe||this.android&&this.settings.quality==='low'});
+  const shadows={off:0,low:1024,high:2048,ultra:4096};
+  const size=Math.min(shadows[this.graphics.shadows],this.renderer.capabilities.maxTextureSize);
+  this.renderer.shadowMap.enabled=this.sun.castShadow=size>0;
+  if(size&&size!==this.sun.shadow.mapSize.x){
+   this.sun.shadow.mapSize.set(size,size);
+   this.sun.shadow.map?.dispose();this.sun.shadow.map=null;
+  }
+  const span={off:0,low:32,high:47,ultra:61}[this.graphics.shadows];
+  const camera=this.sun.shadow.camera;
+  Object.assign(camera,{left:-span,right:span,top:span,bottom:-span,near:1,far:155});
+  camera.updateProjectionMatrix();
+  this.skyDetail.value={off:0,low:1,high:2}[this.graphics.effects];
+  this.camera.far=viewDistances[this.graphics.distance].far;
+  this.world?.setTextureQuality(this.graphics.textures);
+  this.resize(true);
+ }
+ updateLighting(){
+  const p=this.player.root.position,room=shelterAt(p);
+  this.lamplight.intensity=room?8.5:0;
+  if(room)this.lamplight.position.set(room.x+1.1,Math.max(room.base+2.55,p.y+1.3),room.z+1.6);
+  if(this.sun.castShadow){
+   const focus=this.state==='titan'?this.camera.position:p;
+   const cell=this.sun.shadow.camera.right*2/this.sun.shadow.mapSize.x;
+   this.sun.target.position.set(Math.round(focus.x/cell)*cell,focus.y,Math.round(focus.z/cell)*cell);
+   this.sun.position.copy(this.sun.target.position).add(this.sunOffset);
+  }
+ }
  titanVisibility(camera,quality,hideHunter=true){
   this.viewFrustum.setFromProjectionMatrix(this.viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   for(const t of this.titans){
@@ -438,9 +484,20 @@ export class Game {
    if(t.actor.model.visible)t.actor.setLOD(inShot?0:titanDetail(camera.position.distanceTo(this.viewSphere.center),quality,t.actor.detailLevel));
   }
  }
- resize(){this.camera.aspect=innerWidth/(this.duel?.shared?2:1)/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight,false);if(innerHeight>innerWidth&&this.state==='playing')this.pause();}
- frame(now){requestAnimationFrame(this.frame);let dt=Math.min(.25,(now-this.last)/1000);this.last=now;if(this.state!=='paused')this.time+=dt;this.fps=.9*this.fps+.1/Math.max(.001,(now-(this.previousFrame||now-16.7))/1000);this.previousFrame=now;
-  if(this.state==='playing'){this.elapsed=(now-this.roundStart-this.pauseTotal)/1000;this.updatePlayer(dt);if(this.state==='playing'){this.updateEggs(dt);this.updateTitans(dt);}this.updateParticles(dt);if(this.state==='playing'){this.updateCamera(dt);this.updateAim();this.supplyHud();if(this.elapsed>=ROUND_SECONDS){if(!this.duel.active||this.duel.mode!=='race')this.finish(true);else if(this.duel.role==='human')this.duel.race.end(null);}}const remaining=ROUND_SECONDS-this.elapsed;$('timer').textContent=formatTime(remaining);$('timer').classList.toggle('urgent',remaining<=30);this.sound.update(true,this.danger);if(this.settings.quality==='auto'){this.lowFrames=this.fps<28?this.lowFrames+dt:Math.max(0,this.lowFrames-dt);if(this.lowFrames>3&&this.renderer.getPixelRatio()>(this.software?.48:.68)){this.renderer.setPixelRatio(Math.max(this.software?.48:.68,this.renderer.getPixelRatio()*.84));this.sun.castShadow=false;this.renderer.shadowMap.enabled=false;this.resize();this.lowFrames=0;}}}
+ resize(reset=false){
+  const bounds=resolutionBounds(this.graphics,innerWidth,innerHeight,devicePixelRatio||1,this.bufferLimits,this.software);
+  const initial=reset?(this.graphics.adaptive&&(this.mobile||this.software)?Math.min(bounds.max,.95):bounds.max):this.resolution.ratio;
+  this.resolution.reset(bounds.max,bounds.min,this.graphics.adaptive,this.graphics.target,initial);
+  this.renderer.setPixelRatio(this.resolution.ratio);
+  this.camera.aspect=innerWidth/(this.duel?.shared?2:1)/innerHeight;this.camera.updateProjectionMatrix();
+  this.renderer.setSize(innerWidth,innerHeight,false);
+  if(innerHeight>innerWidth&&this.state==='playing')this.pause();
+ }
+ frame(now){requestAnimationFrame(this.frame);const frameSeconds=(now-this.last)/1000;let dt=Math.min(.25,frameSeconds);this.last=now;if(this.state!=='paused')this.time+=dt;this.fps=.9*this.fps+.1/Math.max(.001,(now-(this.previousFrame||now-16.7))/1000);this.previousFrame=now;
+  if(this.state==='playing'){this.elapsed=(now-this.roundStart-this.pauseTotal)/1000;this.updatePlayer(dt);if(this.state==='playing'){this.updateEggs(dt);this.updateTitans(dt);}this.updateParticles(dt);if(this.state==='playing'){this.updateCamera(dt);this.updateAim();this.supplyHud();if(this.elapsed>=ROUND_SECONDS){if(!this.duel.active||this.duel.mode!=='race')this.finish(true);else if(this.duel.role==='human')this.duel.race.end(null);}}const remaining=ROUND_SECONDS-this.elapsed;$('timer').textContent=formatTime(remaining);$('timer').classList.toggle('urgent',remaining<=30);this.sound.update(true,this.danger); }
+  if(['playing','titan'].includes(this.state)&&this.resolution.sample(frameSeconds,this.fps)){
+   this.renderer.setPixelRatio(this.resolution.ratio);
+  }
   else if(this.state==='titan'){this.duel.view(dt);}
   else if(this.state==='capture'){this.updateCapture(dt);this.updateParticles(dt);}
   else if(this.state==='preview'){this.player.update(dt,this.time);this.camera.position.set(1.1,1.45,38.6);this.camera.lookAt(1.0,1.05,35);}
@@ -451,15 +508,15 @@ export class Game {
    if(this.duel?.active&&this.duel.mode==='race')this.duel.race.other.update(dt,this.time);
   }else if(this.city){this.city.chips.count=0;for(const {batch} of this.city.parts)batch.count=0;for(const rig of this.city.detail)rig.pivot.visible=false;}
   this.duel?.tick(now);
-  if(this.state!=='menu'&&this.state!=='loading'){const level=this.settings.quality==='auto'&&(this.safeMode||this.software)?'low':this.settings.quality;
-   this.scene.fog.density=this.camera.position.y>38?.0017:.0051;const visitors=this.city.people.filter(n=>!n.dead&&!n.held).map(n=>n.p);
+  if(this.state!=='menu'&&this.state!=='loading'){const level=this.settings.quality==='auto'&&(this.safeMode||this.software)?'low':this.settings.quality==='ultra'?'high':this.settings.quality;
+   const elevation=THREE.MathUtils.smoothstep(this.camera.position.y,13,52);
+   this.scene.fog.density=THREE.MathUtils.lerp(this.graphics.distance==='near'?.0045:.0035,.00165,elevation);const visitors=this.city.people.filter(n=>!n.dead&&!n.held).map(n=>n.p);
    visitors.push(...this.life.entities.filter(e=>e.kind==='éclaireur').map(e=>e.p));
    if(this.duel.active&&this.duel.mode==='race'&&this.duel.race.other)visitors.push(this.duel.race.other.root.position);
-   this.world?.refresh(this.camera,level,this.player.root.position,dt,visitors);
+   this.world?.refresh(this.camera,level,this.player.root.position,dt,visitors,this.graphics);
    this.titanVisibility(this.camera,level);
-   const p=this.player.root.position,room=shelterAt(p);
-   this.lamplight.intensity=room?12:0;if(room)this.lamplight.position.set(room.x+1.2,Math.max(2.55,p.y+1.3),room.z+1.6);
-   if(this.sun.castShadow){this.sun.position.set(p.x-30,58,p.z+24);this.sun.target.position.set(p.x,0,p.z);}
+   this.updateLighting();
+   const p=this.player.root.position;
    if(this.state==='playing'){const district=districtAt(p.x,p.z);if(this.district!==district){$('compass').textContent=district;this.district=district;}}
    if(this.duel?.shared&&this.state==='playing')this.duel.renderShared(level,dt);else this.renderer.render(this.scene,this.camera);}
   document.body.dataset.gameState=this.state;if(this.state==='playing'||this.state==='capture'){document.body.dataset.playerPosition=this.player.root.position.toArray().map(n=>n.toFixed(2)).join(',');document.body.dataset.collected=String(this.collected);document.body.dataset.score=String(this.score);document.body.dataset.fps=this.fps.toFixed(0);}

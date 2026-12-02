@@ -62,7 +62,7 @@ export function buildInteriors(scene,material,tileUV,buildings){
  }
  const batches=Array.from({length:32},(_,id)=>{
   const mesh=new T.InstancedMesh(make(interiorPlan(id)),material,buildings.filter(b=>b.plan===id).length);
-  mesh.count=0;mesh.frustumCulled=false;scene.add(mesh);return mesh;
+  mesh.count=0;mesh.frustumCulled=false;mesh.receiveShadow=true;scene.add(mesh);return mesh;
  });
- return {batches,begin(){for(const m of batches)m.count=0;},show(b){const m=batches[b.plan];m.setMatrixAt(m.count++,b.matrix);},end(){for(const m of batches){m.visible=m.count>0;if(m.visible)m.instanceMatrix.needsUpdate=true;}}};
+ return {batches,begin(){for(const m of batches)m.count=0;},show(b){const m=batches[b.plan];m.setMatrixAt(m.count++,b.matrix);},end(surface){for(const m of batches){m.visible=m.count>0;if(m.visible){m.material=surface;m.instanceMatrix.needsUpdate=true;}}}};
 }
