@@ -31,3 +31,60 @@ Les bâtiments gardent leurs lots d’instances et leurs trois niveaux de détai
 | Chargement par zones | Le plan et les collisions sont entièrement disponibles pour les deux joueurs. Le rendu utilise le découpage existant et sélectionne les quartiers visibles. Les chargements différés concernent les cartes de relief. |
 
 Références techniques Three.js [PMREMGenerator](https://threejs.org/docs/pages/PMREMGenerator.html), [KTX2Loader](https://threejs.org/docs/pages/KTX2Loader.html) et [GLTFLoader](https://threejs.org/docs/pages/GLTFLoader.html).
+
+
+## Comparaisons avant/après
+
+À gauche, la 3.1. À droite, la 3.2. Les deux images de chaque paire partagent la position, la visée, le champ de vision et la résolution de rendu. Le test fige la scène pour obtenir des angles reproductibles. Le portrait au grappin représente un instant de traction avec le câble et l’équipement visibles.
+
+### Place du marché
+
+![Place du marché — 3.1 à gauche, 3.2 à droite](graphics/marche.webp)
+
+### Rue médiévale
+
+![Rue médiévale — 3.1 à gauche, 3.2 à droite](graphics/rue.webp)
+
+### Intérieur d’une maison
+
+![Intérieur d’une maison — 3.1 à gauche, 3.2 à droite](graphics/interieur.webp)
+
+### Vue depuis la muraille
+
+![Vue depuis la muraille — 3.1 à gauche, 3.2 à droite](graphics/muraille.webp)
+
+### Vue aérienne au grappin
+
+![Vue aérienne au grappin — 3.1 à gauche, 3.2 à droite](graphics/grappin.webp)
+
+### Titan dans une rue
+
+![Titan dans une rue — 3.1 à gauche, 3.2 à droite](graphics/titan.webp)
+
+## Mesures comparables
+
+Chromium headless 151 et SwiftShader sur le même environnement. Fenêtre de 960 × 540 px, framebuffer de 768 × 432 px, profil Haute définition et cartes d’ombres ramenées à 1 024 px dans les deux versions. La médiane couvre huit intervalles entre rafraîchissements après la capture. Le nombre de textures est cumulatif pour une session et dépend des vues déjà parcourues. Les temps caractérisent le rendu logiciel de ces vues figées. Les objectifs de 30 i/s sur tablette et 60 i/s sur ordinateur demandent des mesures en jeu sur les appareils physiques.
+
+| Vue | ms / image 3.1 → 3.2 | Appels 3.1 → 3.2 | Triangles 3.1 → 3.2 | Textures 3.1 → 3.2 |
+|---|---:|---:|---:|---:|
+| Place du marché | 608,4 → 633,3 | 103 → 107 | 88 879 → 90 585 | 16 → 23 |
+| Rue médiévale | 666,7 → 774,9 | 113 → 117 | 80 225 → 86 543 | 16 → 23 |
+| Intérieur d’une maison | 333,4 → 633,4 | 116 → 122 | 76 848 → 83 068 | 17 → 23 |
+| Vue depuis la muraille | 416,7 → 666,6 | 190 → 171 | 133 870 → 127 180 | 18 → 23 |
+| Vue aérienne au grappin | 400,0 → 575,0 | 164 → 168 | 126 088 → 129 982 | 46 → 51 |
+| Titan dans une rue | 250,0 → 274,9 | 85 → 83 | 120 374 → 127 364 | 65 → 70 |
+
+### Reproduire et vérifier
+
+```sh
+git worktree add --detach ../titan-baseline 813674e
+CHROME_BIN=/chemin/vers/chromium python3 tools/check_graphics.py ../titan-baseline /tmp/titan-31 --shadows
+CHROME_BIN=/chemin/vers/chromium python3 tools/check_graphics.py . /tmp/titan-32 --shadows
+npm test
+python3 tools/verify_assets.py
+CHROME_BIN=/chemin/vers/chromium python3 tools/check_living_city.py
+```
+
+Les 45 tests Node ont réussi. L’essai Chromium a couvert les 2 058 entrées, les escaliers des remparts, les commandes tactiles, les poursuites et la saisie des habitants, les dégâts et collisions, les deux modes multijoueurs en réseau local et le lancement installé hors connexion. Le passage 3.1 → 3.2 a installé le nouveau cache, retiré l’ancien et rouvert le jeu. Les réglages graphiques et la résolution du panneau diagnostic ont aussi été vérifiés en pause et après rechargement.
+
+[Relevés bruts des six vues](graphics/mesures.json).
