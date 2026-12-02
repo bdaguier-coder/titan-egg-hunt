@@ -1,0 +1,157 @@
+{
+  "viewportCss": [
+    960,
+    540
+  ],
+  "shadowMapPx": 1024,
+  "profile": "Haute définition",
+  "beforeCommit": "813674ee27d385261871da6fa4329a687f33c386",
+  "before": {
+    "marche": {
+      "buffer": [
+        768,
+        432
+      ],
+      "textures": 16,
+      "geometries": 160,
+      "calls": 103,
+      "triangles": 88879,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "medianFrameMs": 608.4
+    },
+    "rue": {
+      "buffer": [
+        768,
+        432
+      ],
+      "textures": 16,
+      "geometries": 179,
+      "calls": 113,
+      "triangles": 80225,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "medianFrameMs": 666.7
+    },
+    "interieur": {
+      "buffer": [
+        768,
+        432
+      ],
+      "textures": 17,
+      "geometries": 200,
+      "calls": 116,
+      "triangles": 76848,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "medianFrameMs": 333.4
+    },
+    "muraille": {
+      "buffer": [
+        768,
+        432
+      ],
+      "textures": 18,
+      "geometries": 249,
+      "calls": 190,
+      "triangles": 133870,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "medianFrameMs": 416.7
+    },
+    "grappin": {
+      "buffer": [
+        768,
+        432
+      ],
+      "textures": 46,
+      "geometries": 286,
+      "calls": 164,
+      "triangles": 126088,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "medianFrameMs": 400.0
+    },
+    "titan": {
+      "buffer": [
+        768,
+        432
+      ],
+      "textures": 65,
+      "geometries": 306,
+      "calls": 85,
+      "triangles": 120374,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "medianFrameMs": 250.0
+    }
+  },
+  "after": {
+    "marche": {
+      "buffer": [
+        768,
+        432
+      ],
+      "textures": 23,
+      "geometries": 165,
+      "calls": 107,
+      "triangles": 90585,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "medianFrameMs": 633.3
+    },
+    "rue": {
+      "buffer": [
+        768,
+        432
+      ],
+      "textures": 23,
+      "geometries": 184,
+      "calls": 117,
+      "triangles": 86543,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "medianFrameMs": 774.9
+    },
+    "interieur": {
+      "buffer": [
+        768,
+        432
+      ],
+      "textures": 23,
+      "geometries": 203,
+      "calls": 122,
+      "triangles": 83068,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "medianFrameMs": 633.4
+    },
+    "muraille": {
+      "buffer": [
+        768,
+        432
+      ],
+      "textures": 23,
+      "geometries": 244,
+      "calls": 171,
+      "triangles": 127180,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "medianFrameMs": 666.6
+    },
+    "grappin": {
+      "buffer": [
+        768,
+        432
+      ],
+      "textures": 51,
+      "geometries": 280,
+      "calls": 168,
+      "triangles": 129982,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "medianFrameMs": 575.0
+    },
+    "titan": {
+      "buffer": [
+        768,
+        432
+      ],
+      "textures": 70,
+      "geometries": 303,
+      "calls": 83,
+      "triangles": 127364,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "medianFrameMs": 274.9
+    }
+  }
+}

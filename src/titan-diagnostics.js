@@ -1,6 +1,7 @@
 import {lotPoint,terrain} from './city-plan.js';
 import {collide,shelterAt} from './world.js';
 import {distance,resetBehavior} from './titan-behavior.js';
+import {profileLabels} from './graphics.js';
 
 const labels={explore:'Exploration',observe:'Observation',search:'Recherche',pursue:'Poursuite',attack:'Attaque',
  inspect:'Inspection','search-shelter':'Recherche au refuge',controlled:'Contrôlé par un joueur',obstacle:'Obstacle','react-hit':'Étourdiment',return:'Retour'};
@@ -91,15 +92,19 @@ export class TitanDiagnostics {
   const sheltered=residents.filter(n=>!n.held&&shelterAt(n.p)).length;
   const damaged=g.world.buildings.filter(b=>b.damage>0).length;
   const {triangles,calls}=g.renderer.info.render;
+  const {textures}=g.renderer.info.memory;
+  const {width,height}=g.renderer.domElement;
+  const ratio=g.renderer.getPixelRatio().toFixed(2),profile=profileLabels[g.graphics.id];
   const lines=alive.map(t=>{
    const b=t.behavior,target=b.target;
    return `Titan ${t.id+1} · ${labels[b.state]??b.state} · ${target?`${target.kind==='citizen'?'PNJ':'Joueur'} ${target.id+1}`:'—'}`;
   });
-  this.summary.textContent=[`${g.fps.toFixed(0)} i/s · ${triangles} triangles · ${calls} appels`,
+  this.summary.textContent=[`${profile} · ${width} × ${height} · ×${ratio}`,
+   `${g.fps.toFixed(0)} i/s · ${triangles} triangles · ${calls} appels · ${textures} textures`,
    `${alive.length} Titans · ${residents.length} PNJ vivants · ${fleeing} en fuite · ${sheltered} réfugiés`,
    `${g.titanRuntime.attacks} attaques · ${g.titanRuntime.grabs} saisies · ${damaged} bâtiments touchés`,
    this.result||({street:'Scène de rue',transition:'Vers le refuge',house:'Scène du refuge'}[this.stage]??''),...lines].filter(Boolean).join('\n');
   Object.assign(this.panel.dataset,{stage:this.stage,states:[...this.history].join(','),attacks:g.titanRuntime.attacks,
-   grabs:g.titanRuntime.grabs,damaged,fixtureFled:this.fled,fixtureSheltered:this.entered,fleeing,sheltered,living:alive.length,visibility:this.result});
+   grabs:g.titanRuntime.grabs,damaged,fixtureFled:this.fled,fixtureSheltered:this.entered,fleeing,sheltered,living:alive.length,visibility:this.result,profile,width,height,ratio,textures});
  }
 }
