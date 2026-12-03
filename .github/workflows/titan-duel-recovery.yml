@@ -1,0 +1,22 @@
+name: Valider la reprise du Titan en duel
+on:
+  push:
+    branches: [titan-factory-3.3-duel]
+    paths: [src/living-city.js, tools/check_living_city.py, .github/workflows/titan-duel-recovery.yml]
+permissions:
+  contents: write
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install playwright
+      - run: python3 tools/build_offline.py && python3 tools/verify_assets.py && npm test
+      - run: python3 tools/check_living_city.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sw.js
+          git diff --cached --quiet || git commit -m "Actualiser le cache après la correction du duel"
+          git push origin HEAD:refs/heads/titan-factory-3.3-duel
