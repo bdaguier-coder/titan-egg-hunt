@@ -192,13 +192,16 @@ export class LivingCity{
   }
  }
  scout(e,dt){
-  const g=this.g,leader=e.owner>=0?this.character(e.owner)?.root.position:null;
+  const g=this.g;
+  if(g.invasion.active){e.intervening=false;if(g.invasion.scout(e,dt))return;}
+  const leader=e.owner>=0?this.character(e.owner)?.root.position:null;
   if(!leader&&e.order==='base'){this.move(e,e.home,3.8,dt);if(flat(e.p,e.home)<.6)e.order='';return;}
   // A controlled Titan must have time to move after getting up.
-  const available=t=>t&&!t.defeated&&(!t.stunnedUntil||g.time>=t.stunnedUntil+1.25);
+  const available=t=>t&&!t.defeated&&(!g.invasion.active||t.role==='inside'&&(!g.invasion.testing||g.invasion.eaten||t!==g.invasion.cameraTitan&&t.id!==0))&&(!t.stunnedUntil||g.time>=t.stunnedUntil+1.25);
   const nearby=[...g.titanRuntime.titans.near(e.p,e.order==='guard'?18:7)].find(available);
   const t=(e.order==='attack'?g.titans[e.target]:null)??(e.alertUntil>g.time?e.alertTarget:null)??nearby;
   if(available(t)){
+   if(g.invasion.active)e.intervening=true;
    const neck=t.pos.clone().add(new T.Vector3(-Math.sin(t.actor.root.rotation.y)*1.1,t.height*.82,-Math.cos(t.actor.root.rotation.y)*1.1));
    if(e.p.distanceTo(neck)<2.1){
     if(e.order!=='attack'&&!t.scoutHitAt){t.scoutHitAt=g.time;titanStagger(t,g.time);g.city.spatial('wire',e.p);return;}
