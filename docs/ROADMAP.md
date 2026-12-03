@@ -2,7 +2,7 @@
 
 ## Titan Factory 3.3
 
-Vingt profils de Titans, un squelette et des animations partagés, quatre niveaux de détail et une galerie 3D accessible depuis le menu principal. Les parties sélectionnent leurs modèles à partir d’une graine commune en multijoueur. La population active dépend du profil matériel, jusqu’à dix Titans sur ordinateur. Voir [le système de production et sa validation](TITAN_FACTORY.md).
+Vingt et un profils de Titans, un squelette et des animations partagés, quatre niveaux de détail et une galerie 3D accessible depuis le menu principal. Les parties sélectionnent leurs modèles à partir d’une graine commune en multijoueur. La population active dépend du profil matériel, jusqu’à dix Titans sur ordinateur. Voir [le système de production et sa validation](TITAN_FACTORY.md).
 
 ## Graphic Engine 3.2
 
