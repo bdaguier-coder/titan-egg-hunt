@@ -1,9 +1,12 @@
-import {Invasion,invasionRoster} from './invasion.js';
+import {Invasion} from './invasion.js';
+import {TitanActor,TitanRendering} from './titan-rendering.js';
+import {TITAN_TOTAL,invasionProfiles,titansRemaining,eliminateTitan} from './titan-population.js';
+import {resetGait,advanceGait,poseTitanGait} from './titan-gait.js';
 import * as THREE from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/GLTFLoader.js';
 import {Actor} from './actors.js';
 import {createWorld,eggSites,collide,groundAt,shelterAt,ceilingAt,MAP_RADIUS} from './world.js';
-import {loadTitanFactory,titanLineup} from './titan-factory.js';
+import {loadTitanFactory} from './titan-factory.js';
 import {districtAt} from './boroughs.js';
 import {StreetRoutes} from './navigation.js';
 import {prepareJaw,jawAt,BITE_TIME,BiteEffects} from './capture.js';
@@ -24,7 +27,6 @@ import {CABLE_RANGE,aimedTarget,cableAnchor,facingDot,napePosition,surfaceLandin
 import {FirstPersonGear,placeAtEyes} from './pov.js';
 import {setGameFullscreen} from './fullscreen.js';
 import {stepVertical} from './physics.js';
-import {titanDetail} from './lod.js';
 const $=id=>document.getElementById(id),v3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const titanFaces={observe:'curiosity',inspect:'curiosity',attack:'aggressive',pursue:'detected','react-hit':'impact',obstacle:'surprise'};
 export class Game {
@@ -59,43 +61,75 @@ export class Game {
   this.scene.add(this.camera);
   this.povGear=new FirstPersonGear(this.camera,this.player.sword,this.player);
   this.titanTemplate=titan;this.factory=factory;
-  this.titanCapacity=this.safeMode||this.mobile&&(navigator.deviceMemory??4)<=4?4:this.mobile?7:10;
-  this.setTitanLineup(0);
+  this.titanRendering=new TitanRendering(this);
+  this.titanCounter=$('titans-remaining');
   this.makeEggMaterials();this.createParticles();this.bites=new BiteEffects(this.scene,$('bite-overlay'));this.rope=new THREE.Line(new THREE.BufferGeometry().setFromPoints([v3(),v3()]),new THREE.LineBasicMaterial({color:0xbfc5ba}));this.rope.visible=false;this.scene.add(this.rope);this.rope.frustumCulled=false;this.cameraSolids=world.anchors;this.state='menu';progress(1,'Prêt à explorer · 36 œufs à retrouver');this.resetTitans();this.resize();this.updateCamera(.016,true);
  }
 
  setTitanLineup(seed){
-  const count=this.invasion.active?invasionRoster(this.titanCapacity,{software:this.software,safe:this.safeMode,mobile:this.mobile}).incoming:this.titanCapacity;
-  if(this.titanSeed===seed&&this.titans.length===count&&this.lineupMode===this.invasion.active)return;
-  this.lineupMode=this.invasion.active;this.titanSeed=seed;
+  if(this.titanSeed===seed&&this.titans.length===TITAN_TOTAL)return;
+  this.titanSeed=seed;
   for(const t of this.titans){t.jaw?.dispose();t.actor.dispose();}
-  this.titanProfiles=titanLineup(this.factory.titans,this.invasion.active?this.factory.titans.length:count,seed);
-  this.titans=this.titanProfiles.slice(0,count).map((profile,id)=>this.makeTitan(profile,id));
+  this.titans=invasionProfiles(this.factory.titans,seed).map((profile,id)=>{
+   const {height,speed:chaseSpeed,physics}=profile;
+   const actor=new TitanActor(this,profile);
+   this.scene.add(actor.root);
+   return {actor,profile,physics,radius:physics.radius*height*profile.breadth,height,chaseSpeed,id,
+    pos:actor.root.position,speed:.82+id%4*.18,detect:16+id%5*2.3,phase:profile.phase};
+  });
  }
- makeTitan(profile,id){
-  const {height,speed:chaseSpeed,physics}=profile;
-  const actor=new Actor(this.titanTemplate,{height,profile,library:this.factory});
-  this.scene.add(actor.root);
-  const t={actor,profile,physics,radius:physics.radius*height,height,chaseSpeed,id,pos:actor.root.position,
-   path:[],index:0,speed:.82+id%4*.18,detect:16+id%5*2.3,chasing:0,step:0,phase:id*2.41,animDebt:0,momentum:0,fallTime:0};
-  resetBehavior(t);return t;
+ updateTitanCounter(){
+  if(!this.titanCounter)return;
+  const remaining=titansRemaining(this.titans);
+  if(this.remainingTitans===remaining)return;
+  this.remainingTitans=remaining;
+  this.titanCounter.textContent=remaining+'/'+TITAN_TOTAL;
  }
- addInvasionTitan(){
-  const id=this.titans.length,profile=this.titanProfiles[id];
-  if(!profile)return null;
-  const t=this.makeTitan(profile,id);this.titans.push(t);this.titanRuntime.reindexAt=0;return t;
+ defeatTitan(t){
+  if(!t||t.defeated)return false;
+  if(this.duel?.active&&this.duel.mode==='hunt'&&this.duel.t===t){
+   if(t.stunnedUntil>this.time)return false;
+   t.stunnedUntil=this.time+4;
+   if(t.resident)this.city.release(t.resident,false);
+   this.toast('Titan étourdi',2);
+   return true;
+  }
+  if(!eliminateTitan(t))return false;
+  if(this.titanRuntime)this.titanRuntime.reindexAt=0;
+  if(t.resident)this.city.release(t.resident,false);
+  this.updateTitanCounter();
+  return true;
  }
-
  makeEggMaterials(){this.eggMaterials=EGG_TYPES.map((type,tier)=>{const c=document.createElement('canvas');c.width=256;c.height=512;const ctx=c.getContext('2d');ctx.fillStyle=type.color;ctx.fillRect(0,0,256,512);ctx.strokeStyle=tier===3?'#d4ab53':'#fff0c7';ctx.lineWidth=tier>1?5:3;for(let y=50;y<480;y+=90){ctx.beginPath();for(let x=-10;x<280;x+=16){let yy=y+Math.sin(x/256*Math.PI*8)*(tier===0?7:15);x===-10?ctx.moveTo(x,yy):ctx.lineTo(x,yy);}ctx.stroke();for(let x=16;x<256;x+=32){ctx.beginPath();ctx.arc(x,y+38,tier===3?5:3,0,Math.PI*2);ctx.fillStyle=tier>1?'#fff6d7':'#e7d79f';ctx.fill();}}if(tier===3){for(let x=0;x<4;x++){ctx.save();ctx.translate(x*64+32,245);ctx.rotate(Math.PI/4);ctx.strokeRect(-14,-14,28,28);ctx.restore();}}
    const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:tex,roughness:tier>1?.3:.48,metalness:tier>1?.5:.12,emissive:type.color,emissiveIntensity:tier===3?.4:.12});});
   const pts=[];for(let i=0;i<=24;i++){const t=i/24,a=t*Math.PI,r=Math.sin(a)*(.35-.075*Math.cos(a));pts.push(new THREE.Vector2(r,.47+.47*Math.cos(a)));}this.eggGeometry=new THREE.LatheGeometry(pts,20);this.eggGeometry.computeVertexNormals();
  }
  spawnEggs(layout){for(const o of this.eggMeshes)this.scene.remove(o);this.eggMeshes=[];this.eggs=layout??chooseEggs(this.invasion.active?eggSites.filter(s=>s.fortPhase!=='closed'):eggSites);for(const egg of this.eggs){const g=new THREE.Group(),mesh=new THREE.Mesh(this.eggGeometry,this.eggMaterials[egg.tier]);mesh.position.y=-.35;mesh.castShadow=true;g.add(mesh);const ring=new THREE.Mesh(new THREE.TorusGeometry(.46,.015,4,28),new THREE.MeshBasicMaterial({color:EGG_TYPES[egg.tier].color,transparent:true,opacity:.45}));ring.rotation.x=Math.PI/2;ring.position.y=-.31;g.add(ring);g.position.set(egg.x,egg.y,egg.z);g.userData.egg=egg;this.scene.add(g);this.eggMeshes.push(g);}}
- resetTitans(){const paths=[[[0,22],[0,12],[9,12],[0,22]],[[25,-2],[25,-12],[25,-2]],[[0,-45],[0,-25],[9,-21],[0,-25]], [[-25,-11],[-25,13],[-25,-11]],
-   [[-77,-9],[-62,-3],[-87,19]],[[75,-23],[81,15],[68,42]],
-   [[-4,-96],[2,-122],[23,-109]],[[10,83],[-12,71],[-21,89]],
-   [[-80,70],[-111,87],[-70,106]],[[92,-87],[113,-61],[84,-45]]];for(const t of this.titans){t.path=(paths[t.id]??paths[0]).map(([x,z])=>v3(x,terrain(x,z),z));t.jaw?.open(0);t.resident=null;t.entryStep=0;resetBehavior(t);t.scoutHitAt=0;t.attackUntil=0;t.inspectUntil=0;t.inspected=null;t.index=0;t.route=null;t.animDebt=0;t.momentum=0;t.actor.root.visible=true;t.defeated=false;t.fallTime=0;t.actor.root.rotation.x=0;t.pos.copy(t.path[0]);if(!this.diagnostics.enabled)t.pos.z+=(Math.random()-.5)*2;collide(t.pos,t.radius,true);t.chasing=0;t.actor.root.rotation.y=t.id%2?Math.PI:0;t.actor.setAnimation(t.id===1?'idle_look':'walk',.7);t.step=0;}}
- start(character=0,seed=this.diagnostics?.enabled?0:Math.floor(Math.random()*4294967295)+1,mode='survival'){if(!this.players)return;this.mode=mode;this.invasion.configure(mode);this.routes=this.invasion.active?this.invasion.routes:this.cityRoutes;this.setTitanLineup(seed);this.city.reset();this.life.reset();this.titanRuntime.reset();this.routes.invalidate();this.bites.reset();this.bladesDrawn=false;$('draw').setAttribute('aria-pressed','false');this.selected=character;this.pickAnimation=null;this.supplies.reset(this.world.buildings);this.titans.forEach(t=>t.actor.root.visible=true);this.players.forEach((p,i)=>p.root.visible=i===character);this.player=this.players[character];this.setEquipment(false);this.player.root.position.set(0,0,49);this.player.root.rotation.set(0,Math.PI,0);this.yaw=0;this.pitch=.04;this.velocity=0;this.onGround=true;this.elapsed=0;this.roundStart=performance.now();this.pauseTotal=0;this.score=0;this.collected=0;this.capturedBy=null;this.grappling=null;this.airDrift.set(0,0,0);this.aimAt=0;this.releaseCable();this.onGround=true;$('shelter-label').classList.add('hidden');$('grapple-hint').classList.add('hidden');this.controls.reset();this.controls.enabled=true;this.sound.mode='play';this.spawnEggs();this.resetTitans();this.diagnostics.reset();if(this.invasion.active)this.invasion.begin();this.state='playing';this.applyPerspective();this.last=performance.now();this.danger=0;$('danger').classList.add('hidden');$('capture-fade').style.opacity=0;$('vignette').style.opacity=0;$('timer').classList.remove('urgent');$('results').classList.add('hidden');$('pause-screen').classList.add('hidden');$('menu').classList.add('hidden');$('hud').classList.remove('hidden');$('touch-controls').classList.remove('hidden');$('egg-count').textContent='0';$('score').textContent='0';this.updateCamera(.016,true);this.toast(this.invasion.active?'La muraille nord a cédé. Récolte les œufs et survis jusqu’au signal.':'Trouve le harnais dans une maison du Vieux-Marché',5);this.sound.start().then(()=>this.sound.configure(this.settings.sound,this.settings.music)).catch(()=>{});this.tryFullscreen();}
+ resetTitans(){
+  const paths=[
+   [[0,22],[0,12],[9,12],[0,22]],[[25,-2],[25,-12],[25,-2]],
+   [[0,-45],[0,-25],[9,-21],[0,-25]],[[-25,-11],[-25,13],[-25,-11]],
+  ];
+  for(const t of this.titans){
+   t.jaw?.open(0);
+   Object.assign(t,{
+    resident:null,entryStep:0,scoutHitAt:0,attackUntil:0,inspected:null,index:0,
+    route:null,animDebt:0,momentum:0,defeated:false,health:1,fallTime:0,role:'inside',
+    simDebt:0,drawPosition:null,drawTime:0,remote:null,stunnedUntil:0,chasing:false,
+    step:0,inView:false,transit:false,
+   });
+   resetBehavior(t);resetGait(t);
+   t.actor.root.visible=true;
+   t.actor.root.rotation.set(0,0,0);
+   t.actor.setAnimation('idle');
+   if(this.invasion.active)continue;
+   t.path=paths[t.id%paths.length].map(([x,z])=>v3(x,terrain(x,z),z));
+   t.pos.copy(t.path[0]);
+   collide(t.pos,t.radius,true);
+   t.actor.root.rotation.y=t.id%2?Math.PI:0;
+  }
+ }
+ start(character=0,seed=this.diagnostics?.enabled?0:Math.floor(Math.random()*4294967295)+1,mode='survival'){if(!this.players)return;this.mode=mode;this.invasion.configure(mode);this.routes=this.invasion.active?this.invasion.routes:this.cityRoutes;this.setTitanLineup(seed);this.city.reset();this.life.reset();this.titanRuntime.reset();this.routes.invalidate();this.bites.reset();this.bladesDrawn=false;$('draw').setAttribute('aria-pressed','false');this.selected=character;this.pickAnimation=null;this.supplies.reset(this.world.buildings);this.titans.forEach(t=>t.actor.root.visible=true);this.players.forEach((p,i)=>p.root.visible=i===character);this.player=this.players[character];this.setEquipment(false);this.player.root.position.set(0,0,49);this.player.root.rotation.set(0,Math.PI,0);this.yaw=0;this.pitch=.04;this.velocity=0;this.onGround=true;this.elapsed=0;this.roundStart=performance.now();this.pauseTotal=0;this.score=0;this.collected=0;this.capturedBy=null;this.grappling=null;this.airDrift.set(0,0,0);this.aimAt=0;this.releaseCable();this.onGround=true;$('shelter-label').classList.add('hidden');$('grapple-hint').classList.add('hidden');this.controls.reset();this.controls.enabled=true;this.sound.mode='play';this.spawnEggs();this.resetTitans();this.diagnostics.reset();if(this.invasion.active)this.invasion.begin();this.updateTitanCounter();this.state='playing';this.applyPerspective();this.last=performance.now();this.danger=0;$('danger').classList.add('hidden');$('capture-fade').style.opacity=0;$('vignette').style.opacity=0;$('timer').classList.remove('urgent');$('results').classList.add('hidden');$('pause-screen').classList.add('hidden');$('menu').classList.add('hidden');$('hud').classList.remove('hidden');$('touch-controls').classList.remove('hidden');$('egg-count').textContent='0';$('score').textContent='0';this.updateCamera(.016,true);this.toast(this.invasion.featured?'La muraille nord a cédé. Récolte les œufs et survis jusqu’au signal.':'Trouve le harnais dans une maison du Vieux-Marché',5);this.sound.start().then(()=>this.sound.configure(this.settings.sound,this.settings.music)).catch(()=>{});this.tryFullscreen();}
  setEquipment(on){this.player.gear.visible=on;for(const mesh of this.povGear.equipment)mesh.visible=on;$('draw').disabled=!on;}
  supplyHud(){
   const pack=this.supplies,p=this.player.root.position,item=pack.nearby(p,shelterAt(p));
@@ -205,10 +239,12 @@ export class Game {
    if(cable.striking){
     cable.strikeTime+=dt;
     if(cable.strikeTime>=.38){
-     if(this.duel?.active&&this.duel.mode==='race'&&this.duel.role==='runner')this.duel.send({type:'nape',id:titan.id});titan.defeated=true;titan.fallTime=0;titan.chasing=0;
+     if(this.duel?.active&&this.duel.mode==='race'&&this.duel.role==='runner')this.duel.send({type:'nape',id:titan.id});else this.defeatTitan(titan);
      this.burst(end,2);this.sound.titan(4);this.releaseCable();
      this.velocity=4;this.airDrift.set(-Math.sin(titan.actor.root.rotation.y)*5,0,-Math.cos(titan.actor.root.rotation.y)*5);
-     this.toast('Titan vaincu',2);return;
+     if(this.duel?.active&&this.duel.mode==='race'&&this.duel.role==='runner')this.toast('Frappe envoyée',2);
+     else if(!(this.duel?.active&&this.duel.mode==='hunt'&&this.duel.t===titan))this.toast('Titan vaincu',2);
+     return;
     }
    }else if(cable.time>5){this.releaseCable();this.velocity=2;this.toast('Le Titan t’a décrochée',1.6);return;}
   }else if(cable.phase==='climb'){
@@ -263,7 +299,7 @@ export class Game {
  }
  pause(notify=true){if(!['playing','titan'].includes(this.state))return;if(notify&&this.duel?.active)this.duel.send({type:'pause'});this.state='paused';this.pausedAt=performance.now();this.controls.enabled=false;this.controls.reset();$('pause-screen').classList.remove('hidden');}
  resume(notify=true){if(this.state!=='paused')return;if(notify&&this.duel?.active)this.duel.send({type:'resume'});this.pauseTotal+=performance.now()-this.pausedAt;this.state=this.duel?.role==='titan'?'titan':'playing';this.controls.enabled=true;this.last=performance.now();this.previousFrame=this.last;$('pause-screen').classList.add('hidden');this.sound.start().catch(()=>{});}
- menu(){if(this.duel){this.duel.send({type:'quit'});this.duel.close();}this.state='menu';this.invasion?.configure('survival');this.applyPerspective();this.controls.enabled=false;this.controls.reset();this.players?.forEach(p=>p.root.visible=false);this.grappling=null;this.rope&&(this.rope.visible=false);this.player?.hideSword();this.sound.mode='menu';for(const id of ['hud','touch-controls','pause-screen','results'])$(id).classList.add('hidden');$('menu').classList.remove('hidden');$('capture-fade').style.opacity=0;$('vignette').style.opacity=0;this.onIdle?.();}
+ menu(){if(this.duel){this.duel.send({type:'quit'});this.duel.close();}this.state='menu';this.invasion?.configure('menu');this.applyPerspective();this.controls.enabled=false;this.controls.reset();this.players?.forEach(p=>p.root.visible=false);this.grappling=null;this.rope&&(this.rope.visible=false);this.player?.hideSword();this.sound.mode='menu';for(const id of ['hud','touch-controls','pause-screen','results'])$(id).classList.add('hidden');$('menu').classList.remove('hidden');$('capture-fade').style.opacity=0;$('vignette').style.opacity=0;this.onIdle?.();}
  preview(index){this.povGear.root.visible=false;this.setCameraLens(false);this.titans.forEach(t=>t.actor.root.visible=false);this.players.forEach((p,i)=>{p.root.visible=i===index;p.root.position.set(0,0,35);p.root.rotation.y=Math.PI*.1;});this.player=this.players[index];this.player.setAnimation('idle');}
  toast(text,seconds=3){$('toast').textContent=text;$('toast').classList.add('show');clearTimeout(this.toastTimeout);this.toastTimeout=setTimeout(()=>$('toast').classList.remove('show'),seconds*1000);}
  updatePlayer(dt){const p=this.player.root.position,input=this.controls.vector();
@@ -287,19 +323,21 @@ export class Game {
   const race=this.duel.active&&this.duel.mode==='race';
   const p=this.player.root.position,shelter=shelterAt(p);
   this.humanTarget??={kind:'human',id:0};
-  Object.assign(this.humanTarget,{pos:p,active:!this.diagnostics.running&&!this.invasion.testing&&this.elapsed>2.5});
+  Object.assign(this.humanTarget,{pos:p,moving:Math.abs(this.velocity)>1||!!this.grappling,active:!this.diagnostics.running&&!this.invasion.testing&&this.elapsed>2.5});
   const targets=[this.humanTarget];
   if(race&&this.duel.race.remoteState){
    this.rivalTarget??={kind:'human',id:1};
-   Object.assign(this.rivalTarget,{pos:this.duel.race.other.root.position,active:this.elapsed>2.5});
+   Object.assign(this.rivalTarget,{pos:this.duel.race.other.root.position,moving:['run','walk'].includes(this.duel.race.other.current),active:this.elapsed>2.5});
    targets.push(this.rivalTarget);
   }else if(this.rivalTarget)this.rivalTarget.active=false;
   this.diagnostics.step();this.titanRuntime.index(targets);
-  if(this.duel.active&&!race)return this.duel.drive(dt);
-  if(race&&this.duel.role==='runner'){for(const t of this.titans)if(!t.defeated)this.animateTitan(t,dt);return;}
+  if(this.duel.active&&this.duel.role!=='human'){this.duel.interpolateTitans(dt);return;}
+  const controlled=this.duel.active&&!race?this.duel.t:null;
+  if(controlled){this.duel.drive(dt);if(this.state!=='playing')return;}
   if(this.invasion.active)this.invasion.tick(dt);
   let danger=0,spotted=false;
   for(const t of this.titans){
+   if(t===controlled)continue;
    if(t.defeated){
     if(t.fallTime>1.25){t.actor.root.visible=false;continue;}
     t.fallTime+=dt;
@@ -310,22 +348,30 @@ export class Game {
     if(progress===1)t.actor.root.visible=false;
     continue;
    }
-   if(this.invasion.active&&this.invasion.entry(t,dt))continue;
-   const dist=Math.hypot(p.x-t.pos.x,p.z-t.pos.z);
+   if(this.diagnostics.running&&t.id!==this.diagnostics.titanId)continue;
+   let dist=Math.hypot(p.x-t.pos.x,p.z-t.pos.z);
+   if(targets[1])dist=Math.min(dist,Math.hypot(targets[1].pos.x-t.pos.x,targets[1].pos.z-t.pos.z));
    const mounted=this.grappling?.target.titan===t&&['climb','mounted'].includes(this.grappling.phase);
+   t.simDebt+=dt;
+   const simulationCadence=mounted||t.resident||dist<38?0:dist<100?.08:dist<220?.16:.26;
+   if(t.simDebt<simulationCadence+(simulationCadence?t.id%7*.009:0))continue;
+   const step=t.simDebt;
+   t.simDebt=0;
+   if(this.invasion.active&&this.invasion.entry(t,step))continue;
    const b=mounted||this.diagnostics.running&&t.id!==this.diagnostics.titanId?t.behavior:thinkTitan(t,this.time,dist,this.titanRuntime);
    const running=b.state==='pursue'||b.state==='attack'&&!!b.goal||b.state==='search-shelter'&&!!b.goal;
    t.chasing=running;
    let moving=false;
    if(!mounted&&b.goal){
-    moving=this.moveTitan(t,b.goal,dt,running);
+    moving=this.moveTitan(t,b.goal,step,running);
    }else if(b.attack){
     const focus=b.attack.kind==='grab'?(t.resident?.origin??b.attack.target.pos):b.attack.house;
-    this.faceTitan(t,focus,dt,8);
-   }else if(b.state==='inspect'&&b.target)this.faceTitan(t,b.target.pos,dt,4);
+    this.faceTitan(t,focus,step,8);
+   }else if(b.state==='inspect'&&b.target)this.faceTitan(t,b.target.pos,step,4);
    t.actor.setAnimation(moving?(running?'run':'walk'):(b.state==='observe'||b.state==='inspect'?'idle_look':'idle'),running?1.18+t.id%4*.1:.65+t.id%4*.11);
-   this.animateTitan(t,dt);
-   if(moving){t.step-=dt;if(t.step<=0){if(dist<72)this.city.spatial('step',t.pos);if(dist<23&&this.dust)this.kickDust(t);t.step=running?.31:1.02;if(dist<18)this.cameraShake=Math.max(this.cameraShake||0,.035*(1-dist/18));}}
+   advanceGait(t,step,moving?t.movedSpeed*step:0);
+   if(t.transit&&t.index>1)t.transit=false;
+   if(moving){t.step-=step;if(t.step<=0){if(dist<72)this.city.spatial('step',t.pos);if(dist<23&&this.dust)this.kickDust(t);t.step=running?.31:1.02;if(dist<18)this.cameraShake=Math.max(this.cameraShake||0,.035*(1-dist/18));}}
    const pursuingPlayer=running&&b.target===this.humanTarget;
    spotted||=pursuingPlayer;
    if(!shelter)danger=Math.max(danger,pursuingPlayer?.8:Math.max(0,1-dist/(t.detect+3))*.4);
@@ -342,7 +388,7 @@ export class Game {
     return;
    }
   }
-  this.danger=danger;
+  this.danger=danger||controlled&&this.danger*.97||0;
   $('shelter-label').classList.toggle('hidden',!shelter);
   $('danger').classList.toggle('hidden',!spotted);
   $('vignette').style.opacity=String(Math.max(0,danger-.25)*.65);
@@ -355,26 +401,36 @@ export class Game {
   const r=t.radius,waypoint=this.routes.next(t,goal,this.time,r);
   const direction=v3(waypoint.x-t.pos.x,0,waypoint.z-t.pos.z),d=direction.length();
   if(d<.38)return false;
-  const speed=(running?t.chaseSpeed:t.speed)*t.behavior.profile.pace*(this.invasion.active&&running?1.13:1);
+  const burst=t.profile.gait===5||t.profile.gait===7?.83+.36*(.5+.5*Math.sin(this.time*.69+t.phase))**3:1;
+  const speed=(running?t.chaseSpeed:Math.max(t.speed,t.transit?2.45:0))*t.behavior.profile.pace*burst*(this.invasion.active&&running?1.13:1);
   t.momentum=THREE.MathUtils.damp(t.momentum,speed,running?6:4,dt);
   const travel=Math.min(d,t.momentum*dt),steps=Math.max(1,Math.ceil(travel/.28)),next=t.pos.clone();
   for(let i=0;i<steps;i++){
    next.addScaledVector(direction,travel/(steps*d));next.y=terrain(next.x,next.z);collide(next,r,true);
   }
   const moved=Math.hypot(next.x-t.pos.x,next.z-t.pos.z);
-  if(moved>travel*.23){this.faceTitan(t,next,dt,running?5:3);t.pos.copy(next);t.behavior.blocked=0;return true;}
+  if(moved>travel*.23){this.faceTitan(t,next,dt,running?5:3);t.pos.copy(next);t.movedSpeed=moved/Math.max(.001,dt);t.behavior.blocked=0;return true;}
   t.behavior.blocked+=dt;
   if(t.behavior.blocked>.65){titanBlocked(t,this.time);if(!t.behavior.target)t.index=(t.index+1)%t.path.length;}
   return false;
  }
  animateTitan(t,dt){
+  if(!t.actor.rig || !t.actor.model.visible || t.resident)return;
   t.animDebt+=dt;
-  const dist=t.pos.distanceTo(this.camera.position);
-  const cadence=dist<38?0:dist<82?.073:.18;
-  if((!t.actor.model.visible||t.animDebt<cadence)&&t.animDebt<.3)return;
-  t.actor.update(t.animDebt,this.time);
-  t.actor.titan.express(titanFaces[t.behavior.state],t.animDebt);
+  const cadence=t.viewDistance<23?0:t.viewDistance<38?.045:.08;
+  if(t.animDebt<cadence)return;
+  const animate=t.animDebt;
   t.animDebt=0;
+  const moving=['walk','run'].includes(t.actor.current);
+  if(moving){
+   const clip=t.actor.rig.actions[t.actor.current];
+   const offset=clip.getClip().duration;
+   clip.time=THREE.MathUtils.euclideanModulo(t.stride/(2*Math.PI),1)*offset;
+   clip.timeScale=0;
+  }
+  t.actor.update(animate,this.time);
+  t.actor.titan.express(titanFaces[t.behavior.state]??t.profile.expression,animate);
+  if(!t.behavior.attack)poseTitanGait(t,terrain);
   if(t.behavior.state==='observe'||t.behavior.state==='search')t.actor.bones.head?.rotateY(Math.sin(this.time*.85+t.phase)*.38);
  }
  updateEggs(dt){const p=this.player.root.position;for(let i=0;i<this.eggMeshes.length;i++){const o=this.eggMeshes[i],egg=o.userData.egg;if(egg.collected)continue;o.rotation.y+=dt*.8;o.position.y=egg.y+Math.sin(this.time*2+i)*.09;const dx=p.x-o.position.x,dz=p.z-o.position.z,dy=p.y+.8-o.position.y;if(dx*dx+dz*dz<1.05**2&&Math.abs(dy)<1.2){if(this.duel?.active&&this.duel.mode==='race'){if(this.duel.role==='human')this.duel.race.take(0,i);continue;}egg.collected=true;o.visible=false;this.collected++;this.score+=EGG_TYPES[egg.tier].points;this.sound.collect(egg.tier);this.burst(o.position,egg.tier);$('score').textContent=String(this.score);$('egg-count').textContent=String(this.collected);const pop=$('pickup-pop');pop.textContent=`+${EGG_TYPES[egg.tier].points}`;pop.classList.remove('animate');void pop.offsetWidth;pop.classList.add('animate');if(egg.tier===3)this.toast('Œuf légendaire ! +100 points',2.2);if(this.collected===this.eggs.length)this.toast('Tous les œufs sont réunis ! Survis jusqu’au signal.',4);}}
@@ -499,21 +555,7 @@ export class Game {
   }
  }
  titanVisibility(camera,quality,hideHunter=true){
-  this.viewFrustum.setFromProjectionMatrix(this.viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-  for(const t of this.titans){
-   this.viewSphere.center.copy(t.pos);this.viewSphere.center.y+=t.height*.43;this.viewSphere.radius=t.height*.79;
-   const inShot=this.state==='capture'&&this.capturedBy===t;
-   const firstPerson=hideHunter&&this.duel.eyes&&this.duel.role==='titan'&&this.duel.t===t&&this.state==='titan';
-   t.actor.model.visible=!firstPerson&&(inShot||this.viewFrustum.intersectsSphere(this.viewSphere));
-   if(t.actor.model.visible){
-    const distance=camera.position.distanceTo(this.viewSphere.center);
-    const tier=titanDetail(distance,quality,t.actor.detailLevel);
-    const invasion=this.invasion.active&&!inShot;
-    const economy=invasion&&(this.mobile||this.software||this.invasion.slow>1);
-    const featured=t.resident&&distance<29&&(!this.invasion.observe||t===this.invasion.cameraTitan);
-    t.actor.setLOD(inShot||invasion&&featured?0:economy?Math.max(tier,1):tier);
-   }
-  }
+  this.titanRendering.update(camera,quality,hideHunter);
  }
  resize(reset=false){
   const bounds=resolutionBounds(this.graphics,innerWidth,innerHeight,devicePixelRatio||1,this.bufferLimits,this.software);
@@ -529,12 +571,15 @@ export class Game {
   if(['playing','titan'].includes(this.state)&&this.resolution.sample(frameSeconds,this.fps)){
    this.renderer.setPixelRatio(this.resolution.ratio);
   }
-  else if(this.state==='titan'){this.duel.view(dt);}
+  if(this.state==='titan'){this.duel.view(dt);}
   else if(this.state==='capture'){this.updateCapture(dt);this.updateParticles(dt);}
   else if(this.state==='preview'){this.player.update(dt,this.time);this.camera.position.set(1.1,1.45,38.6);this.camera.lookAt(1.0,1.05,35);}
   else if(this.state==='result'){this.updateParticles(dt);this.sound.update(false);}
   else if(this.state==='paused'){this.sound.update(false);}
   if(this.city&&['playing','titan'].includes(this.state)){
+   for(const t of this.titans){
+    if(!t.defeated&&!(this.duel.active&&this.duel.mode==='hunt'&&this.duel.t===t))this.animateTitan(t,dt);
+   }
    this.city.tick(dt,!this.duel.active||this.duel.role==='human');this.life.tick(dt,!this.duel.active||this.duel.role==='human');
    if(this.invasion.active){this.bites.update(dt,false);this.invasion.watch(dt);}
    if(this.duel?.active&&this.duel.mode==='race')this.duel.race.other.update(dt,this.time);

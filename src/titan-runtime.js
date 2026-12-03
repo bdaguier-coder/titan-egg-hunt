@@ -49,7 +49,11 @@ export class TitanRuntime {
   candidates.sort((a,b)=>this.preference(t,a)-this.preference(t,b));
   return candidates.find(n=>this.visible(t,n));
  }
- preference(t,n){return distance(t.pos,n.pos)-(n.kind==='citizen'?0:5*t.behavior.profile.aggression);}
+ preference(t,n){
+  const p=t.behavior.profile;
+  const moving=n.kind==='human'?n.moving:n.mode==='flee'||n.activity===0;
+  return distance(t.pos,n.pos)-(n.kind==='human'?(p.playerInterest??5*p.aggression):0)-(moving?(p.motion??0):0);
+ }
  reach(t){return Math.min(7.5,1.35+t.height*(t.physics?.reach??.24));}
  contact(t,n){
   if(this.room(n)||Math.abs(n.pos.y-t.pos.y)>t.height*.53||!this.line(t,n.pos,.53))return false;

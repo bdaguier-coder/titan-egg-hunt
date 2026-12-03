@@ -72,7 +72,7 @@ try:
         }""")
         print(result, flush=True)
         assert result["houses"] > 1000 and result["doors"] == 2 * result["houses"]
-        assert min(result["heights"]) > 41 and result["followed"] and result["cable"] and result["defeated"]
+        assert result["heights"][0] > 41 and result["heights"][1] < 2 and result["followed"] and result["cable"] and result["defeated"]
         print("Checking Titan persistence and behavior", flush=True)
         host.goto(url + "?safe=1&diagnostics=1")
         host.wait_for_function("window.gameLoaded", timeout=120000)
@@ -82,11 +82,11 @@ try:
           const before=t.pos.clone(),camera=g.camera,saved=camera.position.clone();
           camera.position.copy(t.pos).addScalar(115);camera.lookAt(t.pos);camera.updateMatrixWorld();
           g.titanVisibility(camera,'low');
-          const rendered=root.visible&&t.actor.model.visible&&t.actor.detailLevel===3;
+          const rendered=root.visible&&t.inView&&g.titanRendering.instances>0;
           camera.lookAt(camera.position.clone().multiplyScalar(2));camera.updateMatrixWorld();
           g.titanVisibility(camera,'low');
-          const culled=root.visible&&!t.actor.model.visible;
-          t.path=[before.clone().add({x:0,y:0,z:5})];
+          const culled=root.visible&&!t.inView;
+          t.entryAt=g.time;
           for(let i=0;i<20;i++){g.time+=.05;g.updateTitans(.05);}
           const moved=t.pos.distanceTo(before)>.1;
           camera.position.copy(saved);g.updateCamera(.016,true);
@@ -162,7 +162,7 @@ try:
                   const canRecover=!t.defeated;
                   g.time=t.stunnedUntil+1.3;
                   aim();g.life.scout(scout,0);
-                  const remainsVulnerable=t.defeated;
+                  const remainsVulnerable=!t.defeated&&t.stunnedUntil>g.time;
                   g.time=saved.time;scout.p.copy(saved.position);
                   scout.order=saved.order;scout.target=saved.target;scout.owner=saved.owner;
                   t.defeated=false;t.stunnedUntil=saved.stunned;
@@ -172,6 +172,12 @@ try:
                 print("Controlled Titan recovers and becomes vulnerable to scouts again", flush=True)
                 guest.evaluate("g.duel.send({type:'move',x:1,z:0,yaw:0,run:true})")
                 host.wait_for_function("g.duel.t.pos.x>.05")
+            assert host.locator("#titans-remaining").inner_text() == "100/100"
+            assert guest.locator("#titans-remaining").inner_text() == "100/100"
+            removed = host.evaluate("g.defeatTitan(g.titans[99])&&!g.defeatTitan(g.titans[99])")
+            assert removed
+            guest.wait_for_function("g.titans[99].defeated&&document.querySelector('#titans-remaining').textContent==='99/100'")
+            assert host.locator("#titans-remaining").inner_text() == "99/100"
             id = host.evaluate("""() => {
               const g=window.g,h=g.world.buildings.find(b=>b.id%3!==1&&!b.damage);
               g.city.damage(h);g.city.damage(h);return h.id;

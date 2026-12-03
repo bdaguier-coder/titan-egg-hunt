@@ -25,7 +25,7 @@ FIXTURE = """async ([i, close]) => {
  g.titans.forEach((v,j)=>v.actor.root.visible=i===j);
  g.player.root.visible=false;
  t.pos.set(.6,terrain(.6,55),55);t.actor.root.rotation.y=Math.PI;
- t.actor.model.visible=true;t.actor.setLOD(0);t.actor.setAnimation('idle');
+ t.actor.ensure?.();t.actor.model.visible=true;t.actor.setLOD(0);t.actor.setAnimation('idle');
  t.actor.update(.3,0);
  const y=t.pos.y;
  const skull=t.actor.point('head').y;
@@ -41,7 +41,7 @@ CHECK = """async () => {
  g.start(0,0);
  g.state='factory-check';
  return g.titans.slice(0,3).map(t=>{
-  const a=t.actor;
+  const a=t.actor;a.ensure?.();
   t.pos.set(0,0,45);a.root.rotation.set(0,0,0);
   const skin=a.model.getObjectByProperty('isSkinnedMesh',true);
   const meshList=[];

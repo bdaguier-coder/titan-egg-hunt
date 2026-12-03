@@ -19,9 +19,16 @@ export function canSeePlayer(titan, position, occluded) {
   (distance<2 || facingDot(titan,position)>.15);
 }
 
+function titanCrouch(titan) {
+ return titan.profile?.gait===4?Math.min(1,titan.gaitBlend??0):0;
+}
+
 function bodyHit(ray, titan, y, rx, ry, rz) {
  const scale=new THREE.Vector3(rx,ry,rz).multiplyScalar(titan.height);
- const center=titan.pos.clone(); center.y+=y*titan.height;
+ const crouch=titanCrouch(titan),yaw=titan.actor.root.rotation.y;
+ const forward=crouch*y*titan.height*.30;
+ const center=titan.pos.clone().add(new THREE.Vector3(Math.sin(yaw)*forward,y*titan.height*(1-.38*crouch),Math.cos(yaw)*forward));
+ scale.y*=1-.32*crouch;scale.z*=1+.48*crouch;
  const origin=ray.origin.clone().sub(center).applyAxisAngle(up,-titan.actor.root.rotation.y).divide(scale);
  const direction=ray.direction.clone().applyAxisAngle(up,-titan.actor.root.rotation.y).divide(scale);
  const a=direction.lengthSq(), b=origin.dot(direction), c=origin.lengthSq()-1;
@@ -37,7 +44,7 @@ export function aimedTarget(raycaster, surfaces, titans, player) {
  let target=first?{kind:'surface',point:first.point.clone(),normal:first.face.normal.clone().transformDirection(first.object.matrixWorld)}:null;
  if(target && target.normal.dot(raycaster.ray.direction)>0)target.normal.negate();
  for(const titan of titans){
-  if(titan.defeated)continue;
+  if(titan.defeated||Math.hypot(titan.pos.x-player.x,titan.pos.z-player.z)>CABLE_RANGE+titan.height*.4)continue;
   const h=titan.height;
   // Lightweight moving hit volumes follow the yaw and height of each giant.
   const volumes=titan.physics?.body??[[.66,.17,.245,.12],[.91,.084,.099,.083],[.28,.115,.27,.096]];
@@ -45,7 +52,7 @@ export function aimedTarget(raycaster, surfaces, titans, player) {
   if(hit>=distance||hit>raycaster.far)continue;
   distance=hit;
   const point=raycaster.ray.at(hit,new THREE.Vector3());
-  const rear=facingDot(titan,point)<-.32 && facingDot(titan,player)<-.16 && point.y-titan.pos.y>h*.46;
+  const rear=facingDot(titan,point)<-.32 && facingDot(titan,player)<-.16 && point.y-titan.pos.y>h*(.46-.18*titanCrouch(titan));
   const local=point.clone().sub(titan.pos).applyAxisAngle(up,-titan.actor.root.rotation.y);
   target={kind:'titan',titan,point,local,rear};
  }
@@ -62,8 +69,9 @@ export function cableAnchor(target) {
 export function napePosition(titan) {
  const yaw=titan.actor.root.rotation.y;
  const [height,depth]=titan.physics?.nape??[.82,-.115];
- const offset=titan.height*depth-.43;
- return titan.pos.clone().add(new THREE.Vector3(Math.sin(yaw)*offset,titan.height*height-1.02,Math.cos(yaw)*offset));
+ const crouch=titanCrouch(titan),offset=titan.height*(depth+.19*crouch)-.43;
+ const playerY=Math.max(0,titan.height*height*(1-.39*crouch)-1.02);
+ return titan.pos.clone().add(new THREE.Vector3(Math.sin(yaw)*offset,playerY,Math.cos(yaw)*offset));
 }
 
 export function surfaceLanding(target) {

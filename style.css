@@ -92,3 +92,6 @@ body[data-role=titan] #gas-meter,body[data-role=titan] #sword{display:none}
 
 #titan-diagnostics.breach-telemetry {top:auto;bottom:14%;font-size:clamp(.65rem,1.12vw,.8rem)}
 #titan-diagnostics button {background:#323d3e;color:#ffe5b6;border:1px solid #82755d;border-radius:.2rem}
+
+#titan-count{font-size:clamp(.49rem,1.3vw,.66rem);letter-spacing:.065em;color:#e9dfc5;white-space:nowrap;margin-top:3px;font-variant-numeric:tabular-nums}
+#titan-count strong{font-weight:700;color:var(--gold)}
