@@ -38,6 +38,22 @@ function bodyHit(ray, titan, y, rx, ry, rz) {
  return near>=0?near:far>=0?far:Infinity;
 }
 
+export function projectileContact(raycaster,surfaces,titans){
+ const wall=raycaster.intersectObjects(surfaces,false)[0];
+ let distance=Math.min(raycaster.far,wall?.distance??Infinity),titan=null;
+ for(const t of titans){
+  if(t.defeated)continue;
+  const volumes=t.physics?.body??[[.66,.17,.245,.12],[.91,.084,.099,.083],[.28,.115,.27,.096]];
+  const margin=.15/t.height;
+  for(const [y,xr,yr,zr] of volumes){
+   const hit=bodyHit(raycaster.ray,t,y,xr+margin,yr+margin,zr+margin);
+   if(hit<distance){distance=hit;titan=t;}
+  }
+ }
+ if(!titan&&!wall)return null;
+ return {titan,point:raycaster.ray.at(titan?distance:Math.max(0,distance-.12),new THREE.Vector3())};
+}
+
 export function aimedTarget(raycaster, surfaces, titans, player) {
  const first=raycaster.intersectObjects(surfaces,false)[0];
  let distance=first?.distance??Infinity;

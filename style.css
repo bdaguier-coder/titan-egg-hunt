@@ -103,3 +103,12 @@ body[data-role=titan] #gas-meter,body[data-role=titan] #sword{display:none}
 #mount-horse{position:absolute;right:calc(1.7rem + var(--safe-right));top:calc(17.6rem + var(--safe-top));width:auto;height:auto;max-width:9rem;padding:.54rem .8rem;border-radius:.35rem;color:#f5e1b5;font-size:.81rem}
 body:not([data-game-state=playing]) #mount-horse,body[data-split=true] #radar{display:none}
 @media (max-height:490px){#radar{top:calc(5.2rem + var(--safe-top));right:calc(1rem + var(--safe-right));width:4.7rem}#mount-horse{top:calc(12.1rem + var(--safe-top));right:calc(1rem + var(--safe-right));font-size:.68rem}}
+#dialogue-bubble{position:absolute;max-width:min(19rem,74vw);padding:.55rem .8rem;background:#fff0d6;color:#242920;border:1px solid #d5bb86;border-radius:.65rem;box-shadow:0 3px 15px #0006;transform:translate(-50%,-100%);font:500 clamp(.74rem,1.35vw,.96rem)/1.32 system-ui;pointer-events:none}
+#dialogue-bubble:after{content:'';position:absolute;left:calc(50% - .35rem);bottom:-.38rem;width:.65rem;height:.65rem;transform:rotate(45deg);background:#fff0d6}
+#dialogue-bubble strong{display:block;color:#624a31;margin-bottom:.16rem}
+#dialogue-controls{position:absolute;bottom:calc(4.25rem + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:auto}
+#dialogue-controls button,#drop-object{background:#18342ce9;border:1px solid #d6bd89;color:#fbedce;border-radius:.35rem;padding:.45rem .7rem;font:600 .78rem system-ui;pointer-events:auto}
+#dialogue-close{margin-left:.3rem}
+#drop-object{margin-left:.35rem}
+#dialogue-controls:not([hidden]) ~ #city-tools{visibility:hidden}
+body:not([data-game-state=playing]) #dialogue-controls,body:not([data-game-state=playing]) #dialogue-bubble,body:not([data-game-state=playing]) #drop-object{display:none}

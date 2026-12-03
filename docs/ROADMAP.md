@@ -1,5 +1,13 @@
 # Feuille de route de Titan Egg Hunt
 
+## Village 3.6
+
+Le mode Solo — Village commence au Vieux-Marché. Solo — Survie commence près de la brèche. Les deux modes placent dès le départ des Titans dans les sept quartiers et gardent un groupe en approche derrière la muraille. La population reste limitée à 100 Titans.
+
+Les 288 habitants comprennent des hommes, des femmes et des enfants. Douze occupations, plusieurs silhouettes et des vêtements variés apparaissent dans la rue et les maisons. Une conversation alterne les répliques du joueur et du PNJ dans des bulles.
+
+Les objets de décor portables, les chats, chiens, poules et coqs se ramassent et se posent. Le bouton Lancer ou la touche C lance vers le viseur. La touche J ou le bouton Poser lâche l’objet près du joueur. Un impact direct provoque une poursuite du lanceur. La collision avec le décor bloque la trajectoire.
+
 ## Radar et écurie 3.5
 
 Survie repart au Vieux-Marché. Le radar indique la direction et la distance de la brèche et de l’écurie. Le bâtiment de l’écurie est ouvert sur le marché. Deux chevaux y attendent. À cheval, la marche et la course atteignent cinq fois leurs vitesses à pied. Le bouton de monture et la touche H permettent de monter et de descendre. Quatre éclaireurs restent répartis dans la ville. Pendant une capture, les deux rangées de dents gardent des couronnes arrondies de taille constante.

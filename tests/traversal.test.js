@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.js';
 import {Game} from '../src/game.js';
 import {houseWalls, buildings, collide, shelterAt} from '../src/world.js';
-import {aimedTarget, cableAnchor, canSeePlayer, napePosition} from '../src/traversal.js';
+import {aimedTarget, cableAnchor, canSeePlayer, napePosition, projectileContact} from '../src/traversal.js';
 
 const point=(x,y,z)=>new THREE.Vector3(x,y,z);
 function giant(){
@@ -36,6 +36,16 @@ test('Le dos, la face et un mur interposé donnent trois résultats distincts',(
  assert.equal(aimedTarget(ray(back,aim),[wall],[t],back).kind,'surface');
  t.defeated=true;
  assert.equal(aimedTarget(ray(back,aim),[],[t],back),null);
+});
+
+test('Un projectile touche le Titan seulement si la trajectoire est dégagée',()=>{
+ const t=giant(),start=point(0,3,-10),end=point(0,3,10);
+ assert.equal(projectileContact(ray(start,end),[],[t]).titan,t);
+ const wall=new THREE.Mesh(new THREE.BoxGeometry(8,10,.3));
+ wall.position.set(0,5,-6);wall.updateMatrixWorld();
+ assert.equal(projectileContact(ray(start,end),[wall],[t]).titan,null);
+ t.defeated=true;
+ assert.equal(projectileContact(ray(start,end),[],[t]),null);
 });
 
 test('Un Titan repère devant lui, perd la vue derrière un mur et ignore le dos à distance',()=>{

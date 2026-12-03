@@ -117,8 +117,12 @@ export class Duel{
    return;
   }
   if(m.type==='population'&&this.active&&this.role!=='human'){receiveTitans(g,m.rows,m.counts);return;}
-  if(m.type==='city-action'&&this.active&&this.mode==='race'&&this.role==='human'){g.life.execute(1,m.id,m.cmd);return;}
-  if(m.type==='city-reply'&&this.active&&this.role==='runner'&&typeof m.msg==='string'){g.life.say(m.msg.slice(0,200),!!m.voice);return;}
+  if(m.type==='city-action'&&this.active&&this.mode==='race'&&this.role==='human'){g.life.execute(1,m.id,m.cmd,m.yaw,m.pitch);return;}
+  if(m.type==='city-reply'&&this.active&&this.role==='runner'){
+   if(Number.isInteger(m.id)&&Array.isArray(m.lines))g.life.playDialogue(m.id,m.lines);
+   else if(typeof m.msg==='string')g.life.say(m.msg.slice(0,200),!!m.voice);
+   return;
+  }
   if(this.mode==='race'){
    if(m.type==='ready'&&this.role==='human'&&!this.active){this.race.start();this.send({type:'start',eggs:g.eggs,seed:g.titanSeed,population:TITAN_PROTOCOL});return;}
    if(m.type==='start'&&this.role==='runner'&&!this.active){this.race.start(m.eggs,Number.isInteger(m.seed)?m.seed:0);return;}
