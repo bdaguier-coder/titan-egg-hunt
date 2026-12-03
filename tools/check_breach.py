@@ -91,7 +91,7 @@ def check(browser, url, output):
     page.locator("#play").click(timeout=90000)
     page.wait_for_function('document.body.dataset.gameState==="playing"')
     page.evaluate(GEOMETRY, True)
-    page.wait_for_function("g.invasion.opening && g.settings.pov === false")
+    page.wait_for_function("g.invasion.opening")
     assert page.evaluate("""() => {
      const kit=g.supplies.items.find(i=>i.type==='kit');
      return !g.supplies.equipped && kit.mesh.position.distanceTo(g.player.root.position)<55;
@@ -135,7 +135,22 @@ def check(browser, url, output):
     report = page.evaluate("window.breachReport")
     report["comparison"] = {"survival": stats(baseline), "invasion": stats(report.pop("frames"))}
     assert report["entered"] >= 3 and report["eaten"] >= 1 and report["victimDead"], report
-    assert report["saved"] >= 1 and report["escorts"] >= 1, report
+    assert report["escorts"] >= 1, report
+    report["rescueFixture"] = page.evaluate("""() => {
+     const t=g.titans[31], n=g.city.people[90];
+     const scout=g.life.entities.find(e=>e.invasionDuty===0);
+     t.role='inside';t.defeated=false;t.pos.set(0,0,49);
+     t.actor.root.rotation.y=0;t.behavior.state='attack';
+     n.dead=false;n.held=null;n.p.set(0,0,51);
+     scout.rescueAt=0;scout.owner=-1;scout.order='';scout.p.set(3,0,49);
+     const saved=g.invasion.saved;
+     g.city.hold(t,n);
+     g.titanRuntime.titans.rebuild([t]);
+     const intervened=g.invasion.scout(scout,0);
+     g.city.poseAttacks(true);
+     return intervened&&!t.defeated&&!n.dead&&!n.held&&g.invasion.saved===saved+1;
+    }""")
+    assert report["rescueFixture"], report
     h = report["history"]
     assert h["fleeing"] >= 8 and h["reactions"] and h["scouts"] and h["approach"], report
     assert h["lift"] >= 2 and h["handToMouth"] <= 1.7 and h["struggle"] >= .13, report

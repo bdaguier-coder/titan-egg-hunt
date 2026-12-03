@@ -2,7 +2,7 @@
 
 ## Départ de Survie et progression en ville 3.4.2
 
-Survie commence elle aussi devant la brèche. Le harnais reste à récupérer dans une maison proche. Des groupes progressent vers les quartiers du centre et du sud. En solo, les éclaireurs autonomes étourdissent les Titans et assistent les habitants. Un éclaireur peut éliminer un Titan sur ordre du joueur.
+Survie commence elle aussi devant la brèche. Le harnais reste à récupérer dans une maison proche. Des groupes progressent vers les quartiers du centre et du sud. Les éclaireurs autonomes étourdissent les Titans et assistent les habitants. Un éclaireur peut éliminer un Titan sur ordre du joueur.
 
 ## Départ de l’invasion 3.4.1
 
