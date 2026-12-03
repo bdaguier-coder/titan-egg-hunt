@@ -148,6 +148,28 @@ try:
                 for page in (host, guest):
                     page.wait_for_function("g.life.entities[1].owner===-1")
             else:
+                recovery = host.evaluate("""() => {
+                  const g=window.g,t=g.duel.t;
+                  const scout=g.life.entities.find(e=>e.kind==='éclaireur');
+                  const saved={time:g.time,position:scout.p.clone(),order:scout.order,
+                    target:scout.target,owner:scout.owner,stunned:t.stunnedUntil};
+                  const aim=()=>scout.p.copy(t.pos).add({
+                    x:-Math.sin(t.actor.root.rotation.y)*1.1,y:t.height*.82,z:-Math.cos(t.actor.root.rotation.y)*1.1
+                  });
+                  scout.owner=-1;scout.order='attack';scout.target=t.id;
+                  t.defeated=false;t.stunnedUntil=g.time+4;
+                  aim();g.life.scout(scout,0);
+                  const canRecover=!t.defeated;
+                  g.time=t.stunnedUntil+1.3;
+                  aim();g.life.scout(scout,0);
+                  const remainsVulnerable=t.defeated;
+                  g.time=saved.time;scout.p.copy(saved.position);
+                  scout.order=saved.order;scout.target=saved.target;scout.owner=saved.owner;
+                  t.defeated=false;t.stunnedUntil=saved.stunned;
+                  return {canRecover,remainsVulnerable};
+                }""")
+                assert all(recovery.values()), recovery
+                print("Controlled Titan recovers and becomes vulnerable to scouts again", flush=True)
                 guest.evaluate("g.duel.send({type:'move',x:1,z:0,yaw:0,run:true})")
                 host.wait_for_function("g.duel.t.pos.x>.05")
             id = host.evaluate("""() => {
