@@ -91,6 +91,13 @@ def check(browser, url, output):
     page.locator("#play").click(timeout=90000)
     page.wait_for_function('document.body.dataset.gameState==="playing"')
     page.evaluate(GEOMETRY, True)
+    page.wait_for_function("g.invasion.opening && g.settings.pov === false")
+    assert page.evaluate("""() => {
+     const kit=g.supplies.items.find(i=>i.type==='kit');
+     return !g.supplies.equipped && kit.mesh.position.distanceTo(g.player.root.position)<55;
+    }""")
+    page.wait_for_function("g.invasion.entered>=12 && g.titans.some(t=>t.inView&&t.resident)", timeout=45000)
+    assert page.locator('#titans-remaining').inner_text() == '100/100'
     baseline = page.evaluate("""() => new Promise(resolve=>{
      const frames=[];let last;
      function tick(now){if(last!==undefined){
@@ -142,7 +149,9 @@ def check(browser, url, output):
     page.locator("#quit").click()
     page.locator("#play").click()
     page.evaluate(GEOMETRY, True)
-    report["population"] = page.evaluate("""() => {
+    report["population"] = page.evaluate("""async() => {
+     const {districtAt}=await import('./src/city-plan.js');
+     g.start(0,0,'survival');
      const initialCount=g.titans.length;
      const allOutside=g.titans.every(t=>t.pos.z<-313);
      const initialIDs=g.titans.map(t=>t.id).join();
@@ -151,25 +160,32 @@ def check(browser, url, output):
      const count=document.querySelector('#titans-remaining').textContent;
      g.invasion.testing=true;
      const marks=[],frame=[];
-     for(let i=0;i<1000;i++){
+     for(let i=0;i<1500;i++){
       const before=performance.now();
       g.time+=.1;g.updateTitans(.1);
       frame.push(performance.now()-before);
       if(i%100===99)marks.push(g.invasion.entered);
      }
      frame.sort((a,b)=>a-b);
-     return {initialCount,allOutside,first,second,count,marks,
+     const districts={};
+     for(const titan of g.titans){
+      if(titan.defeated||titan.role!=='inside')continue;
+      const zone=districtAt(titan.pos.x,titan.pos.z);
+      districts[zone]=(districts[zone]??0)+1;
+     }
+     return {initialCount,allOutside,first,second,count,marks,districts,
       alive:g.titans.filter(t=>!t.defeated).length,dead:t.defeated,
       stableIDs:initialIDs===g.titans.map(t=>t.id).join(),
       distantMovement:g.titans[70].pos.distanceTo(p),
       stillOutside:g.titans.filter(t=>!t.defeated&&t.role==='entrant').map(t=>[t.id,t.pos.x,t.pos.z]),
-      simulationP50:frame[500],simulationP95:frame[950]};
+      simulationP50:frame[750],simulationP95:frame[1425]};
     }""")
     p = report["population"]
     assert p["initialCount"] == 100 and p["allOutside"], p
     assert p["first"] and not p["second"] and p["count"] == "99/100", p
     assert p["alive"] == 99 and p["dead"] and p["stableIDs"], p
     assert p["distantMovement"] > 20 and p["marks"][-1] == 99, p
+    assert len(p["districts"]) >= 4, p
     report["gaits"] = page.evaluate("""async() => {
      const {poseTitanGait,advanceGait,GAITS}=await import('./src/titan-gait.js');
      const {terrain}=await import('./src/city-plan.js');

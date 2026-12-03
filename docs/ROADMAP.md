@@ -1,5 +1,9 @@
 # Feuille de route de Titan Egg Hunt
 
+## Départ de Survie et progression en ville 3.4.2
+
+Survie commence elle aussi devant la brèche. Le harnais reste à récupérer dans une maison proche. Des groupes progressent vers les quartiers du centre et du sud. En solo, les éclaireurs autonomes étourdissent les Titans et assistent les habitants. Un éclaireur peut éliminer un Titan sur ordre du joueur.
+
 ## Départ de l’invasion 3.4.1
 
 Le menu propose Invasion en premier. La caméra montre la brèche depuis l’avenue. Les 18 premiers Titans s’avancent en plusieurs groupes dès l’ouverture, vers des habitants qui se dispersent. Le premier mouvement rend immédiatement la caméra au joueur. En Survie, un indicateur affiche la direction et la distance de la brèche.

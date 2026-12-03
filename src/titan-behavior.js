@@ -78,7 +78,8 @@ export function thinkTitan(t,time,viewDistance,env){
   b.keepUntil=0;b.last=null;
  }
  const canTrack=retained&&!room&&env.visible(t,retained,true);
- const next=canTrack?retained:!retained||b.keepUntil<=time?env.acquire(t,p.range):null;
+ const range=t.transit&&t.marchRange ? t.marchRange : p.range;
+ const next=canTrack?retained:!retained||b.keepUntil<=time?env.acquire(t,range):null;
  if(next){
   b.target=next;b.shelter=null;b.keepUntil=time+p.persistence;b.last=point(next.pos);
   if(next.kind==='citizen'&&distance(t.pos,next.pos)<=env.reach(t)*.82&&env.contact(t,next)){

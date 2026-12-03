@@ -12,6 +12,10 @@ const lanes=[0,-5,5,-2.5,2.5,-8,8];
 const CUT=BITE_TIME+.34;
 const OPENING_SECONDS=7;
 const VANGUARD_SIZE=18;
+const streetSectors=[
+ [-78,-8], [78,-24], [-4,85], [4,138], [-114,92], [174,124], [-114,-42], [126,-76],
+];
+
 
 export class Invasion {
  constructor(game){
@@ -22,9 +26,12 @@ export class Invasion {
  configure(mode){
   this.active=mode!=='patrol-test'&&mode!=='menu';this.testing=mode==='breach-test';
   this.featured=this.testing||mode==='invasion';
+  this.soloRound=this.active&&!this.g.duel.active;
+  this.northStart=this.featured||this.soloRound;
+  this.kitArea=this.soloRound&&!this.featured?{x:0,z:BREACH_Z+57}:null;
   this.g.world.setBreach(this.active);
   this.opening=false;
-  this.hud.hidden=!this.featured;
+  this.hud.hidden=!this.northStart;
   this.direction.hidden=true;
   this.routes.invalidate();
  }
@@ -32,9 +39,9 @@ export class Invasion {
   const g=this.g;
   this.started=g.time;this.entered=0;this.eaten=0;this.saved=0;this.witnesses=0;this.blocked=0;this.escorted=0;
   this.cameraPosition=null;this.cameraTitan=null;this.cameraVictim=null;this.showUntil=Infinity;this.observe=this.testing;this.slow=0;
-  this.opening=this.featured&&!this.testing;
+  this.opening=this.northStart&&!this.testing;
   for(const t of g.titans)this.placeTitan(t);
-  if(!this.featured)return;
+  if(!this.northStart)return;
   const crowd=this.testing?18:30;
   const frontline=this.testing?1:4;
   for(let i=0;i<crowd;i++){
@@ -52,13 +59,13 @@ export class Invasion {
   }
   g.player.root.position.copy(at(9,BREACH_Z+(this.testing?25:32)));g.player.root.rotation.y=Math.PI;
   g.yaw=this.testing?0:.19;g.pitch=this.testing?.16:-.055;
-  g.supplies.take(g.supplies.items.find(i=>i.type==='kit'));g.setEquipment(true);
+  if(this.featured){g.supplies.take(g.supplies.items.find(i=>i.type==='kit'));g.setEquipment(true);}
   this.status();
  }
  placeTitan(t){
   const column=t.id%lanes.length,rank=Math.floor(t.id/lanes.length);
   const lane=this.testing&&t.id>0&&t.id<8?-2.5-(t.id-1)%4*1.6:lanes[column];
-  const vanguard=this.featured&&!this.testing&&t.id<VANGUARD_SIZE;
+  const vanguard=this.northStart&&!this.testing&&t.id<VANGUARD_SIZE;
   const stagingDepth=rank*1.38;
   const wide=rank>0&&(column>0||rank%3>0);
   const startX=wide?(lane||((rank%2)*2-1)*3)*(2.2+rank%3*1.13):lane*1.40;
@@ -69,6 +76,14 @@ export class Invasion {
   t.path=[at(lane*.55,BREACH_Z+32),at(lane*.27,BREACH_Z+depth),
    at(side*(16+(t.id%5)*8),BREACH_Z+depth+29),
    at(side*(24+(t.id%4)*16),BREACH_Z+depth+63),at(side*8,BREACH_Z+depth+83)];
+  if(this.soloRound&&!this.testing&&t.id>=VANGUARD_SIZE){
+   const laneX=lane*.5,[x,z]=streetSectors[t.id%streetSectors.length];
+   const branch=z<=-40?-70:z<45?-18:53;
+   t.path=[at(laneX,BREACH_Z+36),at(laneX,-195),at(laneX,-105),at(0,branch),
+    at(x*.54,branch),at(x,z),at(x*.83,z+17),at(x*.92,z-22)];
+   t.advanceIndex=4;
+   if(t.id%3===0)t.marchRange=13;
+  }
   t.actor.root.rotation.y=0;t.role='entrant';t.route=null;t.transit=true;
   const wave=Math.floor(t.id/7);
   t.entryAt=this.started+wave*(this.testing?1.8:3.75)+column*(this.testing?.20:.56);
@@ -98,14 +113,14 @@ export class Invasion {
  tick(dt){
   const g=this.g;
   this.slow=g.fps<(g.mobile?24:29)?this.slow+dt:Math.max(0,this.slow-dt*2);
-  if(this.featured)this.status();
+  if(this.northStart)this.status();
   this.pointToBreach();
  }
  pointToBreach(){
   if(!this.active||this.testing||this.g.duel.active)return;
   const p=this.g.player.root.position;
   const metres=Math.round(Math.hypot(p.x,p.z-BREACH_Z));
-  this.direction.hidden=metres<65;
+  this.direction.hidden=metres<43;
   if(this.direction.hidden)return;
   const angle=Math.atan2(p.x,p.z-BREACH_Z)-this.g.yaw;
   const arrows=['↑','↖','←','↙','↓','↘','→','↗'];

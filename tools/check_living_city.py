@@ -37,6 +37,7 @@ try:
 
         host = client()
         host.locator("#play").tap()
+        host.evaluate("g.invasion.endOpening();g.player.root.position.set(0,0,49)")
         host.wait_for_function("!document.querySelector('#city-interact').hidden")
         host.locator("#city-interact").tap()
         if not host.locator("[data-cmd=take]").is_visible():
