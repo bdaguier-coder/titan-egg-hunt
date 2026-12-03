@@ -116,7 +116,7 @@ export class Game {
     resident:null,entryStep:0,scoutHitAt:0,attackUntil:0,inspected:null,index:0,
     route:null,animDebt:0,momentum:0,defeated:false,health:1,fallTime:0,role:'inside',
     simDebt:0,drawPosition:null,drawTime:0,remote:null,stunnedUntil:0,chasing:false,
-    step:0,inView:false,transit:false,
+    step:0,inView:false,transit:false,advanceIndex:2,marchRange:null,
    });
    resetBehavior(t);resetGait(t);
    t.actor.root.visible=true;
@@ -129,7 +129,7 @@ export class Game {
    t.actor.root.rotation.y=t.id%2?Math.PI:0;
   }
  }
- start(character=0,seed=this.diagnostics?.enabled?0:Math.floor(Math.random()*4294967295)+1,mode='survival'){if(!this.players)return;this.mode=mode;this.invasion.configure(mode);this.routes=this.invasion.active?this.invasion.routes:this.cityRoutes;this.setTitanLineup(seed);this.city.reset();this.life.reset();this.titanRuntime.reset();this.routes.invalidate();this.bites.reset();this.bladesDrawn=false;$('draw').setAttribute('aria-pressed','false');this.selected=character;this.pickAnimation=null;this.supplies.reset(this.world.buildings);this.titans.forEach(t=>t.actor.root.visible=true);this.players.forEach((p,i)=>p.root.visible=i===character);this.player=this.players[character];this.setEquipment(false);this.player.root.position.set(0,0,49);this.player.root.rotation.set(0,Math.PI,0);this.yaw=0;this.pitch=.04;this.velocity=0;this.onGround=true;this.elapsed=0;this.roundStart=performance.now();this.pauseTotal=0;this.score=0;this.collected=0;this.capturedBy=null;this.grappling=null;this.airDrift.set(0,0,0);this.aimAt=0;this.releaseCable();this.onGround=true;$('shelter-label').classList.add('hidden');$('grapple-hint').classList.add('hidden');this.controls.reset();this.controls.enabled=true;this.sound.mode='play';this.spawnEggs();this.resetTitans();this.diagnostics.reset();if(this.invasion.active)this.invasion.begin();this.updateTitanCounter();this.state='playing';this.applyPerspective();this.last=performance.now();this.danger=0;$('danger').classList.add('hidden');$('capture-fade').style.opacity=0;$('vignette').style.opacity=0;$('timer').classList.remove('urgent');$('results').classList.add('hidden');$('pause-screen').classList.add('hidden');$('menu').classList.add('hidden');$('hud').classList.remove('hidden');$('touch-controls').classList.remove('hidden');$('egg-count').textContent='0';$('score').textContent='0';this.updateCamera(.016,true);this.toast(this.invasion.featured?'La muraille nord a cédé. Récolte les œufs et survis jusqu’au signal.':'Trouve le harnais dans une maison du Vieux-Marché',5);this.sound.start().then(()=>this.sound.configure(this.settings.sound,this.settings.music)).catch(()=>{});this.tryFullscreen();}
+ start(character=0,seed=this.diagnostics?.enabled?0:Math.floor(Math.random()*4294967295)+1,mode='survival'){if(!this.players)return;this.mode=mode;this.invasion.configure(mode);this.routes=this.invasion.active?this.invasion.routes:this.cityRoutes;this.setTitanLineup(seed);this.city.reset();this.life.reset();this.titanRuntime.reset();this.routes.invalidate();this.bites.reset();this.bladesDrawn=false;$('draw').setAttribute('aria-pressed','false');this.selected=character;this.pickAnimation=null;this.supplies.reset(this.world.buildings,this.invasion.kitArea);this.titans.forEach(t=>t.actor.root.visible=true);this.players.forEach((p,i)=>p.root.visible=i===character);this.player=this.players[character];this.setEquipment(false);this.player.root.position.set(0,0,49);this.player.root.rotation.set(0,Math.PI,0);this.yaw=0;this.pitch=.04;this.velocity=0;this.onGround=true;this.elapsed=0;this.roundStart=performance.now();this.pauseTotal=0;this.score=0;this.collected=0;this.capturedBy=null;this.grappling=null;this.airDrift.set(0,0,0);this.aimAt=0;this.releaseCable();this.onGround=true;$('shelter-label').classList.add('hidden');$('grapple-hint').classList.add('hidden');this.controls.reset();this.controls.enabled=true;this.sound.mode='play';this.spawnEggs();this.resetTitans();this.diagnostics.reset();if(this.invasion.active)this.invasion.begin();this.updateTitanCounter();this.state='playing';this.applyPerspective();this.last=performance.now();this.danger=0;$('danger').classList.add('hidden');$('capture-fade').style.opacity=0;$('vignette').style.opacity=0;$('timer').classList.remove('urgent');$('results').classList.add('hidden');$('pause-screen').classList.add('hidden');$('menu').classList.add('hidden');$('hud').classList.remove('hidden');$('touch-controls').classList.remove('hidden');$('egg-count').textContent='0';$('score').textContent='0';this.updateCamera(.016,true);this.toast(this.invasion.featured?'La muraille nord a cédé. Récolte les œufs et survis jusqu’au signal.':this.invasion.northStart?'Trouve le harnais dans une maison près de la brèche.':'Trouve le harnais dans une maison du Vieux-Marché',5);this.sound.start().then(()=>this.sound.configure(this.settings.sound,this.settings.music)).catch(()=>{});this.tryFullscreen();}
  setEquipment(on){this.player.gear.visible=on;for(const mesh of this.povGear.equipment)mesh.visible=on;$('draw').disabled=!on;}
  supplyHud(){
   const pack=this.supplies,p=this.player.root.position,item=pack.nearby(p,shelterAt(p));
@@ -372,7 +372,7 @@ export class Game {
    }else if(b.state==='inspect'&&b.target)this.faceTitan(t,b.target.pos,step,4);
    t.actor.setAnimation(moving?(running?'run':'walk'):(b.state==='observe'||b.state==='inspect'?'idle_look':'idle'),running?1.18+t.id%4*.1:.65+t.id%4*.11);
    advanceGait(t,step,moving?t.movedSpeed*step:0);
-   if(t.transit&&t.index>1)t.transit=false;
+   if(t.transit&&t.index>=t.advanceIndex)t.transit=false;
    if(moving){t.step-=step;if(t.step<=0){if(dist<72)this.city.spatial('step',t.pos);if(dist<23&&this.dust)this.kickDust(t);t.step=running?.31:1.02;if(dist<18)this.cameraShake=Math.max(this.cameraShake||0,.035*(1-dist/18));}}
    const pursuingPlayer=running&&b.target===this.humanTarget;
    spotted||=pursuingPlayer;
@@ -404,7 +404,7 @@ export class Game {
   const direction=v3(waypoint.x-t.pos.x,0,waypoint.z-t.pos.z),d=direction.length();
   if(d<.38)return false;
   const burst=t.profile.gait===5||t.profile.gait===7?.83+.36*(.5+.5*Math.sin(this.time*.69+t.phase))**3:1;
-  const speed=(running?t.chaseSpeed:Math.max(t.speed,t.transit?2.45:0))*t.behavior.profile.pace*burst*(this.invasion.active&&running?1.13:1);
+  const speed=(running?t.chaseSpeed:Math.max(t.speed,t.transit?(t.marchRange?5.4:t.advanceIndex>2?4.25:2.45):0))*t.behavior.profile.pace*burst*(this.invasion.active&&running?1.13:1);
   t.momentum=THREE.MathUtils.damp(t.momentum,speed,running?6:4,dt);
   const travel=Math.min(d,t.momentum*dt),steps=Math.max(1,Math.ceil(travel/.28)),next=t.pos.clone();
   for(let i=0;i<steps;i++){

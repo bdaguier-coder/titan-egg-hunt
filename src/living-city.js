@@ -204,9 +204,16 @@ export class LivingCity{
    if(g.invasion.active)e.intervening=true;
    const neck=t.pos.clone().add(new T.Vector3(-Math.sin(t.actor.root.rotation.y)*1.1,t.height*.82,-Math.cos(t.actor.root.rotation.y)*1.1));
    if(e.p.distanceTo(neck)<2.1){
+    if(g.invasion.soloRound&&e.order!=='attack'){
+     if(!t.scoutHitAt||g.time-t.scoutHitAt>=7){
+      t.scoutHitAt=g.time;titanStagger(t,g.time);g.city.spatial('wire',e.p);
+     }
+     return;
+    }
     if(e.order!=='attack'&&!t.scoutHitAt){t.scoutHitAt=g.time;titanStagger(t,g.time);g.city.spatial('wire',e.p);return;}
     if(e.order!=='attack'&&g.time-t.scoutHitAt<1.45)return;
-    g.defeatTitan(t);e.order=leader?'guard':'';g.city.spatial('wire',e.p);return;}
+    if(g.defeatTitan(t)&&g.invasion.soloRound)g.toast('Éclaireur · Titan éliminé',2);
+    e.order=leader?'guard':'';g.city.spatial('wire',e.p);return;}
    if(this.cable(e,neck,dt))return;
    this.move(e,t.pos,4.7,dt);return;
   }
