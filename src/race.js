@@ -16,11 +16,12 @@ export class Race{
   this.hud();
  }
  hud(){const g=this.g,i=this.index;g.score=this.scores[i];g.collected=this.counts[i];$('score').textContent=g.score;$('egg-count').textContent=g.collected;}
- frame(){const g=this.g;return {p:g.player.root.position.toArray(),y:g.player.root.rotation.y,a:g.player.current,kit:g.supplies.equipped,gas:g.supplies.gas,blades:g.bladesDrawn};}
+ frame(){const g=this.g;return {p:g.player.root.position.toArray(),y:g.player.root.rotation.y,a:g.player.current,mount:g.life.mounted?.id??-1,kit:g.supplies.equipped,gas:g.supplies.gas,blades:g.bladesDrawn};}
  sync(m){
   const g=this.g;
   if(m.type==='runner'&&this.index===0||m.type==='race-state'&&this.index===1){
    const f=m.actor;if(!Array.isArray(f?.p)||!f.p.every(Number.isFinite))return;
+   if(!this.index&&(f.mount??-1)!==(g.life.horseFor(1)?.id??-1))return;
    this.other.root.position.fromArray(f.p);this.other.root.rotation.y=f.y;this.other.setAnimation(f.a);this.other.gear.visible=f.kit;
    this.remoteState=f;this.remoteInventory={equipped:f.kit,gas:f.gas,blades:f.blades};
    if(!this.index){

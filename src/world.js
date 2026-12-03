@@ -5,7 +5,7 @@ import {mergeGeometries} from '../vendor/BufferGeometryUtils.js';
 import {EXTENT,UPPER_FLOOR,lots,buildBoroughs,stairLevel,lotPoint,localPoint} from './boroughs.js';
 
 export const MAP_RADIUS=EXTENT;
-import {terrain,terrainMeshHeight,cellarStair,loftStair,spatialIndex,rampLevel,sectorKey} from './city-plan.js';
+import {STABLE,terrain,terrainMeshHeight,cellarStair,loftStair,spatialIndex,rampLevel,sectorKey} from './city-plan.js';
 import {interiorPlan} from './interiors.js';
 import {buildFort,APPROACH_HALF,OUTER_LIMIT} from './fort.js';
 import {makeSurfaces,paintGround} from './surfaces.js';
@@ -160,6 +160,28 @@ export async function createWorld(scene,progress=()=>{},textureQuality='medium',
  function rock(x,y,z,r,angle){
   const stone=new THREE.DodecahedronGeometry(r);stone.scale(1,.52,.78);
   add(stone,'stone',x,y,z,angle*.34,angle,angle*.21);
+ }
+ {
+ // The market stable has an open frontage and three accessible stalls.
+ const stable={...STABLE,y:terrain(STABLE.x,STABLE.z)};
+ const stableWall=(x,z,w,h,d,material='timber')=>{
+  box(material,x,stable.y+h/2,z,w,h,d);block(x,stable.y+h/2,z,w,h,d);
+  solids.push({x,z,w,d,h:stable.y+h,bottom:stable.y});
+ };
+ stableWall(stable.x,stable.z+3.5,11,3.8,.26,'wood');
+ for(const offset of [-5.5,5.5])stableWall(stable.x+offset,stable.z,.24,3.8,7,'wood');
+ for(const offset of [-5.5,-1.83,1.83,5.5])stableWall(stable.x+offset,stable.z-3.5,.27,3.8,.27);
+ for(const offset of [-1.83,1.83])stableWall(stable.x+offset,stable.z+1.6,.18,1.17,3.4);
+ for(const side of [-1,1])add(new THREE.BoxGeometry(6.2,.22,8),'roofDark',
+  stable.x+side*2.85,stable.y+4.52,stable.z,0,0,-side*.231);
+ box('timber',stable.x,stable.y+3.52,stable.z-3.56,11.3,.33,.32);
+ const sign=document.createElement('canvas');sign.width=256;sign.height=64;
+ const brush=sign.getContext('2d');brush.fillStyle='#463124';brush.fillRect(0,0,256,64);
+ brush.strokeStyle='#b59561';brush.strokeRect(4,4,248,56);brush.fillStyle='#fff0c9';
+ brush.font='bold 34px Georgia';brush.textAlign='center';brush.textBaseline='middle';brush.fillText('ÉCURIE',128,34);
+ const signMap=new THREE.CanvasTexture(sign);signMap.colorSpace=THREE.SRGBColorSpace;
+ const signMesh=new THREE.Mesh(new THREE.PlaneGeometry(3,.75),new THREE.MeshBasicMaterial({map:signMap}));
+ signMesh.position.set(stable.x,stable.y+3.49,stable.z-3.74);signMesh.rotation.y=Math.PI;scene.add(signMesh);
  }
  buildFort({box,block,cyl,beam,leaf,rock,solids,eggSites,phase});
  const bx=3,bz=84;

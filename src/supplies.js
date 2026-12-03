@@ -16,11 +16,10 @@ function kit(){
 }
 export class Supplies{
  constructor(scene){this.scene=scene;this.items=[];this.models={kit:kit(),gas:tank()};}
- reset(houses,opening=null){
+ reset(houses){
   for(const item of this.items)this.scene.remove(item.mesh);
   this.items=[];this.equipped=false;this.gas=0;this.recharged=false;
-  const near=opening?houses.filter(b=>Math.abs(b.x-opening.x)<34&&Math.abs(b.z-opening.z)<17):
-   houses.filter(b=>Math.abs(b.x)<22&&b.z>34&&b.z<50);
+  const near=houses.filter(b=>Math.abs(b.x)<22&&b.z>34&&b.z<50);
   const chosen=near[Math.floor(Math.random()*near.length)]??houses[0];this.kitHouse=chosen;
   const offset=Math.floor(Math.random()*6);
   for(const b of houses){

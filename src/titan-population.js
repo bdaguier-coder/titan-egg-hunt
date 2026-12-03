@@ -1,7 +1,7 @@
 import {titanLineup} from './titan-factory.js';
 
 export const TITAN_TOTAL = 100;
-export const TITAN_PROTOCOL = 2;
+export const TITAN_PROTOCOL = 3;
 
 function random(seed, id) {
  let state = (seed ^ Math.imul(id + 1, 0x9e3779b9)) >>> 0;

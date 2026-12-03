@@ -1,6 +1,10 @@
 # Feuille de route de Titan Egg Hunt
 
-## Départ de Survie et progression en ville 3.4.2
+## Radar et écurie 3.5
+
+Survie repart au Vieux-Marché. Le radar indique la direction et la distance de la brèche et de l’écurie. Le bâtiment de l’écurie est ouvert sur le marché. Deux chevaux y attendent. À cheval, la marche et la course atteignent cinq fois leurs vitesses à pied. Le bouton de monture et la touche H permettent de monter et de descendre. Quatre éclaireurs restent répartis dans la ville. Pendant une capture, les deux rangées de dents gardent des couronnes arrondies de taille constante.
+
+## Départ de Survie et progression en ville 3.4.2 · état précédent
 
 Survie commence elle aussi devant la brèche. Le harnais reste à récupérer dans une maison proche. Des groupes progressent vers les quartiers du centre et du sud. Les éclaireurs autonomes étourdissent les Titans et assistent les habitants. Un éclaireur peut éliminer un Titan sur ordre du joueur.
 

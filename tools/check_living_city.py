@@ -37,7 +37,6 @@ try:
 
         host = client()
         host.locator("#play").tap()
-        host.evaluate("g.invasion.endOpening();g.player.root.position.set(0,0,49)")
         host.wait_for_function("!document.querySelector('#city-interact').hidden")
         host.locator("#city-interact").tap()
         if not host.locator("[data-cmd=take]").is_visible():
@@ -74,6 +73,29 @@ try:
         print(result, flush=True)
         assert result["houses"] > 1000 and result["doors"] == 2 * result["houses"]
         assert result["heights"][0] > 41 and result["heights"][1] < 2 and result["followed"] and result["cable"] and result["defeated"]
+        host.evaluate("""async() => {
+          const {STABLE}=await import('./src/city-plan.js');
+          g.start(0,0,'survival');
+          g.player.root.position.set(STABLE.x-3.5,0,STABLE.z-2.7);
+        }""")
+        host.locator("#mount-horse").tap()
+        host.wait_for_function("!!g.life.mounted")
+        distance = host.evaluate("""() => {
+          const horse=g.life.mounted,input=g.controls.vector;
+          g.yaw=0;
+          const measures=[false,true].map(running=>{
+           horse.p.set(0,0,36);
+           g.controls.vector=()=>({x:0,y:1,running});
+           for(let i=0;i<30;i++)g.updatePlayer(1/60);
+           return 36-horse.p.z;
+          });
+          g.controls.vector=input;
+          return measures;
+        }""")
+        assert abs(distance[0]-8.75)<.05 and abs(distance[1]-16)<.05,distance
+        host.keyboard.press("h")
+        host.wait_for_function("!g.life.mounted && g.onGround")
+        print("Stable, mounting, 5x movement and dismount verified", flush=True)
         print("Checking Titan persistence and behavior", flush=True)
         host.goto(url + "?safe=1&diagnostics=1")
         host.wait_for_function("window.gameLoaded", timeout=120000)
@@ -148,6 +170,23 @@ try:
                 guest.evaluate("g.life.command(1,'throw')")
                 for page in (host, guest):
                     page.wait_for_function("g.life.entities[1].owner===-1")
+                guest.evaluate("""async() => {
+                  const {STABLE}=await import('./src/city-plan.js');
+                  g.player.root.position.set(STABLE.x-3.5,0,STABLE.z-2.7);
+                }""")
+                host.wait_for_function("g.duel.race.other.root.position.z>65")
+                guest.locator("#mount-horse").tap()
+                for page in (host, guest):
+                    page.wait_for_function("!!g.life.horseFor(1)")
+                guest.keyboard.down("w")
+                try:
+                    host.wait_for_function("g.life.horseFor(1)?.p.z<64")
+                finally:
+                    guest.keyboard.up("w")
+                guest.keyboard.press("h")
+                for page in (host, guest):
+                    page.wait_for_function("!g.life.horseFor(1)")
+                print("Guest mounted at the stable, moved and dismounted on both clients", flush=True)
             else:
                 recovery = host.evaluate("""() => {
                   const g=window.g,t=g.duel.t;
