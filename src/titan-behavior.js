@@ -46,8 +46,25 @@ function scheduleAttack(b,kind,target,house,goal,time){
   endAt:time+(kind==='grab'?1.66:1.28)/b.profile.aggression,resolved:false};
  state(b,'attack');b.next=0;
 }
+export function provokeTitan(t,target,time){
+ if(t.defeated||!target)return false;
+ const b=t.behavior;
+ b.provocation={target,until:time+18};
+ b.target=target;b.last=point(target.pos);b.keepUntil=time+18;
+ b.attack=null;b.shelter=null;b.next=0;
+ state(b,'pursue',b.last);
+ t.route=null;
+ return true;
+}
 export function thinkTitan(t,time,viewDistance,env){
  const b=t.behavior,p=b.profile;
+ const provoked=b.provocation;
+ if(provoked&&time>=provoked.until)b.provocation=null;
+ if(b.provocation&&env.valid(provoked.target)&&!env.room(provoked.target)&&b.state!=='react-hit'){
+  b.last=point(provoked.target.pos);
+  state(b,'pursue',b.last);
+  return b;
+ }
  if(b.attack){
   const a=b.attack;
   if(!a.resolved&&time>=a.impactAt){a.resolved=true;env.impact(t,a);}

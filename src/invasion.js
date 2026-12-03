@@ -1,5 +1,5 @@
 import {Vector3, MathUtils} from '../vendor/three.module.js';
-import {terrain} from './city-plan.js';
+import {terrain,districtAt,districts,random} from './city-plan.js';
 import {OUTER_LIMIT,BREACH_Z} from './fort.js';
 import {StreetRoutes} from './navigation.js';
 import {collide,shelterAt} from './world.js';
@@ -12,6 +12,7 @@ const lanes=[0,-5,5,-2.5,2.5,-8,8];
 const CUT=BITE_TIME+.34;
 const OPENING_SECONDS=7;
 const VANGUARD_SIZE=18;
+const DISTRICT_POSTS=[[0,21],[128,1],[-62,63],[-25,174],[-147,0],[201,125],[28,-163]];
 const streetSectors=[
  [-78,-8], [78,-24], [-4,85], [4,138], [-114,92], [174,124], [-114,-42], [126,-76],
 ];
@@ -24,7 +25,7 @@ export class Invasion {
  }
  configure(mode){
   this.active=mode!=='patrol-test'&&mode!=='menu';this.testing=mode==='breach-test';
-  this.featured=this.testing||mode==='invasion';
+  this.featured=this.testing||mode==='invasion'||mode==='survival'&&!this.g.duel.active;
   this.soloRound=this.active&&!this.g.duel.active;
   this.northStart=this.featured;
   this.g.world.setBreach(this.active);
@@ -37,7 +38,10 @@ export class Invasion {
   this.started=g.time;this.entered=0;this.eaten=0;this.saved=0;this.witnesses=0;this.blocked=0;this.escorted=0;
   this.cameraPosition=null;this.cameraTitan=null;this.cameraVictim=null;this.showUntil=Infinity;this.observe=this.testing;this.slow=0;
   this.opening=this.northStart&&!this.testing;
-  for(const t of g.titans)this.placeTitan(t);
+  for(const t of g.titans){
+   this.placeTitan(t);
+   if(this.soloRound&&!this.testing&&t.id>=28)this.assignDistrict(t);
+  }
   if(!this.northStart)return;
   const crowd=this.testing?18:30;
   const frontline=this.testing?1:4;
@@ -86,6 +90,24 @@ export class Invasion {
   t.entryAt=this.started+wave*(this.testing?1.8:3.75)+column*(this.testing?.20:.56);
   if(vanguard)t.entryAt=this.started+rank*1.7+column*.13;
   if(this.testing&&t.id>0)t.entryAt+=4.65;
+ }
+ assignDistrict(t){
+  const zone=(t.id-28)%districts.length;
+  const [x,z]=DISTRICT_POSTS[zone], slots=[];
+  const district=districts[zone];
+  for(let i=0;i<60&&slots.length<5;i++){
+   const index=t.id*83+i,radius=8+random(index+2)*46;
+   const angle=random(index)*Math.PI*2;
+   const p=at(x+Math.sin(angle)*radius,z+Math.cos(angle)*radius);
+   if(districtAt(p.x,p.z)!==district||Math.hypot(p.x,p.z-49)<30||slots.some(q=>distance(p,q)<8))continue;
+   const candidate=p.clone();
+   collide(candidate,t.radius+.30,true);
+   if(distance(p,candidate)<.04)slots.push(p);
+  }
+  if(!slots.length)return;
+  t.pos.copy(slots[0]);t.path=slots;t.index=slots.length>1?1:0;
+  t.role='inside';t.approach.length=0;t.transit=false;
+  if(slots[1])t.actor.root.rotation.y=Math.atan2(slots[1].x-t.pos.x,slots[1].z-t.pos.z);
  }
  entry(t,dt){
   if(t.role!=='entrant')return false;

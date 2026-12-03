@@ -80,3 +80,16 @@ test('La partition conserve les acteurs visibles ou non et les routes s’invali
  blocked=false;routes.invalidate();
  assert.equal(routes.next(mover,goal,1.01,.4),goal);assert.notEqual(mover.routeRevision,revision);
 });
+
+test('Un Titan provoqué garde le lanceur comme cible pendant sa poursuite', async ()=>{
+ const {provokeTitan,resetBehavior,thinkTitan}=await import('../src/titan-behavior.js');
+ const t={id:0,pos:{x:1,y:0,z:1},path:[{x:1,y:0,z:1}],index:0};
+ resetBehavior(t);
+ const target={kind:'human',pos:{x:5,y:0,z:6},id:1};
+ assert(provokeTitan(t,target,10));
+ target.pos.x=17;
+ const state=thinkTitan(t,11,45,{valid:()=>true,room:()=>null});
+ assert.equal(state.state,'pursue');
+ assert.equal(state.target,target);
+ assert.equal(state.goal.x,17);
+});

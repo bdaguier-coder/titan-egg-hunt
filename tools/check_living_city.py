@@ -75,7 +75,7 @@ try:
         assert result["heights"][0] > 41 and result["heights"][1] < 2 and result["followed"] and result["cable"] and result["defeated"]
         host.evaluate("""async() => {
           const {STABLE}=await import('./src/city-plan.js');
-          g.start(0,0,'survival');
+          g.start(0,0,'solo');
           g.player.root.position.set(STABLE.x-3.5,0,STABLE.z-2.7);
         }""")
         host.locator("#mount-horse").tap()

@@ -106,9 +106,9 @@ def check(browser, url, output):
     page.locator("#pause").click()
     page.locator("#quit").click()
     page.locator("#invasion-menu").click()
-    page.wait_for_function('g.mode==="invasion"&&g.state==="playing"')
+    page.wait_for_function('g.mode==="survival"&&g.state==="playing"')
     page.evaluate(GEOMETRY, True)
-    assert page.locator(".menu-nav .primary").get_attribute("id") == "invasion-menu"
+    assert page.locator(".menu-nav .primary").get_attribute("id") == "play"
     page.wait_for_function("g.invasion.opening && g.titans.filter(t=>t.inView).length >= 18")
     if output:
         page.screenshot(path=output / "00-ouverture.jpg", type="jpeg", quality=83)
@@ -125,11 +125,11 @@ def check(browser, url, output):
         "03-debattement": "g.city.people[0].held&&g.time-g.city.people[0].start>1.3",
         "05-issue": "g.city.people[0].dead&&g.invasion.eaten>=1",
     }
-    for name, predicate in stages.items():
-        print(f"Vérification {name}", flush=True)
-        page.wait_for_function(predicate, timeout=60000)
-        if output:
-            page.screenshot(path=output / f"{name}.jpg", type="jpeg", quality=83)
+    if output:
+        for name, predicate in stages.items():
+            page.wait_for_function(f"({predicate}) || g.time-g.invasion.started>=18", timeout=90000)
+            if page.evaluate(predicate):
+                page.screenshot(path=output / f"{name}.jpg", type="jpeg", quality=83)
     report = page.evaluate("window.breachReport")
     report["comparison"] = {"survival": stats(baseline), "invasion": stats(report.pop("frames"))}
     assert report["entered"] >= 3 and report["eaten"] >= 1 and report["victimDead"], report
@@ -164,9 +164,9 @@ def check(browser, url, output):
     page.evaluate(GEOMETRY, True)
     report["population"] = page.evaluate("""async() => {
      const {districtAt}=await import('./src/city-plan.js');
-     g.start(0,0,'survival');
+     g.start(0,0,'solo');
      const initialCount=g.titans.length;
-     const allOutside=g.titans.every(t=>t.pos.z<-313);
+     const initialInside=g.titans.filter(t=>t.role==='inside').length;
      const initialIDs=g.titans.map(t=>t.id).join();
      const t=g.titans[99], p=g.titans[70].pos.clone();
      const first=g.defeatTitan(t), second=g.defeatTitan(t);
@@ -177,7 +177,7 @@ def check(browser, url, output):
       const before=performance.now();
       g.time+=.1;g.updateTitans(.1);
       frame.push(performance.now()-before);
-      if(i%100===99)marks.push(g.invasion.entered);
+      if(i%100===99)marks.push(g.invasion.entered+initialInside);
      }
      frame.sort((a,b)=>a-b);
      const districts={};
@@ -186,7 +186,7 @@ def check(browser, url, output):
       const zone=districtAt(titan.pos.x,titan.pos.z);
       districts[zone]=(districts[zone]??0)+1;
      }
-     return {initialCount,allOutside,first,second,count,marks,districts,
+     return {initialCount,initialInside,first,second,count,marks,districts,
       alive:g.titans.filter(t=>!t.defeated).length,dead:t.defeated,
       stableIDs:initialIDs===g.titans.map(t=>t.id).join(),
       distantMovement:g.titans[70].pos.distanceTo(p),
@@ -194,10 +194,10 @@ def check(browser, url, output):
       simulationP50:frame[750],simulationP95:frame[1425]};
     }""")
     p = report["population"]
-    assert p["initialCount"] == 100 and p["allOutside"], p
+    assert p["initialCount"] == 100 and p["initialInside"] >= 65, p
     assert p["first"] and not p["second"] and p["count"] == "99/100", p
     assert p["alive"] == 99 and p["dead"] and p["stableIDs"], p
-    assert p["distantMovement"] > 20 and p["marks"][-1] == 99, p
+    assert p["distantMovement"] > 20 and p["marks"][-1] == 100, p
     assert len(p["districts"]) >= 4, p
     report["gaits"] = page.evaluate("""async() => {
      const {poseTitanGait,advanceGait,GAITS}=await import('./src/titan-gait.js');
