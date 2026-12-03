@@ -93,7 +93,7 @@ try:
           return {rendered,culled,moved};
         }""")
         assert all(lod.values()), lod
-        host.locator("#titan-diagnostics button").tap()
+        host.get_by_role("button", name="Tester une poursuite", exact=True).tap()
         host.wait_for_function(
             "['complete','timeout'].includes(document.querySelector('#titan-diagnostics').dataset.stage)",
             timeout=120000)

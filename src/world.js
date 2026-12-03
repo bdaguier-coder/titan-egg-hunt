@@ -7,13 +7,15 @@ import {EXTENT,UPPER_FLOOR,lots,buildBoroughs,stairLevel,lotPoint,localPoint} fr
 export const MAP_RADIUS=EXTENT;
 import {terrain,terrainMeshHeight,cellarStair,loftStair,spatialIndex,rampLevel,sectorKey} from './city-plan.js';
 import {interiorPlan} from './interiors.js';
-import {buildFort} from './fort.js';
+import {buildFort,APPROACH_HALF,OUTER_LIMIT} from './fort.js';
 import {makeSurfaces,paintGround} from './surfaces.js';
 import {viewDistances} from './graphics.js';
 export const buildings=[],solids=[],eggSites=[];
 export const DOOR_WIDTH=2.5,ROOM_HEIGHT=3.2;
 const WALL=.32;
-let nearbyBuildings=()=>buildings,nearbySolids=()=>solids;
+let nearbyBuildings=()=>buildings,nearbySolids=()=>solids,breached=false;
+const usableRamp=(x,z)=>breached&&z<0?null:rampLevel(x,z);
+const inPhase=phase=>!phase||phase===(breached?'open':'closed');
 const rand=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);};
 const floorHeight=b=>UPPER_FLOOR*(b.heightScale??1);
 function rectAt(b,u,v,w,d,h,bottom=0){
@@ -70,20 +72,21 @@ export async function createWorld(scene,progress=()=>{},textureQuality='medium',
   cloth:new THREE.MeshStandardMaterial({color:0x395d52,roughness:1,side:THREE.DoubleSide}),
   lamp:new THREE.MeshStandardMaterial({color:0xffd890,emissive:0xffb34f,emissiveIntensity:1.2}),
  };
- buildings.length=0; solids.length=0; eggSites.length=0;
+ buildings.length=0; solids.length=0; eggSites.length=0; breached=false;
+ let fortPhase;
  const anchors=[];
  const proxyMaterial=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
  // Separate, simple meshes keep sight and aiming rays affordable on a tablet.
  function proxy(geometry,x,y,z) {
   const mesh=new THREE.Mesh(geometry,proxyMaterial);
-  mesh.position.set(x,y,z); mesh.updateMatrixWorld(); anchors.push(mesh);
+  mesh.position.set(x,y,z); mesh.updateMatrixWorld(); mesh.userData.fortPhase=fortPhase;anchors.push(mesh);
  }
  function block(x,y,z,w,h,d) {proxy(new THREE.BoxGeometry(w,h,d),x,y,z);}
  const buckets={};const dummy=new THREE.Object3D();
  function add(g,m,x,y,z,rx=0,ry=0,rz=0){
   if(g.index)g=g.toNonIndexed();
   if(!g.attributes.uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));
-  dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(1,1,1);dummy.updateMatrix();g.applyMatrix4(dummy.matrix);(buckets[m]??=[]).push(g);
+  dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(1,1,1);dummy.updateMatrix();g.applyMatrix4(dummy.matrix);const key=fortPhase?m+'/'+fortPhase:m;(buckets[key]??=[]).push(g);
  }
  function box(m,x,y,z,w,h,d,ry=0){const g=new THREE.BoxGeometry(w,h,d);const p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv;for(let i=0;i<p.count;i++){const v=n.getY(i);if(Math.abs(v)>.5)u.setXY(i,p.getX(i)/3,p.getZ(i)/3);else if(Math.abs(n.getZ(i))>.5)u.setXY(i,p.getX(i)/3,p.getY(i)/3);else u.setXY(i,p.getZ(i)/3,p.getY(i)/3);}add(g,m,x,y,z,0,ry);}
  function beam(m,a,b,width=.18){const v=new THREE.Vector3(...b).sub(new THREE.Vector3(...a));const g=new THREE.BoxGeometry(width,v.length(),width);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),v.clone().normalize()));add(g,m,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);}
@@ -106,12 +109,14 @@ export async function createWorld(scene,progress=()=>{},textureQuality='medium',
  const terrainTiles=[];
  const ground=new THREE.MeshStandardMaterial({map:cob,roughness:.9,normalScale:new THREE.Vector2(.74,.74),vertexColors:true});
  const groundLight=new THREE.MeshLambertMaterial({map:cob,vertexColors:true});
+ const exteriorGround=new THREE.MeshLambertMaterial({map:earth,color:0x9ca482});
  paintGround(ground,earth);
  const smooth=THREE.MathUtils.smoothstep;
- for(let tx=-4;tx<4;tx++)for(let tz=-4;tz<4;tz++){
+ for(let tx=-4;tx<4;tx++)for(let tz=tx===-1||tx===0?-5:-4;tz<4;tz++){
+  const outside=tz===-5;fortPhase=outside?'open':undefined;
   const g=new THREE.PlaneGeometry(80,80,40,40);g.rotateX(-Math.PI/2);g.translate(tx*80+40,0,tz*80+40);
-  const a=g.attributes.position,uv=g.attributes.uv,colors=[],cover=[];
-  for(let i=0;i<a.count;i++){const x=a.getX(i),z=a.getZ(i);a.setY(i,terrainMeshHeight(x,z)-.028);uv.setXY(i,x/3,z/3);
+  const a=g.attributes.position,uv=g.attributes.uv,colors=[],cover=[],repeat=outside?14:3;
+  for(let i=0;i<a.count;i++){const x=a.getX(i),z=a.getZ(i);a.setY(i,terrainMeshHeight(x,z)-.028);uv.setXY(i,x/repeat,z/repeat);
    const soil=Math.hypot((x-194)/31,(z-129)/27),orchard=Math.hypot((x+113)/22,(z-94)/18);
    const shade=new THREE.Color(soil<1?0xc3ac88:orchard<1?0xa9b394:Math.abs(x)>100&&z>72?0xd4c09a:0xffffff);
    colors.push(shade.r,shade.g,shade.b);
@@ -124,10 +129,10 @@ export async function createWorld(scene,progress=()=>{},textureQuality='medium',
   const low=new THREE.PlaneGeometry(80,80,8,8);low.rotateX(-Math.PI/2);low.translate(tx*80+40,0,tz*80+40);
   const lp=low.attributes.position,lu=low.attributes.uv,lc=[],ldirt=[];
   for(let i=0;i<lp.count;i++){const x=lp.getX(i),z=lp.getZ(i),source=(Math.floor(i/9)*5)*41+(i%9)*5;
-   lp.setY(i,terrainMeshHeight(x,z)-.028);lu.setXY(i,x/3,z/3);lc.push(...colors.slice(source*3,source*3+3));ldirt.push(cover[source]);}
+   lp.setY(i,terrainMeshHeight(x,z)-.028);lu.setXY(i,x/repeat,z/repeat);lc.push(...colors.slice(source*3,source*3+3));ldirt.push(cover[source]);}
   low.setAttribute('soilCover',new THREE.Float32BufferAttribute(ldirt,1));
   low.setAttribute('color',new THREE.Float32BufferAttribute(lc,3));low.computeVertexNormals();
-  terrainTiles.push({mesh,high:g,low,x:tx*80+40,z:tz*80+40});
+  terrainTiles.push({mesh,high:g,low,x:tx*80+40,z:tz*80+40,outside});mesh.visible=!outside;fortPhase=undefined;
  }
  buildings.push(...lots());const kit=buildBoroughs(scene,atlas,buildings);anchors.push(...kit.proxies);
  for(const b of buildings){
@@ -146,7 +151,17 @@ export async function createWorld(scene,progress=()=>{},textureQuality='medium',
   if(b.balcony){solid(.7,6.12,4.2,1.7,UPPER_FLOOR,UPPER_FLOOR-.25);site(.65,UPPER_FLOOR+.68,6.17,'balcon',true);}
   if(b.id<20&&b.kind===0&&b.id%3===0)barrel(b.x+b.w/2+.7,b.z+2,.86);
  }
- buildFort({box,block,cyl,beam,leaf,solids,eggSites});
+ function phase(name,task){
+  const firstSolid=solids.length,firstEgg=eggSites.length;
+  fortPhase=name;task();fortPhase=undefined;
+  for(let i=firstSolid;i<solids.length;i++)solids[i].fortPhase=name;
+  for(let i=firstEgg;i<eggSites.length;i++)eggSites[i].fortPhase=name;
+ }
+ function rock(x,y,z,r,angle){
+  const stone=new THREE.DodecahedronGeometry(r);stone.scale(1,.52,.78);
+  add(stone,'stone',x,y,z,angle*.34,angle,angle*.21);
+ }
+ buildFort({box,block,cyl,beam,leaf,rock,solids,eggSites,phase});
  const bx=3,bz=84;
  for(const [y,w,h,m] of [[8,8,16,'stone'],[20,6.4,8,'ochre'],[25.2,7.3,2.4,'timber']]){
   box(m,bx,y,bz,w,h,w);block(bx,y,bz,w,h,w);
@@ -181,7 +196,7 @@ export async function createWorld(scene,progress=()=>{},textureQuality='medium',
  
  eggSites.push({x:0,y:.7,z:43},{x:-4,y:.6,z:34},{x:5,y:.6,z:24},{x:0,y:.6,z:15},{x:8,y:.6,z:5},{x:-7,y:.6,z:-2},{x:4,y:.6,z:-15},{x:-5,y:.6,z:-24},{x:5,y:.6,z:-39},{x:0,y:.6,z:-51},{x:35,y:.6,z:50},{x:-34,y:.6,z:52},{x:53,y:.6,z:13},{x:-53,y:.6,z:-7});
  const townMeshes=[];
- for(const [m,gs] of Object.entries(buckets)){const merged=mergeGeometries(gs,false);const mesh=new THREE.Mesh(merged,mats[m]);mesh.castShadow=m!=='cob';mesh.receiveShadow=true;townMeshes.push([mesh,mats[m],new THREE.MeshLambertMaterial({color:mats[m].color,map:mats[m].map,side:mats[m].side,alphaTest:mats[m].alphaTest,emissive:mats[m].emissive})]);mesh.name=`Town-${m}`;scene.add(mesh);for(const g of gs)g.dispose();}
+ for(const [key,gs] of Object.entries(buckets)){const [m,phase]=key.split('/');const merged=mergeGeometries(gs,false);const mesh=new THREE.Mesh(merged,mats[m]);mesh.castShadow=m!=='cob';mesh.receiveShadow=true;townMeshes.push([mesh,mats[m],new THREE.MeshLambertMaterial({color:mats[m].color,map:mats[m].map,side:mats[m].side,alphaTest:mats[m].alphaTest,emissive:mats[m].emissive})]);mesh.name=`Town-${key}`;mesh.userData.fortPhase=phase;mesh.visible=inPhase(phase);scene.add(mesh);for(const g of gs)g.dispose();}
  progress('Les rues et les toits sont prêts');
  const banners=[];
  for(const z of [18,-18]){
@@ -195,9 +210,10 @@ export async function createWorld(scene,progress=()=>{},textureQuality='medium',
   const bottom=item.bottom||0,mesh=new THREE.Mesh(unitBox,proxyMaterial);
   mesh.position.set(item.x,(item.h+bottom)/2,item.z);mesh.rotation.y=item.house?.angle??0;
   mesh.scale.set(item.rw??item.w,item.h-bottom,item.rd??item.d);mesh.updateMatrixWorld();
-  mesh.userData.furniture=item.house;anchors.push(mesh);
+  mesh.userData.furniture=item.house;mesh.userData.fortPhase=item.fortPhase;anchors.push(mesh);
  }
- nearbyBuildings=spatialIndex(buildings);nearbySolids=spatialIndex(solids);
+ nearbyBuildings=spatialIndex(buildings);const solidIndex=spatialIndex(solids);
+ nearbySolids=solidIndex;
  const cells=new Map(),cellSize=32;
  for(const mesh of anchors){
   const bounds=mesh.userData.sweptBounds??new THREE.Box3().setFromObject(mesh);mesh.userData.bounds=bounds;
@@ -211,7 +227,7 @@ export async function createWorld(scene,progress=()=>{},textureQuality='medium',
   const steps=Math.max(1,Math.ceil(Math.hypot(end.x-ray.origin.x,end.z-ray.origin.z)/12));
   for(let i=0;i<=steps;i++){const t=i/steps,x=ray.origin.x+(end.x-ray.origin.x)*t,z=ray.origin.z+(end.z-ray.origin.z)*t;
    for(const dx of [-5,5])for(const dz of [-5,5])for(const mesh of cells.get(sectorKey(x+dx,z+dz,cellSize))??[]){
-    if(seen.has(mesh))continue;seen.add(mesh);
+    if(seen.has(mesh)||!inPhase(mesh.userData.fortPhase))continue;seen.add(mesh);
     if(mesh.userData.house?.damage&&mesh.userData.door||mesh.userData.furniture?.damage>=4)continue;
     if(ray.intersectsBox(mesh.userData.bounds)&&mesh.userData.bounds.distanceToPoint(ray.origin)<=raycaster.far)hits.push(mesh);
    }
@@ -237,7 +253,10 @@ export async function createWorld(scene,progress=()=>{},textureQuality='medium',
    kit.setSurfaces(relief?maps.atlasNormal:null,relief&&quality==='high'?maps.atlasSurface:null);
   });
  }
- return {nearbyBuildings,damage:kit.damage,mats,banners,buildings,anchors,eggSites,candidates,setTextureQuality,refresh(camera,quality,player,dt,visitors,graphics){
+ return {nearbyBuildings,damage:kit.damage,mats,banners,buildings,anchors,eggSites,candidates,setTextureQuality,setBreach(open){
+  breached=open;
+  for(const [mesh] of townMeshes)mesh.visible=inPhase(mesh.userData.fortPhase);
+ },refresh(camera,quality,player,dt,visitors,graphics){
   const view=viewDistances[graphics?.distance??'normal'];
   const economy=graphics?.textures==='low';
   if(economy!==previousQuality){
@@ -245,9 +264,9 @@ export async function createWorld(scene,progress=()=>{},textureQuality='medium',
    previousQuality=economy;
   }
   for(const tile of terrainTiles){const distance=Math.max(Math.abs(camera.position.x-tile.x),Math.abs(camera.position.z-tile.z));
-   tile.mesh.visible=distance<view.terrain+(camera.position.y>33?80:0);
+   tile.mesh.visible=(!tile.outside||breached)&&distance<view.terrain+(camera.position.y>33?80:0);
    tile.mesh.geometry=distance<57?tile.high:tile.low;
-   tile.mesh.material=economy?groundLight:ground;
+   tile.mesh.material=tile.outside?exteriorGround:economy?groundLight:ground;
   }
   water.visible=graphics?.effects!=='off';
   kit.refresh(camera,quality,player,dt,visitors,graphics);
@@ -261,7 +280,7 @@ export function roofHeight(b,x,z){
  return (b.base??0)+b.h+b.rh*(1-Math.min(1,Math.abs(p.x)/5.45));
 }
 export function groundAt(x,z,previousY=0){
- let y=terrain(x,z),ramp=rampLevel(x,z);
+ let y=terrain(x,z),ramp=usableRamp(x,z);
  if(ramp!==null&&previousY>=ramp-.5)y=Math.max(y,ramp);
  for(const b of nearbyBuildings(x,z)){
   if(b.damage>=4)continue;
@@ -289,14 +308,15 @@ export function groundAt(x,z,previousY=0){
   if(h!==-Infinity&&previousY>=h-.65)y=Math.max(y,h+.05);
  }
  for(const s of nearbySolids(x,z)){
-  if(s.house?.damage>=4||previousY<s.h-.09)continue;
+  if(!inPhase(s.fortPhase)||s.house?.damage>=4||previousY<s.h-.09)continue;
   const dx=x-s.x,dz=z-s.z,c=s.c??1,sin=s.s??0;
   if(Math.abs(dx*c-dz*sin)<=(s.rw??s.w)/2&&Math.abs(dx*sin+dz*c)<=(s.rd??s.d)/2)y=Math.max(y,s.h);
  }
  return y;
 }
 export function collide(pos,radius=.36,ignoreRoofs=false){
- pos.x=THREE.MathUtils.clamp(pos.x,-MAP_RADIUS+radius,MAP_RADIUS-radius);pos.z=THREE.MathUtils.clamp(pos.z,-MAP_RADIUS+radius,MAP_RADIUS-radius);
+ pos.x=THREE.MathUtils.clamp(pos.x,-MAP_RADIUS+radius,MAP_RADIUS-radius);const outside=breached&&Math.abs(pos.x)<=APPROACH_HALF-radius;
+ pos.z=THREE.MathUtils.clamp(pos.z,-(outside?OUTER_LIMIT:MAP_RADIUS)+radius,MAP_RADIUS-radius);
  for(const b of nearbyBuildings(pos.x,pos.z)){
   if(b.damage>=4||Math.abs(pos.x-b.x)>b.w/2+radius||Math.abs(pos.z-b.z)>b.d/2+radius)continue;
   if(!ignoreRoofs&&pos.y>=roofHeight(b,pos.x,pos.z)-.7&&roofHeight(b,pos.x,pos.z)!==-Infinity)continue;
@@ -307,7 +327,7 @@ export function collide(pos,radius=.36,ignoreRoofs=false){
     if(side===1&&localY<=4.3*(b.heightScale??1))continue;resolveShape(pos,rectAt(b,0,side*5.34,10,.32,b.h),radius);}
   }else resolveShape(pos,b.body??b,radius);
  }
- for(const b of nearbySolids(pos.x,pos.z)){if(b.parapet&&rampLevel(pos.x,pos.z)!==null)continue;if(!(b.house?.damage>=4)&&pos.y<b.h-.05&&pos.y+1.65>(b.bottom||0))resolveShape(pos,b,radius);}
+ for(const b of nearbySolids(pos.x,pos.z)){if(!inPhase(b.fortPhase))continue;if(b.parapet&&usableRamp(pos.x,pos.z)!==null)continue;if(!(b.house?.damage>=4)&&pos.y<b.h-.05&&pos.y+1.65>(b.bottom||0))resolveShape(pos,b,radius);}
  if(pos.y<.7){const dx=pos.x,dz=pos.z+7,d=Math.hypot(dx,dz);if(d<3.55&&d>.001){pos.x=dx/d*3.55;pos.z=-7+dz/d*3.55;}}
  return pos;
 }
