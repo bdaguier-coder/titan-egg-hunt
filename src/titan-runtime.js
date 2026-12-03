@@ -15,7 +15,7 @@ export class TitanRuntime {
   this.targets=targets;
   const g=this.game;
   if(g.time<this.reindexAt)return;
-  this.people.rebuild(g.city.people.filter(n=>!n.dead&&!n.held&&(!g.diagnostics.running||n===g.diagnostics.resident)));
+  this.people.rebuild(g.city.people.filter(n=>!n.dead&&!n.held&&!n.drop&&(!g.diagnostics.running||n===g.diagnostics.resident)));
   this.titans.rebuild(g.titans.filter(t=>!t.defeated));
   this.reindexAt=g.time+.18;
  }
@@ -26,7 +26,7 @@ export class TitanRuntime {
  hear(t,radius,after){
   return this.noises.findLast(n=>n.id>after&&this.game.time-n.time<2.8&&distance(t.pos,n.pos)<radius*n.strength);
  }
- valid(n){return n.kind==='citizen'?!n.dead&&!n.held:n.active;}
+ valid(n){return n.kind==='citizen'?!n.dead&&!n.held&&!n.drop:n.active;}
  room(n){return shelterAt(n.pos);}
  line(t,p,eye=.78){
   const from=t.pos.clone().add(new T.Vector3(0,t.height*eye,0));
@@ -86,7 +86,7 @@ export class TitanRuntime {
    this.game.city.hold(t,a.target);this.grabs++;
   }
  }
- release(_t,a){
-  if(a.kind==='grab'&&a.target.held)this.game.city.release(a.target,true);
+ release(t,a){
+  if(a.kind==='grab'&&a.target.held===t)this.game.city.release(a.target,!this.game.invasion.active);
  }
 }

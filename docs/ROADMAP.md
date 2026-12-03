@@ -1,5 +1,9 @@
 # Feuille de route de Titan Egg Hunt
 
+## Breach Engine 3.4
+
+Solo Invasion ouvre la muraille nord aux vagues de Titans. La population panique, cherche refuge et réagit aux captures. Les éclaireurs peuvent intervenir pendant une saisie ou escorter les fuyards. Le test rapide cadre l’entrée puis la capture et la morsure. Voir [Breach Engine](BREACH_ENGINE.md) pour les accès directs, les limites et la validation.
+
 ## Titan Factory 3.3
 
 Vingt et un profils de Titans, un squelette et des animations partagés, quatre niveaux de détail et une galerie 3D accessible depuis le menu principal. Les parties sélectionnent leurs modèles à partir d’une graine commune en multijoueur. La population active dépend du profil matériel, jusqu’à dix Titans sur ordinateur. Voir [le système de production et sa validation](TITAN_FACTORY.md).
