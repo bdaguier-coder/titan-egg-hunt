@@ -4,6 +4,7 @@ import {collide,groundAt,shelterAt} from './world.js';
 import {LifeModels} from './life-models.js';
 import {roomRoute} from './room-routes.js';
 import {resolveRect} from './physics.js';
+import {titanStagger} from './titan-behavior.js';
 import {interiorPlan} from './interiors.js';
 
 const v=(x,z,y=terrain(x,z))=>new T.Vector3(x,y,z),flat=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
@@ -182,13 +183,30 @@ export class LivingCity{
   for(let j=0;j<steps;j++){e.p.addScaledVector(direction,length/steps);collide(e.p,.22);e.p.y=Math.max(e.p.y,groundAt(e.p.x,e.p.z,e.p.y));}
   e.yaw=Math.atan2(direction.x,direction.z);e.speed=9;return true;
  }
+ alertScouts(position,titan){
+  const squads=this.entities.filter(e=>e.kind==='éclaireur'&&!['wait','base','attack'].includes(e.order)&&flat(e.p,position)<29);
+  squads.sort((a,b)=>flat(a.p,position)-flat(b.p,position));
+  const scout=squads[0];
+  if(scout&&this.g.time>(scout.alertNext??0)){
+   scout.alertTarget=titan;scout.alertUntil=this.g.time+7;scout.alertNext=this.g.time+12;
+  }
+ }
  scout(e,dt){
-  const g=this.g,leader=e.owner>=0?this.character(e.owner)?.root.position:null;
+  const g=this.g;
+  if(g.invasion.active){e.intervening=false;if(g.invasion.scout(e,dt))return;}
+  const leader=e.owner>=0?this.character(e.owner)?.root.position:null;
   if(!leader&&e.order==='base'){this.move(e,e.home,3.8,dt);if(flat(e.p,e.home)<.6)e.order='';return;}
-  const t=(e.order==='attack'?g.titans[e.target]:null)??g.titans.find(t=>!t.defeated&&flat(t.pos,e.p)<(e.order==='guard'?18:7));
-  if(t&&!t.defeated){
+  // A controlled Titan must have time to move after getting up.
+  const available=t=>t&&!t.defeated&&(!g.invasion.active||t.role==='inside'&&(!g.invasion.testing||g.invasion.eaten||t!==g.invasion.cameraTitan&&t.id!==0))&&(!t.stunnedUntil||g.time>=t.stunnedUntil+1.25);
+  const nearby=[...g.titanRuntime.titans.near(e.p,e.order==='guard'?18:7)].find(available);
+  const t=(e.order==='attack'?g.titans[e.target]:null)??(e.alertUntil>g.time?e.alertTarget:null)??nearby;
+  if(available(t)){
+   if(g.invasion.active)e.intervening=true;
    const neck=t.pos.clone().add(new T.Vector3(-Math.sin(t.actor.root.rotation.y)*1.1,t.height*.82,-Math.cos(t.actor.root.rotation.y)*1.1));
-   if(e.p.distanceTo(neck)<2.1){t.defeated=true;t.fallTime=0;t.chasing=0;e.order=leader?'guard':'';g.city.spatial('wire',e.p);return;}
+   if(e.p.distanceTo(neck)<2.1){
+    if(e.order!=='attack'&&!t.scoutHitAt){t.scoutHitAt=g.time;titanStagger(t,g.time);g.city.spatial('wire',e.p);return;}
+    if(e.order!=='attack'&&g.time-t.scoutHitAt<1.45)return;
+    g.defeatTitan(t);e.order=leader?'guard':'';g.city.spatial('wire',e.p);return;}
    if(this.cable(e,neck,dt))return;
    this.move(e,t.pos,4.7,dt);return;
   }
@@ -224,7 +242,7 @@ export class LivingCity{
   if(e.owner>=0&&portable.includes(e.kind)){
    const actor=this.character(e.owner);if(actor){const yaw=actor.root.rotation.y;e.yaw=yaw;e.p.copy(actor.root.position).add(new T.Vector3(Math.sin(yaw)*.48,1.08,Math.cos(yaw)*.48));}return;
   }
-  if(e.kind==='éclaireur'){this.scout(e,dt);
+  if(e.kind==='éclaireur'){if(!g.diagnostics.running)this.scout(e,dt);
    if(!e.cable){e.fall=(e.fall||0)+9.8*dt;const y=groundAt(e.p.x,e.p.z,e.p.y+.04);e.p.y=Math.max(y,e.p.y-e.fall*dt);if(e.p.y<=y+.02)e.fall=0;}else e.fall=0;
    return;
   }

@@ -1,0 +1,37 @@
+{
+  "history": {
+    "fleeing": 18,
+    "scouts": 4,
+    "lift": 10.114175309206509,
+    "handToMouth": 0.4763408969140094,
+    "struggle": 0.25412791666498197,
+    "held": 22,
+    "reactions": 20,
+    "approach": 28
+  },
+  "elapsed": 18.08260000000001,
+  "entered": 7,
+  "eaten": 1,
+  "saved": 1,
+  "escorts": 15,
+  "victimDead": true,
+  "cap": 7,
+  "active": 7,
+  "software": true,
+  "buffer": [
+    691,
+    424
+  ],
+  "comparison": {
+    "survival": {
+      "fps": 5.0,
+      "triangles": 183940.0,
+      "calls": 188.0
+    },
+    "invasion": {
+      "fps": 8.6,
+      "triangles": 143830,
+      "calls": 73
+    }
+  }
+}

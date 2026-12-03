@@ -1,5 +1,7 @@
 # Architecture
 
+[Population persistante de 100 Titans, rendu et réplication](TITAN_INVASION.md).
+
 Application statique ES modules, Three.js r170 conservé dans `vendor`. Import map locale, GLTFLoader local, aucune dépendance CDN à l’exécution.
 
 | Module | Responsabilité |
@@ -51,7 +53,7 @@ Le grappin vise les surfaces des façades, des toits, des rebords et des portes.
 
 ## Performance
 
-L’atlas partagé de 2 048 px couvre les huit familles architecturales. Chaque famille possède trois géométries instanciées. La scène sélectionne les exemplaires dans le champ de vision et réserve les petits objets aux pièces proches. Les lots sont préparés au chargement. Le détail des quartiers s’active pendant le déplacement. Les teintes basse qualité emploient un éclairage Lambert sur les bâtiments et le décor statique. À distance, les silhouettes des géants gardent les poids du squelette avec moins de triangles et une fréquence d’animation réduite. La simulation des géants très éloignés est suspendue. Les ombres dynamiques suivent le joueur sur matériel compatible, hors réglage Économie. Les presets et les mesures figurent dans `TESTS.md`.
+L’atlas partagé de 2 048 px couvre les huit familles architecturales. Chaque famille possède trois géométries instanciées. La scène sélectionne les exemplaires dans le champ de vision et réserve les petits objets aux pièces proches. Les lots sont préparés au chargement. Le détail des quartiers s’active pendant le déplacement. Les teintes basse qualité emploient un éclairage Lambert sur les bâtiments et le décor statique. À distance, les silhouettes des géants gardent les poids du squelette avec moins de triangles et une fréquence d’animation réduite. La simulation comportementale des géants se poursuit lorsqu’ils quittent le champ de la caméra. Les ombres dynamiques suivent le joueur sur matériel compatible, hors réglage Économie. Les profils et les mesures 3.2 figurent dans [Graphic Engine](GRAPHIC-ENGINE.md).
 
 ## Évolutions
 

@@ -28,6 +28,13 @@ def exercise(host, guest, mode, role):
     guest.locator('#signal-accept').tap()
     for page in (host, guest):
         page.locator('#hud').wait_for(state='visible', timeout=65000)
+    for page in (host, guest):
+        assert page.locator('#titans-remaining').inner_text() == '100/100'
+    authority = guest if role == 'titan' else host
+    assert authority.evaluate('g.defeatTitan(g.titans[99])&&!g.defeatTitan(g.titans[99])')
+    for page in (host, guest):
+        page.wait_for_function("document.querySelector('#titans-remaining').textContent==='99/100'")
+    print(mode, '100/100 then 99/100 on both public clients', flush=True)
     if role == 'titan':
         host.locator('#ground-hit').wait_for(state='visible')
         host.locator('#pov-toggle').tap()
@@ -76,6 +83,11 @@ with sync_playwright() as runtime:
             page = browser.new_page(has_touch=True, viewport={'width': 1000, 'height': 600})
             page.on('pageerror', lambda error: errors.append(str(error)))
             page.set_default_timeout(40000)
+            def instrument(route):
+                response = route.fetch()
+                route.fulfill(response=response, body=response.text().replace(
+                    'game=new Game(settings,showResults)', 'game=window.g=new Game(settings,showResults)'))
+            page.route('**/src/main.js', instrument)
             page.goto(GAME, wait_until='domcontentloaded')
             page.wait_for_function('window.gameLoaded', timeout=120000)
             pages.append(page)

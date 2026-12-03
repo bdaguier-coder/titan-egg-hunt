@@ -1,30 +1,70 @@
 import * as THREE from '../vendor/three.module.js';
 import {clone} from '../vendor/SkeletonUtils.js';
-import {giants,shapeGiant} from './giants.js';
-import {silhouette} from './lod.js';
+import {prepareTitan} from './titan-factory.js';
+
 export class Actor {
- constructor(template,{height=1.72,female=false,variant=0,forms=null}={}){
-  this.root=new THREE.Group();this.model=clone(template.scene);this.root.add(this.model);this.mixer=new THREE.AnimationMixer(this.model);this.actions={};this.bones={};
-  const box=new THREE.Box3().setFromObject(this.model),size=box.getSize(new THREE.Vector3()),scale=height/size.y;this.model.scale.setScalar(scale);this.model.position.y=-box.min.y*scale;this.scale=scale;this.height=height;
-  this.model.traverse(o=>{if(forms&&o.isMesh){const rest=o.geometry;o.geometry=shapeGiant(o,variant,forms);o.userData.restPositions=rest.attributes.position;}if(o.isBone)this.bones[o.name]=o;if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;const skin= /Body/.test(o.name);const hair=/hair/i.test(o.name);if(!female&&variant===1&&hair)o.visible=false;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();for(const m of (Array.isArray(o.material)?o.material:[o.material])){
-   if(skin)m.color.set(female?0xf8d8bc:giants[variant][3]);
-   if(hair)m.color.set(female?(variant?0x49302c:0x463225):giants[variant][4]);
-   if(/jacket/i.test(o.name))m.color.set(female?(variant?0xbca477:0xb6976a):0x736252);
-   if(/shirt/i.test(o.name))m.color.set(0xe3dfc7);
-   if(/jeans/i.test(o.name)){m.color.set(0xb9b4a0);m.roughness=.95;}
-   if(/boots/i.test(o.name))m.color.set(0x4a3426);
-   if(/shorts/i.test(o.name))m.color.set(0x4b3d30);
-   m.roughness=Math.max(m.roughness??.8,.65);
-  }}});
-  for(const c of template.animations){const clip=c.clone();clip.tracks=clip.tracks.filter(t=>!t.name.endsWith('.scale'));this.actions[c.name]=this.mixer.clipAction(clip);}
-  this.current='';this.setAnimation('idle');
-  if(!female){this.model.scale.x*=giants[variant][2];}
-  this.lods=[];if(forms)this.model.traverse(o=>{if(!o.isMesh)return;const full=o.geometry,low=silhouette(full);if(low!==full)this.lods.push({o,full,low});});
-  this.facial=[];this.model.traverse(o=>{if(o.isMesh&&/Teeth|Tongue|Eyelash|Eyebrow|Cornea|Iris/.test(o.material?.name))this.facial.push(o);});
+ constructor(template,{height=1.72,female=false,variant=0,library,profile}={}){
+  this.root=new THREE.Group();
+  this.model=clone(template.scene);
+  this.root.add(this.model);
+  this.titan=profile&&prepareTitan(this.model,library,profile);
+  this.mixer=new THREE.AnimationMixer(this.model);
+  this.actions={};
+  this.bones={};
+  const box=this.titan?.bounds??new THREE.Box3().setFromObject(this.model);
+  const scale=height/(box.max.y-box.min.y);
+  this.model.scale.setScalar(scale);
+  this.model.position.y=-box.min.y*scale;
+  this.scale=scale;
+  this.height=height;
+  this.facial=[];
+  this.model.traverse(o=>{
+   if(o.isBone)this.bones[o.name]=o;
+   if(!o.isMesh)return;
+   if(profile){
+    if(/Teeth|Tongue|Eyelash|Eyebrow|Cornea|Iris/.test(o.material?.name))this.facial.push(o);
+    return;
+   }
+   o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;
+   o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();
+   for(const m of (Array.isArray(o.material)?o.material:[o.material])){
+    if(/Body/.test(o.name))m.color.set(0xf8d8bc);
+    if(/hair/i.test(o.name))m.color.set(variant?0x49302c:0x463225);
+    if(/jacket/i.test(o.name))m.color.set(0xbca477);
+    if(/shirt/i.test(o.name))m.color.set(0xe3dfc7);
+    if(/jeans/i.test(o.name)){m.color.set(0xb9b4a0);m.roughness=.95;}
+    if(/boots/i.test(o.name))m.color.set(0x4a3426);
+    m.roughness=Math.max(m.roughness??.8,.65);
+   }
+  });
+  for(const c of template.animations){
+   const clip=c.clone();
+   clip.tracks=clip.tracks.filter(t=>!t.name.endsWith('.scale'));
+   if(profile)for(const track of clip.tracks){
+    if(!track.name.endsWith('.position'))continue;
+    const adjustment=profile.rig[track.name.slice(0,-9)];
+    if(!adjustment)continue;
+    for(let i=0;i<track.values.length;i++)track.values[i]+=adjustment[i%3];
+   }
+   this.actions[c.name]=this.mixer.clipAction(clip);
+  }
+  this.current='';
+  this.setAnimation('idle');
   this.animationPose=Object.values(this.bones).map(b=>[b,b.position.clone(),b.quaternion.clone(),b.scale.clone()]);
   if(female){this.makeCape(variant);this.makeGear();this.makeSword();}
  }
- setDetail(high){for(const {o,full,low} of this.lods)o.geometry=high?full:low;}
+ setDetail(high){this.setLOD(high?0:1);}
+ setLOD(level){
+  if(this.detailLevel===level)return;
+  this.detailLevel=level;
+  this.titan?.setLOD(level);
+ }
+ dispose(){
+  this.mixer.stopAllAction();
+  this.mixer.uncacheRoot(this.model);
+  this.titan?.dispose();
+  this.root.removeFromParent();
+ }
  setAnimation(name,speed=1){if(!this.actions[name])name='idle';if(this.current!==name){const a=this.actions[name];a.reset().setEffectiveTimeScale(speed).setEffectiveWeight(1).fadeIn(.15).play();if(this.actions[this.current])this.actions[this.current].fadeOut(.15);this.current=name;}else this.actions[name].timeScale=speed;}
  makeCape(variant){const g=new THREE.PlaneGeometry(1,1,12,16);const p=g.attributes.position;this.capeBase=[];for(let i=0;i<p.count;i++){let v=(.5-p.getY(i)),u=p.getX(i);p.setXYZ(i,u*(.52+.43*v),1.43-v*.94-Math.abs(u)*.10+.04*Math.cos(u*7)*v,-.12-v*.2-Math.cos(u*5)*.05+Math.sin(u*22)*(.012+.03*v));this.capeBase.push(p.getX(i),p.getY(i),p.getZ(i));}g.computeVertexNormals();const weave=document.createElement('canvas');weave.width=weave.height=256;const pen=weave.getContext('2d');
   pen.fillStyle=variant?'#41584d':'#526b4e';pen.fillRect(0,0,256,256);

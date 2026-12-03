@@ -72,7 +72,57 @@ try:
         }""")
         print(result, flush=True)
         assert result["houses"] > 1000 and result["doors"] == 2 * result["houses"]
-        assert min(result["heights"]) > 41 and result["followed"] and result["cable"] and result["defeated"]
+        assert result["heights"][0] > 41 and result["heights"][1] < 2 and result["followed"] and result["cable"] and result["defeated"]
+        print("Checking Titan persistence and behavior", flush=True)
+        host.goto(url + "?safe=1&diagnostics=1")
+        host.wait_for_function("window.gameLoaded", timeout=120000)
+        host.locator("#play").tap()
+        lod = host.evaluate("""() => {
+          const g=window.g,t=g.titans[0],root=t.actor.root;
+          const before=t.pos.clone(),camera=g.camera,saved=camera.position.clone();
+          camera.position.copy(t.pos).addScalar(115);camera.lookAt(t.pos);camera.updateMatrixWorld();
+          g.titanVisibility(camera,'low');
+          const rendered=root.visible&&t.inView&&g.titanRendering.instances>0;
+          camera.lookAt(camera.position.clone().multiplyScalar(2));camera.updateMatrixWorld();
+          g.titanVisibility(camera,'low');
+          const culled=root.visible&&!t.inView;
+          t.entryAt=g.time;
+          for(let i=0;i<20;i++){g.time+=.05;g.updateTitans(.05);}
+          const moved=t.pos.distanceTo(before)>.1;
+          camera.position.copy(saved);g.updateCamera(.016,true);
+          return {rendered,culled,moved};
+        }""")
+        assert all(lod.values()), lod
+        host.get_by_role("button", name="Tester une poursuite", exact=True).tap()
+        host.wait_for_function(
+            "['complete','timeout'].includes(document.querySelector('#titan-diagnostics').dataset.stage)",
+            timeout=120000)
+        diagnostic = host.locator("#titan-diagnostics")
+        states = diagnostic.get_attribute("data-states").split(",")
+        assert diagnostic.get_attribute("data-stage") == "complete", diagnostic.inner_text()
+        assert {"pursue", "attack", "inspect", "search-shelter"}.issubset(states), states
+        assert diagnostic.get_attribute("data-fixture-fled") == "true"
+        assert diagnostic.get_attribute("data-fixture-sheltered") == "true"
+        assert int(diagnostic.get_attribute("data-grabs")) >= 1
+        assert int(diagnostic.get_attribute("data-damaged")) >= 1
+        persisted = host.evaluate("""() => {
+          const g=window.g,h=g.diagnostics.house,stage=h.damage;
+          for(let i=0;i<25;i++){g.time+=.1;g.updateTitans(.1);g.city.tick(.1,true);}
+          return h.damage>=stage;
+        }""")
+        assert persisted
+        reopened = host.evaluate("""async () => {
+          const {collide}=await import('./src/world.js');
+          const g=window.g,h=g.diagnostics.house;
+          const before={x:h.x,y:h.base,z:h.z};
+          collide(before,.45,true);
+          while(h.damage<4)g.city.damage(h);
+          const after={x:h.x,y:h.base,z:h.z};
+          collide(after,.45,true);
+          return Math.hypot(before.x-h.x,before.z-h.z)>.4&&Math.hypot(after.x-h.x,after.z-h.z)<.01;
+        }""")
+        assert reopened
+        print("Silhouette beyond 134 m, off-camera movement, chase, grab, persistent damage and reopened collision verified", flush=True)
         host.evaluate("g.menu()")
         guest = client()
         for mode in ("race", "duel"):
@@ -87,6 +137,7 @@ try:
             for page in (host, guest):
                 page.wait_for_function("g.duel.active")
             assert host.evaluate("g.eggs.map(e=>e.x)") == guest.evaluate("g.eggs.map(e=>e.x)")
+            assert host.evaluate("g.titans.map(t=>t.profile.id)") == guest.evaluate("g.titans.map(t=>t.profile.id)")
             if mode == "race":
                 guest.evaluate("g.player.root.position.set(1.7,0,45.8)")
                 host.wait_for_function("g.duel.race.other.root.position.z<46")
@@ -97,8 +148,42 @@ try:
                 for page in (host, guest):
                     page.wait_for_function("g.life.entities[1].owner===-1")
             else:
+                recovery = host.evaluate("""() => {
+                  const g=window.g,t=g.duel.t;
+                  const scout=g.life.entities.find(e=>e.kind==='éclaireur');
+                  const saved={time:g.time,position:scout.p.clone(),order:scout.order,
+                    target:scout.target,owner:scout.owner,stunned:t.stunnedUntil};
+                  const aim=()=>scout.p.copy(t.pos).add({
+                    x:-Math.sin(t.actor.root.rotation.y)*1.1,y:t.height*.82,z:-Math.cos(t.actor.root.rotation.y)*1.1
+                  });
+                  scout.owner=-1;scout.order='attack';scout.target=t.id;
+                  t.defeated=false;t.stunnedUntil=g.time+4;
+                  aim();g.life.scout(scout,0);
+                  const canRecover=!t.defeated;
+                  g.time=t.stunnedUntil+1.3;
+                  aim();g.life.scout(scout,0);
+                  const remainsVulnerable=!t.defeated&&t.stunnedUntil>g.time;
+                  g.time=saved.time;scout.p.copy(saved.position);
+                  scout.order=saved.order;scout.target=saved.target;scout.owner=saved.owner;
+                  t.defeated=false;t.stunnedUntil=saved.stunned;
+                  return {canRecover,remainsVulnerable};
+                }""")
+                assert all(recovery.values()), recovery
+                print("Controlled Titan recovers and becomes vulnerable to scouts again", flush=True)
                 guest.evaluate("g.duel.send({type:'move',x:1,z:0,yaw:0,run:true})")
                 host.wait_for_function("g.duel.t.pos.x>.05")
+            assert host.locator("#titans-remaining").inner_text() == "100/100"
+            assert guest.locator("#titans-remaining").inner_text() == "100/100"
+            removed = host.evaluate("g.defeatTitan(g.titans[99])&&!g.defeatTitan(g.titans[99])")
+            assert removed
+            guest.wait_for_function("g.titans[99].defeated&&document.querySelector('#titans-remaining').textContent==='99/100'")
+            assert host.locator("#titans-remaining").inner_text() == "99/100"
+            id = host.evaluate("""() => {
+              const g=window.g,h=g.world.buildings.find(b=>b.id%3!==1&&!b.damage);
+              g.city.damage(h);g.city.damage(h);return h.id;
+            }""")
+            guest.wait_for_function("id=>g.world.buildings[id].damage===2", arg=id)
+            assert guest.evaluate("g.routes.revision") > 1
             host.evaluate("g.menu()")
             guest.wait_for_function("g.state==='menu'")
             print(mode, "two clients verified", flush=True)
@@ -112,7 +197,10 @@ try:
         offline.wait_for_function("window.gameLoaded", timeout=120000)
         offline.locator("#play").tap()
         offline.locator("#hud").wait_for(state="visible")
-        print("Installed entry point started solo offline", flush=True)
+        offline.goto(url + "factory.html")
+        offline.locator("#factory-status").wait_for(state="hidden", timeout=120000)
+        assert offline.locator("#character option").count() >= 20
+        print("Installed entry point and gallery started offline", flush=True)
         assert not errors, errors
         browser.close()
 finally:

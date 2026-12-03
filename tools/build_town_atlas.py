@@ -57,3 +57,31 @@ put(13,dye(roof,'#343f43','#859392'))
 put(14,dye(wood,'#586353','#bcb99d'))
 put(15,dye(stone,'#62574f','#b9ab90'))
 atlas.save(D/'town-atlas.jpg',quality=89,optimize=True)
+
+# Tangent-space relief mixes the CC0 microstructure with the shallow original
+# joinery. A single red/AO green/roughness texture avoids a third lookup.
+from PIL import ImageFilter
+names=['plastered_stone_wall']*8+['clay_roof_tiles_02','castle_brick_02_white','wood_planks_dirt',
+    'plastered_stone_wall','wood_planks_dirt','clay_roof_tiles_02','wood_planks_dirt','castle_brick_02_white']
+normal_atlas=Image.new('RGB',(2048,2048))
+surface_atlas=Image.new('RGB',(2048,2048))
+for i,name in enumerate(names):
+ x=(i%4)*T;y=(i//4)*T
+ tile=atlas.crop((x,y,x+T,y+T))
+ light=np.asarray(tile.convert('L').filter(ImageFilter.GaussianBlur(1.15)),dtype=float)/255
+ macro=np.asarray(tile.convert('L').filter(ImageFilter.GaussianBlur(5)),dtype=float)/255
+ dy,dx=np.gradient(light)
+ source_normal=Image.open(D/(name+'_normal.jpg')).convert('RGB').resize((T,T))
+ n=np.asarray(source_normal,dtype=float)/127.5-1
+ n[:,:,:2]*=.78
+ n[:,:,0]-=dx*(4.8 if i<8 or i==12 else 1.4)
+ n[:,:,1]+=dy*(4.8 if i<8 or i==12 else 1.4)
+ n[:,:,2]=np.maximum(n[:,:,2],.4)
+ n/=np.linalg.norm(n,axis=2,keepdims=True)
+ normal_atlas.paste(Image.fromarray(np.uint8(np.clip((n+1)*127.5,0,255))),(x,y))
+ occlusion=np.uint8(np.clip(246+(light-macro)*175,154,255))
+ rough_base=[232]*8+[207,237,222,239,210,210,225,230]
+ rough=np.uint8(np.clip(rough_base[i]+(light-.45)*45,132,255))
+ surface_atlas.paste(Image.fromarray(np.stack((occlusion,rough,np.zeros_like(rough)),axis=2)),(x,y))
+normal_atlas.save(D/'town-normal.webp',quality=84,method=6)
+surface_atlas.save(D/'town-surface.webp',quality=83,method=6)

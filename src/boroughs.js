@@ -1,4 +1,4 @@
-// Original town kit. One baked material spans renderable plaster, timber, roofs and joinery.
+// Original town kit. Shared atlases cover plaster, timber, roofs and joinery.
 import {damagedGeometry} from './ruins.js';
 import * as T from '../vendor/three.module.js';
 import {mergeGeometries} from '../vendor/BufferGeometryUtils.js';
@@ -6,6 +6,7 @@ import {mergeGeometries} from '../vendor/BufferGeometryUtils.js';
 import {elevations,rises,lotPoint,localPoint,districts,sectorKey} from './city-plan.js';
 import {frontages} from './frontages.js';
 import {buildInteriors} from './interiors.js';
+import {viewDistances} from './graphics.js';
 export {EXTENT,lots,districtAt,lotPoint,localPoint} from './city-plan.js';
 export const UPPER_FLOOR=3.26;
 const W=10,D=11,door=2.6;
@@ -17,7 +18,7 @@ export function stairLevel(b,x,z){
 }
 function atlasUV(geometry,tile){
  const uv=geometry.getAttribute('uv');const col=tile%4,row=Math.floor(tile/4);
- for(let i=0;i<uv.count;i++)uv.setXY(i,(col+.004+.992*uv.getX(i))/4,(3-row+.004+.992*uv.getY(i))/4);
+ for(let i=0;i<uv.count;i++)uv.setXY(i,(col+.010+.980*uv.getX(i))/4,(3-row+.010+.980*uv.getY(i))/4);
  return geometry;
 }
 function prototype(kind,detail){
@@ -118,6 +119,15 @@ function prototype(kind,detail){
   }
  }
  if(detail===2){
+  // These trim pieces are decorative and never enter the aiming or collision hull.
+  for(const sign of [-1,1]){
+   for(const z of [-3.65,0,3.65]){
+    box(9,sign*5.15,.98,z,.48,.16,1.58);
+    box(10,sign*5.14,2.4,z,.25,.18,1.57);
+   }
+   for(const x of [-3.95,3.95])box(15,x,.25,sign*5.54,1.45,.44,.28);
+   for(const z of [-3.8,3.8])beam([sign*5.04,h-.62,z],[sign*5.54,h-.24,z],.18);
+  }
   // Shutters, gutters, projecting bays, trade signs, joinery and interior furniture.
   for(const sign of [-1,1]){
    box(13,sign*5.58,h-.17,0,.17,.17,12.2);
@@ -155,19 +165,26 @@ function prototype(kind,detail){
 }
 
 export function buildBoroughs(scene,map,lots){
- const material=new T.MeshStandardMaterial({map,roughness:.89,side:T.DoubleSide});
+ const material=new T.MeshStandardMaterial({map,roughness:.92,normalScale:new T.Vector2(.75,.75),side:T.DoubleSide});
  const economical=new T.MeshLambertMaterial({map,side:T.DoubleSide});
  const hullMaterial=new T.MeshBasicMaterial({side:T.DoubleSide});
  const families=elevations.map((_,kind)=>[0,1,2].map(lod=>prototype(kind,lod)));
  const shadeCanvas=document.createElement('canvas');shadeCanvas.width=shadeCanvas.height=64;
  const ctx=shadeCanvas.getContext('2d'),pix=ctx.createImageData(64,64);
  for(let y=0;y<64;y++)for(let x=0;x<64;x++){
-  const d=Math.max(0,Math.abs(x-31.5)-24,Math.abs(y-31.5)-24),i=(y*64+x)*4;
-  pix.data[i]=58;pix.data[i+1]=43;pix.data[i+2]=30;pix.data[i+3]=Math.round(95*Math.max(0,1-d/7.6)**1.5);
+  const d=Math.hypot(Math.max(0,Math.abs(x-31.5)-20),Math.max(0,Math.abs(y-31.5)-20));
+  const i=(y*64+x)*4;
+  pix.data[i]=28;pix.data[i+1]=27;pix.data[i+2]=21;pix.data[i+3]=Math.round(128*Math.max(0,1-d/10.5)**1.65);
  }
  ctx.putImageData(pix,0,0);const contactMap=new T.CanvasTexture(shadeCanvas);
- const contact=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false}),lots.length);
- const pose=new T.Object3D();lots.forEach((b,i)=>{pose.position.set(b.x,b.base+.02,b.z);pose.rotation.y=b.angle;pose.scale.set(b.lw*1.25,1,b.ld*1.25);pose.updateMatrix();contact.setMatrixAt(i,pose.matrix);});scene.add(contact);
+ contactMap.colorSpace=T.SRGBColorSpace;
+ const contact=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:contactMap,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),lots.length);
+ contact.frustumCulled=false;contact.count=0;contact.renderOrder=1;scene.add(contact);
+ const pose=new T.Object3D();
+ for(const b of lots){
+  pose.position.set(b.x,b.base+.027,b.z);pose.rotation.y=b.angle;
+  pose.scale.set(b.lw*1.48,1,b.ld*1.48);pose.updateMatrix();b.contactMatrix=pose.matrix.clone();
+ }
  const groups=[],proxies=[],matrix=new T.Matrix4(),scale=new T.Vector3(),q=new T.Quaternion(),p=new T.Vector3();
  for(let k=0;k<families.length;k++){
   const members=lots.filter(b=>b.kind===k);
@@ -200,8 +217,8 @@ export function buildBoroughs(scene,map,lots){
  }));
  const frustum=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere();
  const shops=frontages(scene,map,lots);
- const interiors=buildInteriors(scene,economical,atlasUV,lots);
- function refresh(camera,quality,player=camera.position,dt=.016,visitors=[]){
+ const interiors=buildInteriors(scene,material,atlasUV,lots);
+ function refresh(camera,quality,player=camera.position,dt=.016,visitors=[],graphics){
   const doorTraffic=new Map();
   for(const person of [player,...visitors]){
    for(const dx of [-8,8])for(const dz of [-9,9]){
@@ -209,22 +226,24 @@ export function buildBoroughs(scene,map,lots){
    }
   }
   camera.updateMatrixWorld();vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(vp);
-  const close=quality==='low'?26:quality==='high'?58:40,mid=quality==='low'?62:100;
-  const surface=quality==='low'?economical:material;doors.material=surface;doors.count=0;
+  const {close,mid,town,shops:shopDistance}=viewDistances[graphics?.distance??'normal'];
+  const surface=graphics?.textures==='low'?economical:material;
+  doors.material=surface;doors.count=0;contact.count=0;
   shops.begin();interiors.begin();
   for(const {chunks,levels} of groups){
    for(const mesh of levels){mesh.count=0;mesh.material=surface;}
    for(const chunk of chunks){
     if(!frustum.intersectsBox(chunk.bounds))continue;
-    if(camera.position.y<33 && chunk.bounds.distanceToPoint(camera.position)>(quality==='low'?145:235))continue;
+    if(chunk.bounds.distanceToPoint(camera.position)>town+(camera.position.y>33?135:0))continue;
     for(const b of chunk.members){
     if(b.damage)continue;
     sphere.center.set(b.x,b.base+b.h/2,b.z);sphere.radius=18;
     if(!frustum.intersectsSphere(sphere))continue;
     const d=sphere.center.distanceTo(camera.position),mesh=levels[d<close?2:d<mid?1:0];
     mesh.setColorAt(mesh.count,b.colour);mesh.setMatrixAt(mesh.count++,b.matrix);
+    if(d<85)contact.setMatrixAt(contact.count++,b.contactMatrix);
     if(d<close)interiors.show(b);
-    if(d<(quality==='low'?46:75))shops.show(b);
+    if(d<shopDistance)shops.show(b);
     if(d<85){
      const people=doorTraffic.get(sectorKey(b.x,b.z,24));
      for(const [i,side] of [[0,-1],[1,1]]){
@@ -241,7 +260,7 @@ export function buildBoroughs(scene,map,lots){
    }
    for(const mesh of levels){if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.visible=mesh.count>0;if(mesh.visible)mesh.instanceMatrix.needsUpdate=true;}
   }
-  shops.end();interiors.end();doors.instanceMatrix.needsUpdate=true;
+  shops.end();interiors.end(surface);doors.instanceMatrix.needsUpdate=true;contact.instanceMatrix.needsUpdate=true;
  }
  const broken=new Map();
  function damage(b,stage){
@@ -259,5 +278,8 @@ export function buildBoroughs(scene,map,lots){
   b.ruin.matrixAutoUpdate=false;b.ruin.matrix.copy(b.matrix);scene.add(b.ruin);
  }
  const rubble=new T.DodecahedronGeometry(1),stone=new T.MeshLambertMaterial({color:0x796a59});
- return {proxies,refresh,damage};
+ return {proxies,refresh,damage,setSurfaces(normal,surface){
+  material.normalMap=normal??null;material.roughnessMap=material.aoMap=surface??null;
+  material.aoMapIntensity=.75;material.needsUpdate=true;
+ }};
 }
