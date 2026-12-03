@@ -70,7 +70,11 @@ function prototype(kind){
   body('oval',horse?dark:fur,0,horse?.79:1.02,-.81,.095,horse?.47:.42,.099,horse?.14:-.72);
   if(horse){
    body('oval',dark,0,1.51,.32,.10,.46,.12,.36);
-   if(kind!=='cheval'){
+   if(kind==='cheval'){
+    body('box',0x534038,0,1.365,-.13,.30,.046,.265);
+    body('oval',0x3e2e28,0,1.424,-.16,.22,.07,.224);
+    for(const side of [-1,1])body('ring',0x97805b,side*.33,.99,-.10,.052,.059,.096,0,Math.PI/2);
+   }else{
     body('ring',dark,0,1.23,.34,.31,.43,.34,Math.PI/2);
     for(const s of [-1,1])body('box',wood,s*.49,.78,-1.34,.038,.04,1.37);
     if(kind==='charrue'){body('box',wood,0,.74,-2.14,.12,.12,.8);body('tip',iron,0,.33,-2.59,.43,.31,.48,.43);}

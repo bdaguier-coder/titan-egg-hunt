@@ -18,6 +18,7 @@ export function ridge(x,z){
  const fade=smooth((Math.max(Math.abs(x),Math.abs(z))-92)/90)*smooth((EXTENT-Math.max(Math.abs(x),Math.abs(z))-6)/40);
  return fade*(13+8*Math.sin(x/73)+6*Math.cos(z/69)+4*Math.sin((x-z)/43));
 }
+export const STABLE={x:-14,z:69};
 export const mill={x:116,z:38};
 export const garden={x:-113,z:94};
 export const field={x:194,z:129};

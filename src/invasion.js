@@ -21,18 +21,15 @@ export class Invasion {
  constructor(game){
   this.g=game;this.routes=new StreetRoutes(OUTER_LIMIT,collide);this.active=false;
   this.hud=document.getElementById('invasion-status');
-  this.direction=document.getElementById('breach-direction');
  }
  configure(mode){
   this.active=mode!=='patrol-test'&&mode!=='menu';this.testing=mode==='breach-test';
   this.featured=this.testing||mode==='invasion';
   this.soloRound=this.active&&!this.g.duel.active;
-  this.northStart=this.featured||this.soloRound;
-  this.kitArea=this.soloRound&&!this.featured?{x:0,z:BREACH_Z+57}:null;
+  this.northStart=this.featured;
   this.g.world.setBreach(this.active);
   this.opening=false;
   this.hud.hidden=!this.northStart;
-  this.direction.hidden=true;
   this.routes.invalidate();
  }
  begin(){
@@ -53,7 +50,7 @@ export class Invasion {
    n.refugeAt=g.time+(front?(this.testing?24:12+i):2.4+i%4);
    n.panicSpeed=front?(this.testing?1.95:1.9+i*.25):2.9+i%4*.25;
   }
-  const scouts=g.life.entities.filter(e=>e.kind==='éclaireur').slice(0,4);
+  const scouts=g.life.entities.filter(e=>e.kind==='éclaireur').slice(0,this.testing?4:2);
   for(const [i,e] of scouts.entries()){
    e.p.copy(at(i%2?7:-7,BREACH_Z+(this.testing?31:38)+i*5));e.home.copy(e.p);e.invasionDuty=i;
   }
@@ -65,7 +62,7 @@ export class Invasion {
  placeTitan(t){
   const column=t.id%lanes.length,rank=Math.floor(t.id/lanes.length);
   const lane=this.testing&&t.id>0&&t.id<8?-2.5-(t.id-1)%4*1.6:lanes[column];
-  const vanguard=this.northStart&&!this.testing&&t.id<VANGUARD_SIZE;
+  const vanguard=(this.soloRound||this.featured)&&!this.testing&&t.id<VANGUARD_SIZE;
   const stagingDepth=rank*1.38;
   const wide=rank>0&&(column>0||rank%3>0);
   const startX=wide?(lane||((rank%2)*2-1)*3)*(2.2+rank%3*1.13):lane*1.40;
@@ -114,19 +111,6 @@ export class Invasion {
   const g=this.g;
   this.slow=g.fps<(g.mobile?24:29)?this.slow+dt:Math.max(0,this.slow-dt*2);
   if(this.northStart)this.status();
-  this.pointToBreach();
- }
- pointToBreach(){
-  if(!this.active||this.testing||this.g.duel.active)return;
-  const p=this.g.player.root.position;
-  const metres=Math.round(Math.hypot(p.x,p.z-BREACH_Z));
-  this.direction.hidden=metres<43;
-  if(this.direction.hidden)return;
-  const angle=Math.atan2(p.x,p.z-BREACH_Z)-this.g.yaw;
-  const arrows=['↑','↖','←','↙','↓','↘','→','↗'];
-  const arrow=arrows[MathUtils.euclideanModulo(Math.round(angle/(Math.PI/4)),8)];
-  const text=`${arrow} Brèche nord · ${metres} m`;
-  if(this.direction.textContent!==text)this.direction.textContent=text;
  }
  openingView(){
   if(!this.opening)return false;

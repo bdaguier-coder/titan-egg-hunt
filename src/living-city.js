@@ -1,11 +1,12 @@
 import * as T from '../vendor/three.module.js';
-import {terrain,lotPoint,localPoint,random,field,WALK,EXTENT,garden,mill,ringRadius,laneAngle,districtAt} from './city-plan.js';
+import {STABLE,terrain,lotPoint,localPoint,random,field,garden,mill,ringRadius,laneAngle,districtAt} from './city-plan.js';
 import {collide,groundAt,shelterAt} from './world.js';
 import {LifeModels} from './life-models.js';
 import {roomRoute} from './room-routes.js';
 import {resolveRect} from './physics.js';
 import {titanStagger} from './titan-behavior.js';
 import {interiorPlan} from './interiors.js';
+import {mountHorse,dismountHorse,ridingPose,seatY,SADDLE_OFFSET} from './riding.js';
 
 const v=(x,z,y=terrain(x,z))=>new T.Vector3(x,y,z),flat=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
 const portable=['poule','panier','caisse','bouteille','chaise','tonneau'];
@@ -20,9 +21,9 @@ export function createPopulation(houses){
  function add(kind,p,route=[]){
   const id=entities.length;entities.push({id,kind,p,home:p.clone(),pos:p,yaw:random(id)*6.28,owner:-1,order:'',speed:0,travel:0,rest:0,routeStops:route,stop:0,attention:0,debt:0});
  }
- for(const [kind,x,z] of [['éclaireur',-2,46],['poule',2,46],['chien',4,48],['chat',-4,51],['coq',7,52],['panier',-6,49],['cheval',8,59],['éclaireur',-7,59],['éclaireur',-1,36]])add(kind,v(x,z));
+ for(const [kind,x,z] of [['éclaireur',-2,46],['poule',2,46],['chien',4,48],['chat',-4,51],['coq',7,52],['panier',-6,49],['cheval',8,59],['chien',-7,59],['éclaireur',155,119]])add(kind,v(x,z));
  for(let i=0;i<130;i++){
-  const b=houses[(i*139+7)%houses.length],kind=['poule','chien','chat','coq','cheval','oiseau','éclaireur','panier','caisse','tonneau','bouteille','chaise','oiseau'][i%13];
+  const b=houses[(i*139+7)%houses.length],kind=['poule','chien','chat','coq','cheval','oiseau','chien','panier','caisse','tonneau','bouteille','chaise','oiseau'][i%13];
   const p=atDoor(b,i%2?1:-1,portable.includes(kind)&&kind!=='poule'&&i%3?2.45:7.25);
   if(kind==='chat'&&i%2)p.set(b.x,b.base+b.h+b.rh+.1,b.z);
   if(kind==='oiseau')p.y+=12;
@@ -39,13 +40,20 @@ export function createPopulation(houses){
  add('chariot',local[0].clone(),local);
  const rows=[];for(let i=0;i<6;i++)for(const dz of i%2?[10,-10]:[-10,10])rows.push(v(field.x-8+i*3,field.z+dz));
  add('charrue',rows[0].clone(),rows);
- for(const side of [-1,1])add('éclaireur',v(0,side*(EXTENT-1.6),WALK));
+ add('éclaireur',v(9,-268));
+ add('éclaireur',v(-3,125));
+ for(const side of [-1,1]){
+  add('cheval',v(STABLE.x+side*3.5,STABLE.z));
+  const horse=entities.at(-1);horse.yaw=Math.PI;horse.stabled=true;
+ }
  return entities;
 }
 export class LivingCity{
  constructor(game){
   this.g=game;this.models=new LifeModels(game.scene);this.ui=document.getElementById('city-interact');this.sheet=document.getElementById('city-sheet');
   this.ui.onclick=()=>this.open();
+  this.mountButton=document.getElementById('mount-horse');
+  this.mountButton.onclick=()=>this.mountAction();
   this.sheet.addEventListener('click',ev=>{const el=ev.target.closest('button');if(!el)return;
    if(el.dataset.id){this.menuFor(Number(el.dataset.id));return;}
    if(el.dataset.cmd)this.command(Number(this.sheet.dataset.entity),el.dataset.cmd);this.sheet.hidden=true;});
@@ -55,7 +63,28 @@ export class LivingCity{
  }
  reset(){
   this.entities=createPopulation(this.g.world.buildings);this.models.register(this.entities);this.quest=[false,false];this.sentAt=0;this.nextSound=0;
-  this.ui.hidden=true;this.sheet.hidden=true;this.nextHud=0;this.lastSpeech=0;
+  this.ui.hidden=true;this.mountButton.hidden=true;this.sheet.hidden=true;this.nextHud=0;this.lastSpeech=0;
+ }
+ horseFor(index){return this.entities.find(e=>e.kind==='cheval'&&e.owner===index);}
+ get mounted(){return this.horseFor(this.index);}
+ nearbyHorse(p){
+  return this.entities.filter(e=>e.kind==='cheval'&&e.owner<0&&e.p.distanceToSquared(p)<4.4**2)
+   .sort((a,b)=>a.p.distanceToSquared(p)-b.p.distanceToSquared(p)).find(e=>this.clearView(p,e.p));
+ }
+ mountAction(){
+  if(this.g.state!=='playing')return;
+  const horse=this.mounted??this.nearbyHorse(this.g.player.root.position);
+  if(horse)this.command(horse.id,this.mounted?'dismount':'mount');
+ }
+ releaseMount(){
+  const horse=this.mounted;
+  if(!horse)return;
+  horse.owner=-1;horse.speed=0;horse.home.copy(horse.p);horse.rest=2;
+  this.mountButton.hidden=true;
+ }
+ poseRemote(actor,index){
+  const horse=this.horseFor(index);
+  if(horse)ridingPose(actor,horse.speed,this.g.time);
  }
  get index(){return this.g.duel?.role==='runner'?1:0;}
  character(i){const g=this.g;return i===0&&this.index===0||i===1&&this.index===1?g.player:g.duel.race.other;}
@@ -93,6 +122,7 @@ export class LivingCity{
   if(id<0){this.button('Parler','cmd','talk');this.button('Rendre service','cmd','quest');}
   else if(e.kind==='éclaireur'){this.button('Parler','cmd','talk');for(const [cmd,label] of Object.entries(orders))this.button(label,'cmd',cmd);}
   else{
+   if(e.kind==='cheval'&&e.owner<0)this.button('Monter à cheval','cmd','mount');
    if(portable.includes(e.kind))this.button(e.kind==='poule'?'Attraper la poule':'Porter','cmd','take');
    if(['chat','chien','cheval',...vehicles].includes(e.kind))this.button('Caresser','cmd','pet');
    if(['chat','chien','poule','coq','cheval',...vehicles].includes(e.kind))this.button('Nourrir','cmd','feed');
@@ -108,6 +138,12 @@ export class LivingCity{
  execute(i,id,cmd){
   const g=this.g,actor=this.character(i);if(!actor||!Number.isInteger(id)||g.state!=='playing')return;
   const p=actor.root.position,e=id<0?g.city.people[-id-1]:this.entities[id],at=e?.p;
+  if(cmd==='dismount'&&e?.kind==='cheval'&&e.owner===i){
+   if(dismountHorse(g,actor,e)){
+    if(actor===g.player)this.mountButton.textContent='Monter à cheval';
+   }else if(actor===g.player)g.toast('Il faut de la place pour descendre.',2);
+   return;
+  }
   if(!at||e.dead||e.held||((e.owner!==i||cmd!=='throw')&&(at.distanceToSquared(p)>4.4**2||!this.clearView(p,at))))return;
   const reply=(msg,voice=true)=>{if(i===this.index)this.say(msg,voice);else g.duel.send({type:'city-reply',msg,voice});};
   if(cmd==='talk'){
@@ -119,6 +155,14 @@ export class LivingCity{
   }
   if(cmd==='quest'&&id<0){this.quest[i]=true;reply('Une poule du marché a faim. Donne-lui du grain et je préviendrai la fermière.');return;}
   if(id<0)return;
+  if(cmd==='mount'&&e.kind==='cheval'){
+   if(!this.horseFor(i)&&mountHorse(g,actor,e,i)){
+    e.stabled=false;
+    if(actor===g.player)this.mountButton.textContent='Descendre';
+    reply('À cheval · Descendre avec H ou le bouton.',false);
+   }
+   return;
+  }
   if(cmd==='take'&&portable.includes(e.kind)&&e.owner<0&&!this.entities.some(o=>o.owner===i&&portable.includes(o.kind))){
    e.owner=i;e.flight=null;e.rest=0;e.speed=0;reply(e.kind==='poule'?'La poule bat des ailes dans tes bras.':'Tu portes '+labels[e.kind].toLowerCase()+'.',false);return;
   }
@@ -136,7 +180,7 @@ export class LivingCity{
   if(cmd==='halt'&&vehicles.includes(e.kind)){e.rest=e.rest>1?0:12;return;}
   if(!(e.kind==='éclaireur'||e.kind==='chien')||!Object.hasOwn(orders,cmd))return;
   if(e.owner>=0&&e.owner!==i){reply('Je suis déjà avec ton partenaire.');return;}
-  if(!['base','release'].includes(cmd)&&e.kind==='éclaireur'&&e.owner<0&&this.entities.filter(o=>o.kind===e.kind&&o.owner===i).length>=4){reply('Ton escouade compte déjà quatre éclaireurs.');return;}
+  if(!['base','release'].includes(cmd)&&e.kind==='éclaireur'&&e.owner<0&&this.entities.some(o=>o.kind===e.kind&&o.owner===i)){reply('Un éclaireur t’accompagne déjà.');return;}
   if(cmd==='attack'){
    const aim=g.titans.filter(t=>!t.defeated&&flat(t.pos,p)<48).sort((a,b)=>flat(a.pos,p)-flat(b.pos,p))[0];
    if(!aim){reply('Je ne vois aucun Titan à portée.');return;}e.target=aim.id;
@@ -249,6 +293,21 @@ export class LivingCity{
   if(e.owner>=0&&portable.includes(e.kind)){
    const actor=this.character(e.owner);if(actor){const yaw=actor.root.rotation.y;e.yaw=yaw;e.p.copy(actor.root.position).add(new T.Vector3(Math.sin(yaw)*.48,1.08,Math.cos(yaw)*.48));}return;
   }
+  if(e.kind==='cheval'){
+   if(e.owner>=0&&e.owner===this.index)return;
+   if(e.owner>=0){
+    const rider=this.character(e.owner);
+    if(rider){
+     const x=e.p.x,z=e.p.z;
+     e.p.copy(rider.root.position);e.p.y-=SADDLE_OFFSET;
+     const move=flat({x,z},e.p);
+     const speed=Math.min(32,move/Math.max(.001,dt));
+     e.speed+=(speed-e.speed)*Math.min(1,dt*10);e.travel+=move;e.yaw=rider.root.rotation.y;
+    }
+    return;
+   }
+   if(e.stabled){e.speed=0;return;}
+  }
   if(e.kind==='éclaireur'){if(!g.diagnostics.running)this.scout(e,dt);
    if(!e.cable){e.fall=(e.fall||0)+9.8*dt;const y=groundAt(e.p.x,e.p.z,e.p.y+.04);e.p.y=Math.max(y,e.p.y-e.fall*dt);if(e.p.y<=y+.02)e.fall=0;}else e.fall=0;
    return;
@@ -295,7 +354,11 @@ export class LivingCity{
   for(const e of this.entities.filter(e=>e.cable&&flat(view,e.p)<65)){if(lines>=24)break;points.setXYZ(lines*2,e.p.x,e.p.y+1,e.p.z);points.setXYZ(lines*2+1,e.cable.x,e.cable.y,e.cable.z);lines++;}
   points.needsUpdate=true;this.wire.visible=!!lines;this.wire.geometry.setDrawRange(0,lines*2);
   if(g.state==='playing'&&g.time>=this.nextHud){
-   this.nextHud=g.time+.24;const p=g.player.root.position,held=this.entities.find(e=>e.owner===this.index&&portable.includes(e.kind));
+   this.nextHud=g.time+.24;
+   const p=g.player.root.position,horse=this.mounted??this.nearbyHorse(p);
+   this.mountButton.hidden=!horse;
+   if(horse)this.mountButton.textContent=this.mounted?'Descendre':'Monter à cheval';
+   const held=this.entities.find(e=>e.owner===this.index&&portable.includes(e.kind));
    const first=held?null:this.itemsFor(p)[0];this.ui.hidden=!held&&!first;this.ui.textContent=held?(held.kind==='poule'?'Lancer la poule':'Poser ou lancer'):(first?.title??'');
    if(!held&&!first)this.sheet.hidden=true;
   }
@@ -316,6 +379,17 @@ export class LivingCity{
  }
  packet(){return this.entities.map(e=>[Math.round(e.p.x*10),Math.round(e.p.y*10),Math.round(e.p.z*10),Math.round(e.yaw*100),e.owner,Math.round(e.speed*10),e.flight?1:0,Math.round(e.travel*5),Math.round(e.rest),...(e.cable?e.cable.toArray().map(n=>Math.round(n*10)):[])]);}
  apply(data){if(!Array.isArray(data)||data.length!==this.entities.length)return;
-  data.forEach((v,i)=>{if((v.length!==9&&v.length!==12)||!v.every(Number.isFinite))return;const e=this.entities[i];e.p.set(v[0]/10,v[1]/10,v[2]/10);e.yaw=v[3]/100;e.owner=v[4];e.speed=v[5]/10;e.flight=v[6]||null;e.travel=v[7]/5;e.rest=v[8];e.cable=v.length===12?new T.Vector3(v[9]/10,v[10]/10,v[11]/10):null;});
+  data.forEach((v,i)=>{if((v.length!==9&&v.length!==12)||!v.every(Number.isFinite))return;const e=this.entities[i];
+   if(e.kind==='cheval'&&e.owner>=0&&e.owner===this.index&&v[4]===this.index)return;
+   const wasMounted=e.kind==='cheval'&&e.owner>=0&&e.owner===this.index;
+   e.p.set(v[0]/10,v[1]/10,v[2]/10);e.yaw=v[3]/100;e.owner=v[4];e.speed=v[5]/10;e.flight=v[6]||null;e.travel=v[7]/5;e.rest=v[8];e.cable=v.length===12?new T.Vector3(v[9]/10,v[10]/10,v[11]/10):null;
+   if(wasMounted&&e.owner<0&&this.g.state==='playing'){
+    if(!dismountHorse(this.g,this.g.player,e)){this.g.onGround=false;this.g.velocity=0;}
+   }else if(e.kind==='cheval'&&e.owner>=0&&e.owner===this.index&&this.g.state==='playing'){
+    this.g.player.root.position.copy(e.p);this.g.player.root.position.y=seatY(e);
+    this.g.yaw=e.yaw+Math.PI;this.g.pitch=.10;
+    this.g.velocity=0;this.g.airDrift.set(0,0,0);
+   }
+  });
  }
 }

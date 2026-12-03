@@ -177,7 +177,7 @@ export class Duel{
  view(dt){
   const g=this.g,t=this.t;
   this.interpolateTitans(dt);
-  t.actor.update(dt,g.time);g.player.update(dt,g.time,g.player.current==='walk'||g.player.current==='run');
+  t.actor.update(dt,g.time);g.player.update(dt,g.time,g.player.current==='walk'||g.player.current==='run');g.life.poseRemote(g.player,0);
   this.hunterCamera(g.camera,g.yaw,g.pitch);
  }
  hunterCamera(camera,yaw,pitch){

@@ -91,12 +91,10 @@ def check(browser, url, output):
     page.locator("#play").click(timeout=90000)
     page.wait_for_function('document.body.dataset.gameState==="playing"')
     page.evaluate(GEOMETRY, True)
-    page.wait_for_function("g.invasion.opening")
-    assert page.evaluate("""() => {
-     const kit=g.supplies.items.find(i=>i.type==='kit');
-     return !g.supplies.equipped && kit.mesh.position.distanceTo(g.player.root.position)<55;
-    }""")
-    page.wait_for_function("g.invasion.entered>=12 && g.titans.some(t=>t.inView&&t.resident)", timeout=45000)
+    page.locator("#radar-breach").wait_for(state="visible")
+    assert page.locator("#radar-breach").inner_text() == "Brèche 362 m"
+    assert page.evaluate("g.player.root.position.z === 49 && !g.supplies.equipped")
+    assert page.evaluate("g.life.entities.filter(e=>e.kind==='éclaireur').length") == 4
     assert page.locator('#titans-remaining').inner_text() == '100/100'
     baseline = page.evaluate("""() => new Promise(resolve=>{
      const frames=[];let last;

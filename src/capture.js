@@ -44,16 +44,36 @@ export function prepareJaw(actor){
  const cavity=new T.Group(),palate=new T.Mesh(new T.SphereGeometry(1,20,12),
   new T.MeshStandardMaterial({color:0x301b22,roughness:.86}));
  palate.scale.set(.031,.026,.010);cavity.add(palate);
+ const softTissue=new T.Group();
+ cavity.remove(palate);softTissue.add(palate);cavity.add(softTissue);
  const tongue=new T.Mesh(new T.SphereGeometry(1,18,10),new T.MeshStandardMaterial({color:0x92595a,roughness:.69}));
- tongue.scale.set(.018,.006,.006);tongue.position.set(0,-.014,.008);cavity.add(tongue);
- const enamel=new T.MeshStandardMaterial({color:0xded0b4,roughness:.55});
- const toothGeo=new T.SphereGeometry(1,10,7);
- for(const side of [-1,1])for(let i=0;i<8;i++){
-  const u=(i-3.5)/3.8,toothCrown=new T.Mesh(toothGeo,enamel);
-  toothCrown.scale.set(.0035,.0053*(1-.23*Math.abs(u)),.0025);
-  toothCrown.position.set(u*.027,side*(.020-.006*u*u),.0075-.004*u*u);
-  toothCrown.rotation.z=side*u*.22;cavity.add(toothCrown);
- }
+ tongue.scale.set(.018,.006,.006);tongue.position.set(0,-.014,.008);softTissue.add(tongue);
+ const enamel=new T.MeshStandardMaterial({color:0xd9ccb1,roughness:.62});
+ const crown=new T.Shape();
+ crown.moveTo(-.00245,-.0031);
+ crown.lineTo(.00245,-.0031);
+ crown.quadraticCurveTo(.00315,-.0031,.00315,-.00235);
+ crown.lineTo(.0028,.0023);
+ crown.quadraticCurveTo(.0027,.0030,.00185,.0030);
+ crown.lineTo(-.00185,.0030);
+ crown.quadraticCurveTo(-.0027,.0030,-.0028,.0023);
+ crown.lineTo(-.00315,-.00235);
+ crown.quadraticCurveTo(-.00315,-.0031,-.00245,-.0031);
+ const toothGeo=new T.ExtrudeGeometry(crown,{depth:.0021,steps:1,bevelEnabled:true,
+  bevelSegments:2,bevelSize:.00037,bevelThickness:.00042,curveSegments:4});
+ const rows=[-1,1].map(side=>{
+  const arch=new T.Group();
+  cavity.add(arch);
+  for(let i=0;i<8;i++){
+   const u=(i-3.5)/3.8,cap=new T.Mesh(toothGeo,enamel);
+   cap.position.set(u*.026,side*-.0033,.0075-.005*u*u);
+   cap.scale.set(1-.17*Math.abs(u),1-.14*Math.abs(u),1);
+   cap.rotation.y=-u*.44;
+   if(side<0)cap.rotation.z=Math.PI;
+   arch.add(cap);
+  }
+  return {arch,side};
+ });
  cavity.visible=false;actor.root.add(cavity);
  const anchorWorld=()=>{if(!tooth)return actor.point('head');
   actor.root.updateMatrixWorld(true);anchor.fromBufferAttribute(tooth.geometry.attributes.position,anchorIndex);
@@ -63,6 +83,7 @@ export function prepareJaw(actor){
  return {
   dispose(){
    cavity.removeFromParent();
+   if(tooth)tooth.visible=(actor.detailLevel??0)===0;
    const geometries=new Set(),materials=new Set();
    cavity.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);materials.add(o.material);}});
    geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
@@ -76,13 +97,17 @@ export function prepareJaw(actor){
     p.needsUpdate=true;
    }
    cavity.visible=amount>.07;if(skin)skin.geometry.setIndex(cavity.visible?opened:closed);
+   if(tooth)tooth.visible=!cavity.visible&&(actor.detailLevel??0)===0;
    if(cavity.visible){
     actor.root.updateMatrixWorld(true);
     const lip=lipIds.map(i=>{const v=new T.Vector3().fromBufferAttribute(skin.geometry.attributes.position,i);
      skin.applyBoneTransform(i,v);return actor.root.worldToLocal(skin.localToWorld(v));});
     cavity.position.copy(lip[0]).lerp(lip[1],.5);cavity.position.z-=.0055*actor.scale;
     const height=Math.max(.001,lip[0].distanceTo(lip[1]));
-    cavity.scale.set(actor.scale*.89,height/.048,actor.scale*.70);
+    const gap=Math.min(1.38,Math.max(.26,height/(actor.scale*.048)));
+    cavity.scale.set(actor.scale*.89,actor.scale,actor.scale*.70);
+    softTissue.scale.y=gap;
+    for(const {arch,side} of rows)arch.position.y=side*.020*gap;
    }
   },
   mouth(){

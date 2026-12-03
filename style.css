@@ -96,5 +96,10 @@ body[data-role=titan] #gas-meter,body[data-role=titan] #sword{display:none}
 #titan-count{font-size:clamp(.49rem,1.3vw,.66rem);letter-spacing:.065em;color:#e9dfc5;white-space:nowrap;margin-top:3px;font-variant-numeric:tabular-nums}
 #titan-count strong{font-weight:700;color:var(--gold)}
 
-#breach-direction{position:absolute;top:3.15rem;left:50%;transform:translateX(-50%);white-space:nowrap;color:#f4dfb6;font-size:clamp(.65rem,1.3vw,.85rem);text-shadow:0 1px 5px #000;background:#172621db;padding:.24rem .55rem;border-radius:.2rem}
-#invasion-status:not([hidden])+#breach-direction{top:4.65rem}
+
+#radar{position:absolute;top:calc(6.65rem + var(--safe-top));right:calc(1.7rem + var(--safe-right));width:clamp(4.5rem,11vw,7.15rem);text-align:center;line-height:1.28;color:#f4dfb6;font-size:clamp(.53rem,1.05vw,.73rem);text-shadow:0 1px 5px #000;pointer-events:none}
+#radar-map{display:block;width:100%;height:auto;border-radius:50%;background:#102824cc}
+#radar-breach{color:#f4b075}#radar-stable{color:#c9dfab}
+#mount-horse{position:absolute;right:calc(1.7rem + var(--safe-right));top:calc(17.6rem + var(--safe-top));width:auto;height:auto;max-width:9rem;padding:.54rem .8rem;border-radius:.35rem;color:#f5e1b5;font-size:.81rem}
+body:not([data-game-state=playing]) #mount-horse,body[data-split=true] #radar{display:none}
+@media (max-height:490px){#radar{top:calc(5.2rem + var(--safe-top));right:calc(1rem + var(--safe-right));width:4.7rem}#mount-horse{top:calc(12.1rem + var(--safe-top));right:calc(1rem + var(--safe-right));font-size:.68rem}}
