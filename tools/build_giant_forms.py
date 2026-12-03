@@ -1,31 +1,15 @@
 """Transfer authored CC0 MakeHuman morphs to the clothed game rig, then bake 10 shapes.
 The lossless RGB sheet stores signed XYZ offsets, not a visible skin texture."""
 from pathlib import Path
-import json,struct
+import json
+from glb_data import GLB
 import numpy as np
 from scipy.spatial import cKDTree
 from PIL import Image
 D=Path(__file__).resolve().parents[1]/'assets/models'
-class GLB:
- def __init__(self,name):
-  blob=(D/(name+'.glb')).read_bytes();n=struct.unpack_from('<I',blob,12)[0]
-  self.g=json.loads(blob[20:20+n]);self.bin=blob[28+n:]
- def view(self,idx,offset,dtype,n,dim):
-  v=self.g['bufferViews'][idx];start=v.get('byteOffset',0)+offset
-  return np.ndarray((n,dim),dtype,buffer=self.bin,offset=start,strides=(v.get('byteStride',dim*np.dtype(dtype).itemsize),np.dtype(dtype).itemsize)).copy()
- def array(self,idx):
-  a=self.g['accessors'][idx];n=a['count'];dim={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4}[a['type']]
-  dtype={5126:'<f4',5122:'<i2',5120:'i1',5125:'<u4',5123:'<u2',5121:'u1'}[a['componentType']]
-  r=self.view(a['bufferView'],a.get('byteOffset',0),dtype,n,dim) if 'bufferView' in a else np.zeros((n,dim),dtype=dtype)
-  if 'sparse' in a:
-   s=a['sparse'];i=s['indices'];v=s['values'];dt={5125:'<u4',5123:'<u2',5121:'u1'}[i['componentType']]
-   ids=self.view(i['bufferView'],i.get('byteOffset',0),dt,s['count'],1).ravel()
-   r[ids]=self.view(v['bufferView'],v.get('byteOffset',0),dtype,s['count'],dim)
-  if a.get('normalized'):r=np.maximum(-1,r.astype('float32')/np.iinfo(dtype).max)
-  return r
 # age, build, muscle, jaw, nose, cheekbones, eyes, asymmetry, open mouth, hair length
 profiles=[(.10,-.72,.18,-.42,.46,.65,.20,.1,.33,.6),(.65,.83,.36,.85,-.32,.24,-.15,-.25,.51,.12),(.16,-.22,.88,.52,.44,.62,-.38,.32,.76,1.6),(.34,.68,1,.92,.68,-.22,-.32,-.18,.28,1.2),(.90,-.66,.08,-.55,.82,.77,.12,.48,.58,.3),(.25,-.80,.51,-.52,-.48,.81,.43,-.45,.19,2.1),(.50,.95,.12,.23,.56,-.61,.22,.35,.37,.45),(.12,-.48,.93,.63,-.36,.34,-.58,-.52,.9,1.32),(.78,.15,.74,.21,.92,.52,.13,.3,.24,.18),(.42,.58,.95,.79,-.46,.78,-.27,-.19,.64,2.0)]
-base=GLB('base_body_anim');old=GLB('titan');shorts=GLB('clothing_shorts');hair=GLB('hair_short02')
+base=GLB(D/'base_body_anim.glb');old=GLB(D/'titan.glb');shorts=GLB(D/'clothing_shorts.glb');hair=GLB(D/'hair_short02.glb')
 previous={'gender_male':1,'muscle_max':.65,'face_mouth_width_incr':1,'face_jaw_width_incr':.75,'face_eye_size_incr':.45,'face_lips_decr':.7}
 def paired(params,name,v,neg='decr',pos='incr'):params[name+'_'+(pos if v>=0 else neg)]=abs(v)
 def weights(prof):

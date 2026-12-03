@@ -50,7 +50,7 @@ export class TitanRuntime {
   return candidates.find(n=>this.visible(t,n));
  }
  preference(t,n){return distance(t.pos,n.pos)-(n.kind==='citizen'?0:5*t.behavior.profile.aggression);}
- reach(t){return Math.min(7.5,1.35+t.height*.24);}
+ reach(t){return Math.min(7.5,1.35+t.height*(t.physics?.reach??.24));}
  contact(t,n){
   if(this.room(n)||Math.abs(n.pos.y-t.pos.y)>t.height*.53||!this.line(t,n.pos,.53))return false;
   return this.game.routes.clear(t.pos,n.pos,.18);
@@ -58,7 +58,7 @@ export class TitanRuntime {
  damageable(b){return (b.damage??0)<4&&b.id%3!==1;}
  approach(t,b){
   const side=localPoint(b,t.pos.x,t.pos.z).z<0?-1:1;
-  const r=t.height*.085,frontage=6.15+(r+.25)*11/(b.ld??b.d);
+  const r=t.radius,frontage=6.15+(r+.25)*11/(b.ld??b.d);
   const doors=[at(b,0,side*frontage),at(b,0,-side*frontage)];
   return doors.find(door=>{
    const probe=door.clone();collide(probe,r,true);

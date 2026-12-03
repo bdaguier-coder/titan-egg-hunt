@@ -82,7 +82,7 @@ try:
           const before=t.pos.clone(),camera=g.camera,saved=camera.position.clone();
           camera.position.copy(t.pos).addScalar(115);camera.lookAt(t.pos);camera.updateMatrixWorld();
           g.titanVisibility(camera,'low');
-          const rendered=root.visible&&t.actor.model.visible&&t.actor.detailLevel===2;
+          const rendered=root.visible&&t.actor.model.visible&&t.actor.detailLevel===3;
           camera.lookAt(camera.position.clone().multiplyScalar(2));camera.updateMatrixWorld();
           g.titanVisibility(camera,'low');
           const culled=root.visible&&!t.actor.model.visible;
@@ -137,6 +137,7 @@ try:
             for page in (host, guest):
                 page.wait_for_function("g.duel.active")
             assert host.evaluate("g.eggs.map(e=>e.x)") == guest.evaluate("g.eggs.map(e=>e.x)")
+            assert host.evaluate("g.titans.map(t=>t.profile.id)") == guest.evaluate("g.titans.map(t=>t.profile.id)")
             if mode == "race":
                 guest.evaluate("g.player.root.position.set(1.7,0,45.8)")
                 host.wait_for_function("g.duel.race.other.root.position.z<46")
@@ -168,7 +169,10 @@ try:
         offline.wait_for_function("window.gameLoaded", timeout=120000)
         offline.locator("#play").tap()
         offline.locator("#hud").wait_for(state="visible")
-        print("Installed entry point started solo offline", flush=True)
+        offline.goto(url + "factory.html")
+        offline.locator("#factory-status").wait_for(state="hidden", timeout=120000)
+        assert offline.locator("#character option").count() >= 20
+        print("Installed entry point and gallery started offline", flush=True)
         assert not errors, errors
         browser.close()
 finally:

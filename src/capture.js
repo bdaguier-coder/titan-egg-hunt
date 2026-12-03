@@ -61,6 +61,12 @@ export function prepareJaw(actor){
 
 
  return {
+  dispose(){
+   cavity.removeFromParent();
+   const geometries=new Set(),materials=new Set();
+   cavity.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);materials.add(o.material);}});
+   geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+  },
   open(amount){
    for(const {p,rows} of parts){
     for(const {i,y,z,weight,hy,hz} of rows){

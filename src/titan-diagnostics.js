@@ -22,7 +22,7 @@ export class TitanDiagnostics {
  start(){
   const g=this.game;
   if(g.duel.active||g.state!=='playing')return;
-  g.start(g.selected);
+  g.start(g.selected,0);
   this.running=true;this.titanId=0;this.stage='street';this.started=g.time;
   const t=g.titans[0],n=g.city.people[0];this.resident=n;
   this.place(t.pos,0,49);this.place(n.p,0,56.6);n.mode='walk';
@@ -60,7 +60,7 @@ export class TitanDiagnostics {
    if(!env.damageable(house)||!house.walls)continue;
    for(const side of [-1,1]){
     const [spawn,outside,door,inside]=[15.5,9.3,6.35,2.4].map(z=>lotPoint(house,0,side*z));
-    this.place(probe,spawn.x,spawn.z);here.copy(probe);collide(probe,t.height*.085,true);
+    this.place(probe,spawn.x,spawn.z);here.copy(probe);collide(probe,t.radius,true);
     if(distance(probe,here)>.05||!g.routes.clear(here,door,.18))continue;
     options.push({house,side,spawn,outside,door,inside});
    }

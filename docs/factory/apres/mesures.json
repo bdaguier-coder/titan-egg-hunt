@@ -1,0 +1,129 @@
+{
+  "readyMs": 2186.9000000000233,
+  "1-silhouette": {
+    "heapBytes": 132652700,
+    "geometries": 137,
+    "textures": 38,
+    "frame": 25,
+    "calls": 75,
+    "triangles": 116558,
+    "points": 120,
+    "lines": 0,
+    "medianFrameMs": 933.3
+  },
+  "1-visage": {
+    "heapBytes": 104068596,
+    "geometries": 141,
+    "textures": 38,
+    "frame": 47,
+    "calls": 73,
+    "triangles": 112818,
+    "points": 120,
+    "lines": 0,
+    "medianFrameMs": 983.4
+  },
+  "2-silhouette": {
+    "heapBytes": 105430565,
+    "geometries": 151,
+    "textures": 48,
+    "frame": 68,
+    "calls": 74,
+    "triangles": 115928,
+    "points": 120,
+    "lines": 0,
+    "medianFrameMs": 983.3
+  },
+  "2-visage": {
+    "heapBytes": 105293153,
+    "geometries": 151,
+    "textures": 48,
+    "frame": 89,
+    "calls": 73,
+    "triangles": 114016,
+    "points": 120,
+    "lines": 0,
+    "medianFrameMs": 966.6
+  },
+  "3-silhouette": {
+    "heapBytes": 105324161,
+    "geometries": 160,
+    "textures": 57,
+    "frame": 110,
+    "calls": 71,
+    "triangles": 110900,
+    "points": 120,
+    "lines": 0,
+    "medianFrameMs": 983.3
+  },
+  "3-visage": {
+    "heapBytes": 105183057,
+    "geometries": 160,
+    "textures": 57,
+    "frame": 131,
+    "calls": 71,
+    "triangles": 112618,
+    "points": 120,
+    "lines": 0,
+    "medianFrameMs": 1016.7
+  },
+  "prototypes": [
+    {
+      "id": "le-belier",
+      "height": 11.8,
+      "radius": 1.31688,
+      "tris": [
+        37390,
+        14424,
+        4793,
+        1686
+      ],
+      "poses": {
+        "curiosity": 11.2577,
+        "detected": 15.6975,
+        "aggressive": 20.0998,
+        "surprise": 27.4727,
+        "impact": 14.0445
+      },
+      "jawTriangles": 138
+    },
+    {
+      "id": "la-cigogne",
+      "height": 14.6,
+      "radius": 0.9563,
+      "tris": [
+        38588,
+        15083,
+        5127,
+        1829
+      ],
+      "poses": {
+        "curiosity": 11.2577,
+        "detected": 15.6975,
+        "aggressive": 20.0998,
+        "surprise": 27.4727,
+        "impact": 14.0445
+      },
+      "jawTriangles": 138
+    },
+    {
+      "id": "le-galet",
+      "height": 5.2,
+      "radius": 0.6084,
+      "tris": [
+        36340,
+        13848,
+        4499,
+        1560
+      ],
+      "poses": {
+        "curiosity": 11.2577,
+        "detected": 15.6975,
+        "aggressive": 20.0998,
+        "surprise": 27.4727,
+        "impact": 14.0445
+      },
+      "jawTriangles": 138
+    }
+  ],
+  "galleryCount": 21
+}
