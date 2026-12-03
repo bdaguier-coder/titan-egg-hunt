@@ -1,4 +1,4 @@
-name: Vérifier Titan Factory sur GitHub Pages
+name: Diagnostiquer la saisie du Titan sur le site publié
 on:
   push:
     branches: [qa/titan-factory-pages]
@@ -6,63 +6,41 @@ on:
 permissions:
   contents: read
 jobs:
-  pages:
+  public-duel:
     runs-on: ubuntu-latest
-    timeout-minutes: 14
+    timeout-minutes: 7
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: python -m pip install playwright
-      - run: python -m playwright install --with-deps chromium
-      - name: Vérifier les octets et le lancement public hors connexion
-        run: |
-          python - <<'PY'
-          import hashlib
-          import json
+      - run: python3 -m pip install playwright
+      - run: |
+          python3 - <<'PY'
           from pathlib import Path
-          import time
-          from urllib.request import urlopen
-          from playwright.sync_api import sync_playwright
-          base = 'https://bdaguier-coder.github.io/titan-egg-hunt/'
-          paths = ['index.html','factory.html','sw.js','assets/models/titan-factory/catalog.json',
-                   'assets/models/titan-factory/le-belier.bin.gz']
-          for path in paths:
-              expected = Path(path).read_bytes()
-              for i in range(24):
-                  try:
-                      with urlopen(f'{base}{path}?validation=3.3-{i}', timeout=9) as response:
-                          if response.read() == expected:
-                              break
-                  except OSError:
-                      pass
-                  time.sleep(8)
-              else:
-                  raise AssertionError(f'GitHub Pages ne sert pas la version validée de {path}')
-              print(path, hashlib.sha256(expected).hexdigest(), flush=True)
-          with sync_playwright() as pw:
-              browser = pw.chromium.launch(args=['--no-sandbox','--enable-unsafe-swiftshader',
-                  '--use-angle=swiftshader','--disable-dev-shm-usage'])
-              context = browser.new_context(viewport={'width': 800, 'height': 480}, has_touch=True)
-              page = context.new_page()
-              errors = []
-              page.on('pageerror', lambda e: errors.append(str(e)))
-              page.goto(base + '?safe=1&validation=33')
-              page.wait_for_function('window.gameLoaded && !!navigator.serviceWorker.controller', timeout=120000)
-              page.get_by_role('link', name='Titan Factory').tap()
-              page.locator('#factory-status').wait_for(state='hidden', timeout=120000)
-              assert page.locator('#character option').count() == 21
-              context.set_offline(True)
-              page.goto(base + 'launch.html?safe=1')
-              page.wait_for_function('window.gameLoaded', timeout=120000)
-              page.locator('#play').tap()
-              page.locator('#hud').wait_for(state='visible')
-              page.goto(base + 'factory.html?titan=la-cigogne')
-              page.locator('#factory-status').wait_for(state='hidden', timeout=120000)
-              assert page.locator('#character-name').text_content() == 'La Cigogne'
-              assert not errors, errors
-              print('GitHub Pages 3.3, lancement hors connexion et galerie hors connexion vérifiés.', flush=True)
+          p=Path('tools/check_public_rooms.py')
+          s=p.read_text()
+          s=s.replace("        exercise(*pages, 'race-menu', 'human')\n", '')
+          s=s.replace("browser.new_page(has_touch=True,", "browser.new_page(service_workers='block', has_touch=True,")
+          s=s.replace("            page.goto(GAME, wait_until='domcontentloaded')", """            def context_probe(route):
+                  response = route.fetch()
+                  route.fulfill(response=response,body=response.text().replace('game=new Game(settings,showResults)','game=window.g=new Game(settings,showResults)'))
+            page.route('**/src/main.js',context_probe)
+            page.goto(GAME, wait_until='domcontentloaded')""")
+          s=s.replace("        host.locator('#grapple').tap()", """        probe = '''async () => {
+          const {shelterAt}=await import('./src/world.js');
+          const {facingDot}=await import('./src/traversal.js');
+          const d=g.duel,t=d.t,p=g.player.root.position;
+          const eye=t.pos.clone();eye.y+=t.height*.68;
+          const ray=g.raycaster,delta=p.clone();delta.y+=1;delta.sub(eye);
+          ray.far=Math.max(0,delta.length()-.25);ray.set(eye,delta.normalize());
+          return {role:d.role,titan:t.profile.id,height:t.height,p:p.toArray(),t:t.pos.toArray(),
+           facing:facingDot(t,p),rootYaw:t.actor.root.rotation.y,origin:eye.toArray(),
+           intent:d.intent,inputAge:performance.now()-d.inputAt,grabs:d.lastGrab,time:g.time,
+           shelter:shelterAt(p)?.id,wall:ray.intersectObjects(g.world.candidates(ray),false).map(h=>h.distance),
+           state:g.state,queued:d.wantGrab};
+        }'''
+        print('Avant la saisie', guest.evaluate(probe), host.evaluate(probe), flush=True)
+        host.locator('#grapple').tap()
+        guest.wait_for_timeout(1800)
+        print('Après la saisie', guest.evaluate(probe), host.evaluate(probe), flush=True)""")
+          p.write_text(s)
           PY
-      - name: Exécuter le test des deux salons publics
-        run: python tools/check_public_rooms.py
+          python3 tools/check_public_rooms.py
