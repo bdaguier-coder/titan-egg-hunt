@@ -122,7 +122,7 @@ function makeGeometry(mesh, part, profile) {
 function applyMaterial(mesh, profile, library) {
  const mat = mesh.material = mesh.material.clone();
  if (mat.name === 'Skin') {
-  mat.color.set(profile.skin);
+  mat.color.set(profile.skin).multiplyScalar(profile.tint??1);
   mat.vertexColors = true;
   mat.roughness = profile.roughness;
   mat.normalScale.setScalar(.85);

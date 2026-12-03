@@ -25,12 +25,12 @@ export class TitanDiagnostics {
  start(){
   const g=this.game;
   if(g.duel.active||g.state!=='playing')return;
-  g.start(g.selected,0);
+  g.start(g.selected,0,'patrol-test');
   this.running=true;this.titanId=0;this.stage='street';this.started=g.time;
   const t=g.titans[0],n=g.city.people[0];this.resident=n;
   this.place(t.pos,0,49);this.place(n.p,0,56.6);n.mode='walk';
   n.workNext=Infinity;n.refugeAt=Infinity;n.escapeGoal=null;
-  t.actor.root.rotation.y=0;t.path=[t.pos.clone()];resetBehavior(t);
+  t.actor.root.rotation.y=0;t.path=[t.pos.clone()];resetBehavior(t,{});
   this.place(g.player.root.position,4.4,57.4);g.pitch=.12;this.look(t);g.updateCamera(.016,true);
   g.titanRuntime.reindexAt=0;
  }
@@ -76,7 +76,7 @@ export class TitanDiagnostics {
   this.place(t.pos,spawn.x,spawn.z);this.place(n.p,outside.x,outside.z);n.mode='flee';n.workNext=Infinity;
   n.refuge={house,side,door:this.place(n.p.clone(),door.x,door.z),inside:this.place(n.p.clone(),inside.x,inside.z),entering:false};
   t.pos.y=terrain(t.pos.x,t.pos.z);t.actor.root.rotation.y=Math.atan2(door.x-spawn.x,door.z-spawn.z);
-  t.path=[t.pos.clone()];t.route=null;resetBehavior(t);
+  t.path=[t.pos.clone()];t.route=null;resetBehavior(t,{});
   // Place the observer to the side of the approach, with both the doorway and the Titan in view.
   const dx=door.x-spawn.x,dz=door.z-spawn.z,d=Math.hypot(dx,dz);
   this.place(g.player.root.position,(spawn.x+door.x)/2+dz/d*9,(spawn.z+door.z)/2-dx/d*9);

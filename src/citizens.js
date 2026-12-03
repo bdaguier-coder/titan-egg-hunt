@@ -192,7 +192,7 @@ export class Citizens{
   if(n.id%6===0&&g.time>(n.stepAt??0)){this.spatial('run',n.p);n.stepAt=g.time+.58;}
   return true;
  }
- poseAttacks(){
+ poseAttacks(simulate){
   const g=this.g;
   for(const t of g.titans){
    const n=g.invasion.active?t.resident:this.people.find(n=>n.held===t);
@@ -200,7 +200,7 @@ export class Citizens{
     if(n&&(!g.duel.active||g.duel.role==='human'))this.release(n,false);
     continue;
    }
-   if(n&&g.invasion.active){g.invasion.pose(t,n);continue;}
+   if(n&&g.invasion.active){g.invasion.pose(t,n,simulate);continue;}
    const a=t.behavior.attack,manual=t.attackUntil>g.time;
    if(!a&&!manual&&!n&&t.behavior.state!=='inspect')continue;
    if(!t.actor.model.visible&&t.pos.distanceTo(g.camera.position)>42&&!n)continue;
@@ -300,7 +300,7 @@ export class Citizens{
    }
   }
   if(!simulate)this.debt=0;
-  this.poseAttacks();
+  this.poseAttacks(simulate);
   this.chips.count=0;
   for(const f of this.fragments){
    if(f.life<=0)continue;f.life-=dt;f.v.y-=9.8*dt;f.p.addScaledVector(f.v,dt);
@@ -353,11 +353,11 @@ export class Citizens{
   }
   for(const {batch} of this.parts){batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;}
  }
- packet(){return {attacks:this.g.titanRuntime.attacks,grabs:this.g.titanRuntime.grabs,s:this.sounds.splice(0),n:this.people.map(n=>[Math.round(n.p.x*10),Math.round(n.p.y*10),Math.round(n.p.z*10),Math.round(n.yaw*10),n.dead?0:n.mode==='walk'?1:n.mode==='hide'?2:3,n.held?.id??-1,n.activity]),b:this.g.world.buildings.filter(b=>b.damage).map(b=>[b.id,b.damage])};}
+ packet(){return {attacks:this.g.titanRuntime.attacks,grabs:this.g.titanRuntime.grabs,s:this.sounds.splice(0),n:this.people.map(n=>[Math.round(n.p.x*10),Math.round(n.p.y*10),Math.round(n.p.z*10),Math.round(n.yaw*10),n.dead?0:n.mode==='walk'?1:n.mode==='hide'?2:3,n.held?.id??-1,n.activity,Math.round((n.consumeScale??1)*100),n.held?Math.round((this.g.time-n.start)*10):0]),b:this.g.world.buildings.filter(b=>b.damage).map(b=>[b.id,b.damage])};}
  apply(m){if(!Array.isArray(m.n)||m.n.length!==this.people.length)return;
   this.g.titanRuntime.attacks=m.attacks??0;this.g.titanRuntime.grabs=m.grabs??0;
   for(const [kind,x,z] of m.s||[])if(["step","cry","wire","run"].includes(kind))this.spatial(kind,{x,z},false);
-  m.n.forEach(([x,y,z,r,s,h,activity],i)=>{const n=this.people[i];n.p.set(x/10,y/10,z/10);n.activity=activity||0;n.yaw=r/10;n.dead=!s;n.mode=['','walk','hide','flee'][s];const held=h>=0?this.g.titans[h]:null;if(held&&held!==n.held){n.origin=n.p.clone();n.start=this.g.time;}n.held=held;});
+  m.n.forEach(([x,y,z,r,s,h,activity,scale,heldAge],i)=>{const n=this.people[i];n.p.set(x/10,y/10,z/10);n.activity=activity||0;n.consumeScale=(scale??100)/100;n.yaw=r/10;n.dead=!s;n.mode=['','walk','hide','flee'][s];const held=h>=0?this.g.titans[h]:null;if(held&&held!==n.held){n.origin=n.p.clone();n.gripHeight=n.job===3?.69:.96;n.start=this.g.time-(heldAge??0)/10;n.struggle=n.id%3;}if(n.held&&n.held!==held&&n.held.resident===n){n.held.resident=null;n.held.jaw?.open(0);}n.held=held;if(held)held.resident=n;});
   for(const [id,stage] of m.b??[]){const b=this.g.world.buildings[id];if(b&&Number.isInteger(stage)&&stage>(b.damage??0)&&stage<=4){this.g.world.damage(b,stage);this.impact(b);}}
  }
 }

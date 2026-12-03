@@ -5,32 +5,29 @@ import {StreetRoutes} from './navigation.js';
 import {collide,shelterAt} from './world.js';
 import {distance,titanStagger} from './titan-behavior.js';
 import {prepareJaw,jawAt,smooth,BITE_TIME} from './capture.js';
+import {advanceGait} from './titan-gait.js';
 
 const at=(x,z)=>new Vector3(x,terrain(x,z),z);
 const lanes=[0,-5,5,-2.5,2.5,-8,8];
 const CUT=BITE_TIME+.34;
-export function invasionRoster(capacity,{software=false,safe=false,mobile=false}={}){
- const incoming=software||safe?5:capacity+1;
- return {incoming,limit:software||safe?7:mobile?Math.min(11,capacity+4):Math.min(16,capacity+6)};
-}
-
 export class Invasion {
  constructor(game){
   this.g=game;this.routes=new StreetRoutes(OUTER_LIMIT,collide);this.active=false;
   this.hud=document.getElementById('invasion-status');
  }
  configure(mode){
-  this.active=mode!=='survival';this.testing=mode==='breach-test';
+  this.active=mode!=='patrol-test'&&mode!=='menu';this.testing=mode==='breach-test';
+  this.featured=this.testing||mode==='invasion';
   this.g.world.setBreach(this.active);
-  this.hud.hidden=!this.active;
+  this.hud.hidden=!this.featured;
   this.routes.invalidate();
  }
  begin(){
   const g=this.g;
-  this.started=g.time;this.entered=0;this.eaten=0;this.saved=0;this.witnesses=0;this.blocked=0;this.escorted=0;this.nextWave=g.time+7;
+  this.started=g.time;this.entered=0;this.eaten=0;this.saved=0;this.witnesses=0;this.blocked=0;this.escorted=0;
   this.cameraPosition=null;this.cameraTitan=null;this.cameraVictim=null;this.showUntil=Infinity;this.observe=this.testing;this.slow=0;
-  this.roster=invasionRoster(g.titanCapacity,{software:g.software,safe:g.safeMode,mobile:g.mobile});
   for(const t of g.titans)this.placeTitan(t);
+  if(!this.featured)return;
   const crowd=this.testing?18:30;
   for(let i=0;i<crowd;i++){
    const n=g.city.people[i],p=i===0?at(0,BREACH_Z+17):at(lanes[i%lanes.length],BREACH_Z+24+Math.floor(i/7)*5+i%3);
@@ -48,26 +45,38 @@ export class Invasion {
   this.status();
  }
  placeTitan(t){
-  const lane=this.testing&&t.id>0?-2.5-(t.id-1)%4*1.6:lanes[t.id%lanes.length],rank=Math.floor(t.id/lanes.length);
-  const start=at(lane*1.6,BREACH_Z-7-(t.id===0?0:12+t.id%4*3)-rank*5);
-  t.pos.copy(start);
-  t.approach=[at(lane,BREACH_Z-4),at(lane,BREACH_Z+6)];
-  t.path=[at(lane,BREACH_Z+20+t.id%4*8),at(lane*.6,BREACH_Z+53),at(-lane,BREACH_Z+32)];
-  t.actor.root.rotation.y=0;t.role='entrant';t.route=null;
-  t.entryAt=this.testing&&t.id>0?this.started+4.85+(t.id%3)*.35:this.g.time;
+  const column=t.id%lanes.length,rank=Math.floor(t.id/lanes.length);
+  const lane=this.testing&&t.id>0&&t.id<8?-2.5-(t.id-1)%4*1.6:lanes[column];
+  const stagingDepth=rank*1.38;
+  const wide=rank>0&&(column>0||rank%3>0);
+  const startX=wide?(lane||((rank%2)*2-1)*3)*(2.2+rank%3*1.13):lane*1.40;
+  t.pos.copy(at(startX,BREACH_Z-7-stagingDepth-(t.id===0?0:8+t.id%4*2)));
+  t.approach=[at(lane,BREACH_Z-4),at(lane,BREACH_Z+7)];
+  const side=t.id%2===0?1:-1,depth=72+(t.id%6)*25;
+  t.path=[at(lane*.55,BREACH_Z+32),at(lane*.27,BREACH_Z+depth),
+   at(side*(16+(t.id%5)*8),BREACH_Z+depth+29),
+   at(side*(24+(t.id%4)*16),BREACH_Z+depth+63),at(side*8,BREACH_Z+depth+83)];
+  t.actor.root.rotation.y=0;t.role='entrant';t.route=null;t.transit=true;
+  const wave=Math.floor(t.id/7);
+  t.entryAt=this.started+wave*(this.testing?1.8:3.75)+column*(this.testing?.20:.56);
+  if(this.testing&&t.id>0)t.entryAt+=4.65;
  }
  entry(t,dt){
   if(t.role!=='entrant')return false;
   const g=this.g;
-  if(g.time<t.entryAt){t.actor.setAnimation('idle_look');g.animateTitan(t,dt);return true;}
-  if(g.grappling?.target.titan===t&&['climb','mounted'].includes(g.grappling.phase))return true;
-  if(t.behavior.state==='react-hit'&&t.behavior.until>g.time){t.actor.setAnimation('idle');g.animateTitan(t,dt);return true;}
+  if(g.time<t.entryAt||g.grappling?.target.titan===t&&['climb','mounted'].includes(g.grappling.phase)||
+    t.behavior.state==='react-hit'&&t.behavior.until>g.time){
+   t.actor.setAnimation('idle_look');
+   advanceGait(t,dt,0);
+   return true;
+  }
   let goal=t.approach[0];
   if(distance(t.pos,goal)<1){t.approach.shift();goal=t.approach[0];}
   if(!goal){t.role='inside';t.route=null;t.behavior.next=0;this.entered++;this.status();return false;}
   const moving=g.moveTitan(t,goal,dt,true);
-  t.actor.setAnimation(moving?'run':'idle',.78+t.id%4*.11);g.animateTitan(t,dt);
-  if(moving&&g.time>(t.entryStep??0)){
+  t.actor.setAnimation(moving?'run':'idle',.78+t.id%4*.11);
+  advanceGait(t,dt,moving?t.movedSpeed*dt:0);
+  if(moving&&t.inView&&t.viewDistance<48&&g.time>(t.entryStep??0)){
    g.city.spatial('step',t.pos);g.kickDust(t);t.entryStep=g.time+.48;
   }
   return true;
@@ -75,12 +84,7 @@ export class Invasion {
  tick(dt){
   const g=this.g;
   this.slow=g.fps<(g.mobile?24:29)?this.slow+dt:Math.max(0,this.slow-dt*2);
-  if(g.time>=this.nextWave&&g.titans.length<this.roster.limit){
-   const ready=this.testing||this.slow<1;
-   this.nextWave=g.time+(ready?5:3);
-   if(ready){const t=g.addInvasionTitan();if(t)this.placeTitan(t);}
-  }
-  this.status();
+  if(this.featured)this.status();
  }
  status(){
   const text=`Brèche nord · ${this.entered} entrés · ${this.eaten} victimes · ${this.saved} sauvés`;
@@ -117,19 +121,20 @@ export class Invasion {
   if(t.behavior.attack)t.behavior.attack.endAt=n.start+CUT+.4;
   this.witness(n,t,17);
  }
- pose(t,n){
+ pose(t,n,simulate=true){
   const g=this.g,a=t.actor,ct=g.time-n.start,h=t.height;
-  a.update(0,g.time);
+  const close=distance(t.pos,g.camera.position)<29&&(t.inView||this.observe&&t===this.cameraTitan);
+  if(!simulate&&!close)return;
+  if(close){a.ensure();t.lastDetailed=g.time;a.setLOD(0);a.update(0,g.time);}
   const up=smooth(ct/1.12),bend=(1-up)*.8;
   const pelvis=a.bones.pelvis;
-  if(pelvis){
+  if(close&&pelvis){
    const parent=pelvis.parent,delta=new Vector3(0,-h*.23*bend,0);
    delta.applyQuaternion(parent.getWorldQuaternion(pelvis.quaternion.clone()).invert()).divide(parent.getWorldScale(new Vector3()));
    pelvis.position.add(delta);
   }
-  a.bones.spine_02?.rotateX(.52*bend);
-  a.bones.spine_03?.rotateX(.19*bend);
-  const close=distance(t.pos,g.camera.position)<38;
+  if(close){a.bones.spine_02?.rotateX(.52*bend);a.bones.spine_03?.rotateX(.19*bend);}
+
   const opening=jawAt(ct);
   const forward=new Vector3(Math.sin(a.root.rotation.y),0,Math.cos(a.root.rotation.y));
   const mouth=t.pos.clone().add(new Vector3(0,h*.88,0)).addScaledVector(forward,h*.11);
@@ -144,9 +149,12 @@ export class Invasion {
   const feed=smooth((ct-1.42)/(BITE_TIME-1.42));
   const wrist=mouth.clone().addScaledVector(forward,.30).add(new Vector3(0,-.37,0));
   torso.lerp(wrist,feed);
-  a.reach(torso);
-  for(const name of ['index_01_r','middle_01_r','ring_01_r','pinky_01_r'])a.bones[name]?.rotateX(.56*smooth(ct/.4));
-  const grip=a.point('hand_r');
+  if(close){
+   a.reach(torso);
+   for(const name of ['index_01_r','middle_01_r','ring_01_r','pinky_01_r'])a.bones[name]?.rotateX(.56*smooth(ct/.4));
+  }
+  if(!simulate)return;
+  const grip=close?a.point('hand_r'):torso;
   const swallow=smooth((ct-BITE_TIME)/(CUT-BITE_TIME));
   n.consumeScale=1-.92*swallow;
   const hold=grip.add(new Vector3(0,-n.gripHeight,0)).lerp(mouth,swallow);

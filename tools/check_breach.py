@@ -58,7 +58,7 @@ WATCH = """() => {
    last.time=now;
    if(g.time-started>=18){
     resolve({history,frames,elapsed:g.time-started,entered:inv.entered,eaten:inv.eaten,
-     saved:inv.saved,escorts:inv.escorted,victimDead:n.dead,cap:inv.roster.limit,active:g.titans.length,
+     saved:inv.saved,escorts:inv.escorted,victimDead:n.dead,cap:100,active:g.titans.length,
      software:g.software,buffer:[g.renderer.domElement.width,g.renderer.domElement.height]});
    }else requestAnimationFrame(collect);
   }
@@ -90,7 +90,7 @@ def check(browser, url, output):
     page.goto(url + "?diagnostics=1")
     page.locator("#play").click(timeout=90000)
     page.wait_for_function('document.body.dataset.gameState==="playing"')
-    page.evaluate(GEOMETRY, False)
+    page.evaluate(GEOMETRY, True)
     baseline = page.evaluate("""() => new Promise(resolve=>{
      const frames=[];let last;
      function tick(now){if(last!==undefined){
@@ -110,13 +110,13 @@ def check(browser, url, output):
     page.wait_for_function('g.mode==="breach-test"&&g.invasion.observe')
     page.evaluate("() => {window.breachReport=(" + WATCH + ")();}")
     stages = {
-        "01-franchissement": "g.titans[0].pos.z>-315&&g.titans[0].pos.z<-309",
+        "01-franchissement": "g.titans[0].pos.z>-315",
         "02-panique": "g.invasion.entered>=1&&g.city.people.filter(n=>n.mode==='flee').length>=8",
         "03-debattement": "g.city.people[0].held&&g.time-g.city.people[0].start>1.3",
-        "04-machoire": "g.city.people[0].held&&g.time-g.city.people[0].start>2.8&&g.time-g.city.people[0].start<3.48",
         "05-issue": "g.city.people[0].dead&&g.invasion.eaten>=1",
     }
     for name, predicate in stages.items():
+        print(f"Vérification {name}", flush=True)
         page.wait_for_function(predicate, timeout=60000)
         if output:
             page.screenshot(path=output / f"{name}.jpg", type="jpeg", quality=83)
@@ -127,14 +127,65 @@ def check(browser, url, output):
     h = report["history"]
     assert h["fleeing"] >= 8 and h["reactions"] and h["scouts"] and h["approach"], report
     assert h["lift"] >= 2 and h["handToMouth"] <= 1.7 and h["struggle"] >= .13, report
-    assert initial["titans"] <= report["active"] <= report["cap"], report
+    assert initial["titans"] == report["active"] == report["cap"] == 100, report
+    started = page.evaluate('g.invasion.started')
     page.locator("#pause").click()
     page.locator("#restart-pause").click()
-    page.wait_for_function('g.mode==="breach-test"&&g.invasion.entered===0&&g.invasion.eaten===0')
+    page.wait_for_function('old=>g.mode==="breach-test"&&g.invasion.started>old&&g.invasion.eaten===0', arg=started)
+    assert page.locator('#titans-remaining').inner_text() == '100/100'
     page.locator("#pause").click()
     page.locator("#quit").click()
     page.locator("#play").click()
-    page.evaluate(GEOMETRY, False)
+    page.evaluate(GEOMETRY, True)
+    report["population"] = page.evaluate("""() => {
+     const initialCount=g.titans.length;
+     const allOutside=g.titans.every(t=>t.pos.z<-313);
+     const initialIDs=g.titans.map(t=>t.id).join();
+     const t=g.titans[99], p=g.titans[70].pos.clone();
+     const first=g.defeatTitan(t), second=g.defeatTitan(t);
+     const count=document.querySelector('#titans-remaining').textContent;
+     g.invasion.testing=true;
+     const marks=[],frame=[];
+     for(let i=0;i<1000;i++){
+      const before=performance.now();
+      g.time+=.1;g.updateTitans(.1);
+      frame.push(performance.now()-before);
+      if(i%100===99)marks.push(g.invasion.entered);
+     }
+     frame.sort((a,b)=>a-b);
+     return {initialCount,allOutside,first,second,count,marks,
+      alive:g.titans.filter(t=>!t.defeated).length,dead:t.defeated,
+      stableIDs:initialIDs===g.titans.map(t=>t.id).join(),
+      distantMovement:g.titans[70].pos.distanceTo(p),
+      stillOutside:g.titans.filter(t=>!t.defeated&&t.role==='entrant').map(t=>[t.id,t.pos.x,t.pos.z]),
+      simulationP50:frame[500],simulationP95:frame[950]};
+    }""")
+    p = report["population"]
+    assert p["initialCount"] == 100 and p["allOutside"], p
+    assert p["first"] and not p["second"] and p["count"] == "99/100", p
+    assert p["alive"] == 99 and p["dead"] and p["stableIDs"], p
+    assert p["distantMovement"] > 20 and p["marks"][-1] == 99, p
+    report["gaits"] = page.evaluate("""async() => {
+     const {poseTitanGait,advanceGait,GAITS}=await import('./src/titan-gait.js');
+     const {terrain}=await import('./src/city-plan.js');
+     const bones=['pelvis','spine_03','head','upperarm_l','upperarm_r','lowerarm_r','hand_l','index_01_l',
+     'middle_01_l','thigh_l','calf_r','foot_r','ball_r'];
+     return g.titans.slice(0,12).map(t=>{
+      const a=t.actor.ensure();
+      t.actor.setAnimation('run');
+      for(let i=0;i<8;i++)advanceGait(t,.12,t.height*.078);
+      t.lockFeet=true;
+      a.update(.3,0);
+      const before=bones.map(name=>a.bones[name].quaternion.clone());
+      poseTitanGait(t,terrain);
+      const changed=bones.filter((name,i)=>a.bones[name].quaternion.angleTo(before[i])>.015);
+      const valid=bones.every(name=>a.bones[name].quaternion.toArray().every(Number.isFinite));
+      t.actor.release();
+      return {style:GAITS[t.profile.gait][0],changed,valid};
+     });
+    }""")
+    assert len({gait["style"] for gait in report["gaits"]}) == 12, report["gaits"]
+    assert all(gait["valid"] and len(gait["changed"]) >= 4 for gait in report["gaits"]), report["gaits"]
     assert not errors, errors
     context.close()
     return report

@@ -1,5 +1,7 @@
 # Titan Egg Hunt 3.4 — Breach Engine
 
+Ce document décrit la première livraison de la brèche. Les règles de population, les mesures et la compatibilité des parties courantes figurent dans [Titan Invasion Engine](TITAN_INVASION.md).
+
 ## Jouer
 
 Choisir **Solo — Invasion** ou ouvrir [la partie Invasion](https://bdaguier-coder.github.io/titan-egg-hunt/?mode=invasion). On commence près de la muraille nord, avec le harnais et 30 tirs. On peut continuer à récolter les 36 œufs, se mettre à couvert, attaquer les Titans et survivre jusqu’au signal. Les résultats d’Invasion sont propres à la partie. Le classement local reste celui de Survie.

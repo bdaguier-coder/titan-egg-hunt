@@ -1,5 +1,7 @@
 # Titan Egg Hunt 3.3 — Titan Factory
 
+Les chiffres ci-dessous décrivent la version 3.3. La population et les limites de rendu actuelles figurent dans [Titan Invasion Engine](TITAN_INVASION.md).
+
 ## Fabrication
 
 Le catalogue éditable se trouve dans `tools/titan_factory/titans.json`. Chaque entrée porte un identifiant stable, un nom, une taille en mètres, une vitesse de chasse en mètres par seconde, une description, une coiffure, des couleurs et des mesures anatomiques. `mass`, `jaw`, `nose`, `cheeks`, `eyes`, `ear`, `lips` et `asymmetry` varient autour de zéro. `muscle` et `age` vont de 0 à 1. `width`, `depth`, `legs`, `arms` et `skull` sont des facteurs centrés sur 1. `shoulders` et `stoop` expriment des déplacements dans les unités du modèle anatomique, avant passage à la taille du Titan. `surface` sélectionne des variations de peau déterministes et `roughness` règle la rugosité PBR.

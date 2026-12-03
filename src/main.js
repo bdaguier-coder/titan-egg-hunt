@@ -26,7 +26,7 @@ function showResults(result){if(game.duel?.active){
  $('result-eyebrow').textContent='CHASSE À DEUX';$('result-emblem').innerHTML=crest;$('result-score').textContent=result.score;$('result-eggs').textContent=result.eggs;$('result-time').textContent=formatTime(result.seconds);
  $('result-best').textContent='—';$('medal').textContent='';$('storage-note').textContent='Duel terminé';$('results').classList.remove('hidden');return;
  }
- if(game.invasion.active){
+ if(game.invasion.featured){
   $('result-eyebrow').textContent='INVASION · BRÈCHE NORD';
   $('result-title').textContent=result.won?'Tu as survécu à l’invasion':'L’invasion t’a rattrapée';
   $('result-message').textContent=`${game.invasion.entered} Titans entrés · ${game.invasion.saved} habitants libérés`;
