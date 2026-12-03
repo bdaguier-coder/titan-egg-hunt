@@ -103,9 +103,14 @@ def check(browser, url, output):
     page.locator("#invasion-menu").click()
     page.wait_for_function('g.mode==="invasion"&&g.state==="playing"')
     page.evaluate(GEOMETRY, True)
-    page.wait_for_function('g.invasion.entered>=1', timeout=45000)
+    assert page.locator(".menu-nav .primary").get_attribute("id") == "invasion-menu"
+    page.wait_for_function("g.invasion.opening && g.titans.filter(t=>t.inView).length >= 18")
+    if output:
+        page.screenshot(path=output / "00-ouverture.jpg", type="jpeg", quality=83)
+    page.wait_for_function("g.invasion.entered>=12", timeout=45000)
+    page.wait_for_function("g.titans.some(t=>t.inView && t.resident)", timeout=45000)
     initial = page.evaluate('({titans:g.titans.length,gear:g.supplies.equipped,gas:g.supplies.gas})')
-    assert initial["gear"] and initial["gas"] == 30, initial
+    assert initial["titans"] == 100 and initial["gear"] and initial["gas"] == 30, initial
     page.locator("#titan-diagnostics button").filter(has_text="Tester l’invasion").click()
     page.wait_for_function('g.mode==="breach-test"&&g.invasion.observe')
     page.evaluate("() => {window.breachReport=(" + WATCH + ")();}")
