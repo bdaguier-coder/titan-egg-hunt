@@ -1,6 +1,10 @@
 # Feuille de route de Titan Egg Hunt
 
-## Breach Engine 3.4
+## Titan Invasion Engine 3.4
+
+Chaque partie crée 100 Titans persistants, dont les groupes attendant à l’extérieur de la muraille. La brèche nord ouvre la progression vers les quartiers. Un compteur partagé suit les éliminations. Douze démarches et les morphologies de Titan Factory différencient les individus. La simulation continue en dehors du champ de la caméra. Voir [architecture, contrôles et mesures](TITAN_INVASION.md).
+
+## Breach Engine 3.4 · état précédent
 
 Solo Invasion ouvre la muraille nord aux vagues de Titans. La population panique, cherche refuge et réagit aux captures. Les éclaireurs peuvent intervenir pendant une saisie ou escorter les fuyards. Le test rapide cadre l’entrée puis la capture et la morsure. Voir [Breach Engine](BREACH_ENGINE.md) pour les accès directs, les limites et la validation.
 

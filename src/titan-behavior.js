@@ -18,12 +18,12 @@ export class SpatialActors {
     for(const actor of this.cells.get(x+','+z)??[])if(distance(actor.pos,p)<=r)yield actor;
  }
 }
-export function resetBehavior(t){
+export function resetBehavior(t,disposition=t.profile?.disposition){
  const i=t.id;
  t.behavior={
   state:'explore',until:0,next:0,target:null,goal:null,last:null,keepUntil:0,attack:null,blocked:0,heard:0,
   profile:{range:30+i%5*4,hearing:15+i%4*5,persistence:4+i%4*1.6,curiosity:1.2+i%3*.55,
-   aggression:.85+i%3*.17,pace:.9+i%4*.075}
+   aggression:.85+i%3*.17,pace:.9+i%4*.075,...disposition}
  };
 }
 export function titanStagger(t,time){

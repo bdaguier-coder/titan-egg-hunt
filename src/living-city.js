@@ -206,7 +206,7 @@ export class LivingCity{
    if(e.p.distanceTo(neck)<2.1){
     if(e.order!=='attack'&&!t.scoutHitAt){t.scoutHitAt=g.time;titanStagger(t,g.time);g.city.spatial('wire',e.p);return;}
     if(e.order!=='attack'&&g.time-t.scoutHitAt<1.45)return;
-    t.defeated=true;t.fallTime=0;t.chasing=0;e.order=leader?'guard':'';g.city.spatial('wire',e.p);return;}
+    g.defeatTitan(t);e.order=leader?'guard':'';g.city.spatial('wire',e.p);return;}
    if(this.cable(e,neck,dt))return;
    this.move(e,t.pos,4.7,dt);return;
   }

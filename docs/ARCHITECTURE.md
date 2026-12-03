@@ -1,5 +1,7 @@
 # Architecture
 
+[Population persistante de 100 Titans, rendu et réplication](TITAN_INVASION.md).
+
 Application statique ES modules, Three.js r170 conservé dans `vendor`. Import map locale, GLTFLoader local, aucune dépendance CDN à l’exécution.
 
 | Module | Responsabilité |

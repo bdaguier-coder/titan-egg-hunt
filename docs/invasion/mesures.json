@@ -1,0 +1,269 @@
+{
+  "history": {
+    "fleeing": 18,
+    "scouts": 4,
+    "lift": 8.86652384637594,
+    "handToMouth": 0.4763887613474201,
+    "struggle": 0.2669057733572566,
+    "held": 24,
+    "reactions": 22,
+    "approach": 31
+  },
+  "elapsed": 18.249399999999895,
+  "entered": 38,
+  "eaten": 1,
+  "saved": 1,
+  "escorts": 14,
+  "victimDead": true,
+  "cap": 100,
+  "active": 100,
+  "software": true,
+  "buffer": [
+    691,
+    424
+  ],
+  "comparison": {
+    "survival": {
+      "fps": 12.0,
+      "triangles": 269112.0,
+      "calls": 169.0
+    },
+    "invasion": {
+      "fps": 5.5,
+      "triangles": 301898,
+      "calls": 112
+    }
+  },
+  "population": {
+    "initialCount": 100,
+    "allOutside": true,
+    "first": true,
+    "second": false,
+    "count": "99/100",
+    "marks": [
+      12,
+      32,
+      50,
+      67,
+      86,
+      99,
+      99,
+      99,
+      99,
+      99
+    ],
+    "alive": 99,
+    "dead": true,
+    "stableIDs": true,
+    "distantMovement": 161.44922676521816,
+    "stillOutside": [],
+    "simulationP50": 0.2999999999301508,
+    "simulationP95": 2.200000000069849
+  },
+  "gaits": [
+    {
+      "style": "Bras ouverts",
+      "changed": [
+        "pelvis",
+        "spine_03",
+        "head",
+        "upperarm_l",
+        "upperarm_r",
+        "lowerarm_r",
+        "hand_l",
+        "index_01_l",
+        "middle_01_l",
+        "thigh_l",
+        "calf_r"
+      ],
+      "valid": true
+    },
+    {
+      "style": "Mains lev\u00e9es",
+      "changed": [
+        "pelvis",
+        "spine_03",
+        "head",
+        "upperarm_l",
+        "upperarm_r",
+        "lowerarm_r",
+        "hand_l",
+        "index_01_l",
+        "middle_01_l",
+        "calf_r",
+        "foot_r"
+      ],
+      "valid": true
+    },
+    {
+      "style": "D\u00e9sarticul\u00e9",
+      "changed": [
+        "pelvis",
+        "spine_03",
+        "head",
+        "upperarm_l",
+        "upperarm_r",
+        "lowerarm_r",
+        "hand_l",
+        "index_01_l",
+        "middle_01_l",
+        "thigh_l",
+        "foot_r",
+        "ball_r"
+      ],
+      "valid": true
+    },
+    {
+      "style": "Arqu\u00e9",
+      "changed": [
+        "pelvis",
+        "spine_03",
+        "head",
+        "upperarm_l",
+        "upperarm_r",
+        "lowerarm_r",
+        "hand_l",
+        "index_01_l",
+        "middle_01_l",
+        "thigh_l",
+        "calf_r"
+      ],
+      "valid": true
+    },
+    {
+      "style": "Quadrup\u00e8de",
+      "changed": [
+        "pelvis",
+        "spine_03",
+        "head",
+        "upperarm_l",
+        "upperarm_r",
+        "lowerarm_r",
+        "hand_l",
+        "index_01_l",
+        "middle_01_l",
+        "thigh_l",
+        "calf_r",
+        "foot_r"
+      ],
+      "valid": true
+    },
+    {
+      "style": "Sprinteur",
+      "changed": [
+        "pelvis",
+        "spine_03",
+        "head",
+        "upperarm_l",
+        "upperarm_r",
+        "lowerarm_r",
+        "hand_l",
+        "thigh_l",
+        "calf_r"
+      ],
+      "valid": true
+    },
+    {
+      "style": "Bondissant",
+      "changed": [
+        "pelvis",
+        "spine_03",
+        "head",
+        "upperarm_l",
+        "upperarm_r",
+        "lowerarm_r",
+        "hand_l",
+        "index_01_l",
+        "middle_01_l",
+        "thigh_l",
+        "foot_r",
+        "ball_r"
+      ],
+      "valid": true
+    },
+    {
+      "style": "Nonchalant",
+      "changed": [
+        "pelvis",
+        "spine_03",
+        "head",
+        "upperarm_l",
+        "upperarm_r",
+        "lowerarm_r",
+        "hand_l",
+        "index_01_l",
+        "middle_01_l",
+        "thigh_l",
+        "calf_r"
+      ],
+      "valid": true
+    },
+    {
+      "style": "Asym\u00e9trique",
+      "changed": [
+        "pelvis",
+        "spine_03",
+        "head",
+        "upperarm_l",
+        "upperarm_r",
+        "hand_l",
+        "index_01_l",
+        "middle_01_l",
+        "thigh_l",
+        "calf_r",
+        "foot_r"
+      ],
+      "valid": true
+    },
+    {
+      "style": "Pench\u00e9",
+      "changed": [
+        "pelvis",
+        "spine_03",
+        "head",
+        "upperarm_l",
+        "upperarm_r",
+        "lowerarm_r",
+        "hand_l",
+        "thigh_l",
+        "calf_r"
+      ],
+      "valid": true
+    },
+    {
+      "style": "Oscillant",
+      "changed": [
+        "pelvis",
+        "spine_03",
+        "head",
+        "upperarm_l",
+        "upperarm_r",
+        "lowerarm_r",
+        "hand_l",
+        "index_01_l",
+        "middle_01_l",
+        "thigh_l",
+        "foot_r"
+      ],
+      "valid": true
+    },
+    {
+      "style": "Changeant",
+      "changed": [
+        "pelvis",
+        "spine_03",
+        "head",
+        "upperarm_l",
+        "upperarm_r",
+        "lowerarm_r",
+        "hand_l",
+        "index_01_l",
+        "middle_01_l",
+        "thigh_l",
+        "foot_r",
+        "ball_r"
+      ],
+      "valid": true
+    }
+  ]
+}
