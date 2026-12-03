@@ -3,9 +3,9 @@ const $=id=>document.getElementById(id);
 export function raceWinner(scores,dead){if(dead!=null)return 1-dead;return scores[0]===scores[1]?-1:Number(scores[1]>scores[0]);}
 export class Race{
  constructor(d){this.d=d;this.g=d.g;}
- start(eggs,count){
+ start(eggs,count,seed){
   const d=this.d,g=this.g;d.active=true;d.ended=false;d.last=0;d.citySent=0;this.index=Number(d.role==='runner');this.scores=[0,0];this.counts=[0,0];this.finished=false;this.remoteState=null;this.remoteInventory=null;
-  $('panel').classList.add('hidden');g.start(this.index);if(eggs)g.spawnEggs(eggs);for(const t of g.titans)if(t.id>=count){t.defeated=true;t.fallTime=2;t.actor.root.visible=false;}
+  $('panel').classList.add('hidden');g.start(this.index,seed);if(eggs)g.spawnEggs(eggs);for(const t of g.titans)if(t.id>=count){t.defeated=true;t.fallTime=2;t.actor.root.visible=false;}
   g.player.root.position.x=this.index?2:-2;
   this.other=g.players[1-this.index];this.other.root.visible=true;this.other.root.position.set(-g.player.root.position.x,0,49);this.other.gear.visible=false;
  }

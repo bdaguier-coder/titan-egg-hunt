@@ -40,3 +40,14 @@ Identité originale, sans logo, bande sonore, modèle extrait ou insignia offici
 | `paving-surface.webp` | [Poly Haven cobblestone_floor_04](https://polyhaven.com/a/cobblestone_floor_04) | [CC0-1.0](https://polyhaven.com/license) | Occlusion et rugosité 1K regroupées dans les canaux rouge et vert à 768 px |
 | `town-normal.webp` et `town-surface.webp` | Normales des cinq surfaces Poly Haven ci-dessus et dessins architecturaux du projet | CC0-1.0 | Atlas tangent, occlusion et rugosité générés par `tools/build_town_atlas.py` |
 | Ciel, nuages, ombres de contact et détails géométriques | Génération originale dans le code du jeu | MIT pour le code | Calcul local au chargement ou au rendu |
+
+## Titan Factory 3.3
+
+| Ressource | Provenance | Licence |
+|---|---|---|
+| Corps, articulations, dents, langue, yeux, sourcils, paupières, cheveux et shorts | Exports CC0 de CharacterCreator et de la bibliothèque système de MakeHuman déjà présents dans le dépôt | CC0-1.0, détaillée dans [les notes de licence upstream](LICENSE-NOTES.md) |
+| Déformations, textures de pores et variations de peau | Génération originale à partir de la configuration de Titan Factory et des exports précités | CC0-1.0 |
+| Meshoptimizer | Arseny Kapoulkine et contributeurs, utilisé à la fabrication des index de LOD | MIT |
+| Three.js | Dépendance locale existante dans `vendor/` | MIT |
+
+La texture de couleur et la normale de la peau proviennent du GLB partagé. Les trois cartes de cheveux supplémentaires sont redimensionnées en WebP à partir des exports CC0 existants. L’animation de capture réutilise le squelette et la géométrie des modèles du projet.

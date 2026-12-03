@@ -1,5 +1,9 @@
 # Feuille de route de Titan Egg Hunt
 
+## Titan Factory 3.3
+
+Vingt et un profils de Titans, un squelette et des animations partagés, quatre niveaux de détail et une galerie 3D accessible depuis le menu principal. Les parties sélectionnent leurs modèles à partir d’une graine commune en multijoueur. La population active dépend du profil matériel, jusqu’à dix Titans sur ordinateur. Voir [le système de production et sa validation](TITAN_FACTORY.md).
+
 ## Graphic Engine 3.2
 
 Cinq profils, résolution dynamique réversible, réglages accessibles depuis la pause, textures locales, relief du bâti, éclairage, ciel et visibilité de la ville retravaillés. Les 1 029 bâtiments, les Titans et les modes multijoueurs continuent à utiliser les systèmes de la 3.1. Voir [l’audit et les comparaisons](GRAPHIC-ENGINE.md).
