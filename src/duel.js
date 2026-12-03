@@ -98,9 +98,9 @@ export class Duel{
    let m;try{m=JSON.parse(e.data);}catch{return;}this.receive(m);};
  }
  peerReady(){if(['titan','runner'].includes(this.role))this.send({type:'ready',capacity:this.g.titans.length});}
- begin(){
+ begin(seed){
   const g=this.g;this.active=true;this.ended=false;this.last=0;this.citySent=0;this.intent={};this.wantGrab=false;this.lastGrab=0;this.arrows.clear();
-  $('panel').classList.add('hidden');g.start(g.settings.character);this.t=g.titans[0];
+  $('panel').classList.add('hidden');g.start(g.settings.character,seed);this.t=g.titans[0];
   for(const t of g.titans){t.defeated=t!==this.t;t.actor.root.visible=!t.defeated;}
   this.strikeTime=-3;this.t.stunnedUntil=0;this.t.pos.set(0,0,15);this.t.actor.root.rotation.y=0;document.body.dataset.role=this.role;
   if(this.role==='titan'){g.state='titan';g.yaw=Math.PI;g.player.root.visible=true;g.povGear.root.visible=false;
@@ -111,15 +111,15 @@ export class Duel{
   if(m.type==='city-action'&&this.active&&this.mode==='race'&&this.role==='human'){g.life.execute(1,m.id,m.cmd);return;}
   if(m.type==='city-reply'&&this.active&&this.role==='runner'&&typeof m.msg==='string'){g.life.say(m.msg.slice(0,200),!!m.voice);return;}
   if(this.mode==='race'){
-   if(m.type==='ready'&&this.role==='human'&&!this.active){const count=Math.min(g.titans.length,m.capacity||4);this.race.start(null,count);this.send({type:'start',eggs:g.eggs,count});return;}
-   if(m.type==='start'&&this.role==='runner'&&!this.active){this.race.start(m.eggs,m.count);return;}
+   if(m.type==='ready'&&this.role==='human'&&!this.active){const count=Math.min(g.titans.length,m.capacity||4);this.race.start(null,count);this.send({type:'start',eggs:g.eggs,count,seed:g.titanSeed});return;}
+   if(m.type==='start'&&this.role==='runner'&&!this.active){this.race.start(m.eggs,m.count,Number.isInteger(m.seed)?m.seed:0);return;}
    if(this.active)this.race.sync(m);
    if(!['quit','pause','resume','city'].includes(m.type))return;
   }
   if(m.type==='city'&&this.active&&this.role!=='human'){g.city.apply(m);g.life.apply(m.life);return;}
-  if(m.type==='ready'&&this.role==='human'&&!this.active){this.begin();this.send({type:'start',eggs:g.eggs,character:g.selected});return;}
+  if(m.type==='ready'&&this.role==='human'&&!this.active){this.begin();this.send({type:'start',eggs:g.eggs,character:g.selected,seed:g.titanSeed});return;}
   if(m.type==='start'&&this.role==='titan'&&!this.active&&Array.isArray(m.eggs)&&m.eggs.length===36){
-   this.begin();g.players.forEach(p=>p.root.visible=false);g.player=g.players[m.character===1?1:0];g.player.root.visible=true;g.spawnEggs(m.eggs);return;}
+   this.begin(Number.isInteger(m.seed)?m.seed:0);g.players.forEach(p=>p.root.visible=false);g.player=g.players[m.character===1?1:0];g.player.root.visible=true;g.spawnEggs(m.eggs);return;}
   if(!this.active)return;
   if(m.type==='quit'){this.lost();return;}
   if(m.type==='pause'&&['playing','titan'].includes(g.state)){g.pause(false);return;}
@@ -149,7 +149,7 @@ export class Duel{
   const cmd=this.shared?local:performance.now()-(this.inputAt||0)<800?this.intent:{},x=cmd.x||0,z=cmd.z||0,yaw=cmd.yaw||0;
   const moving=Math.hypot(x,z)>.05;
   const delta=new T.Vector3(x*Math.cos(yaw)-z*Math.sin(yaw),0,-x*Math.sin(yaw)-z*Math.cos(yaw)).clampLength(0,1);
-  const n=Math.max(1,Math.ceil(dt/.035));for(let i=0;i<n;i++){t.pos.addScaledVector(delta,(cmd.run?t.chaseSpeed:4.5)*dt/n);collide(t.pos,t.height*.085,true);t.pos.y=terrain(t.pos.x,t.pos.z);}
+  const n=Math.max(1,Math.ceil(dt/.035));for(let i=0;i<n;i++){t.pos.addScaledVector(delta,(cmd.run?t.chaseSpeed:4.5)*dt/n);collide(t.pos,t.radius,true);t.pos.y=terrain(t.pos.x,t.pos.z);}
   if(moving)t.actor.root.rotation.y=Math.atan2(delta.x,delta.z);
   else if(!this.shared)t.actor.root.rotation.y=yaw+Math.PI;
   if(moving&&g.time>(t.nextHeavyStep||0)){g.city.spatial('step',t.pos);t.nextHeavyStep=g.time+(cmd.run?.35:.8);}

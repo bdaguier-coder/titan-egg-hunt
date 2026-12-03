@@ -1,0 +1,128 @@
+[
+  {
+    "id": "le-belier", "name": "Le Bélier", "build": "Massif", "height": 11.8, "speed": 8.6,
+    "description": "Trapèzes hauts, thorax large, arcade lourde et front dégagé.",
+    "shape": {"mass":0.63,"muscle":1,"age":0.35,"width":1.24,"depth":1.21,"legs":0.94,"arms":1.07,"shoulders":0.041,"stoop":0.025,"skull":1.04,"jaw":0.93,"nose":0.54,"cheeks":0.53,"eyes":-0.5,"ear":0.25,"lips":-0.4,"asymmetry":0.28},
+    "hair": "short04", "hairColor": "#59483b", "skin": "#cfa68e", "iris": "#634839", "surface": "weathered", "roughness": 0.78
+  },
+  {
+    "id": "la-cigogne", "name": "La Cigogne", "build": "Élancé", "height": 14.6, "speed": 10.1,
+    "description": "Jambes interminables, nuque projetée, pommettes saillantes et mèches tombantes.",
+    "shape": {"mass":-0.93,"muscle":0.15,"age":0.75,"width":0.83,"depth":0.87,"legs":1.22,"arms":1.22,"shoulders":-0.06,"stoop":0.075,"skull":0.91,"jaw":-0.77,"nose":-0.51,"cheeks":0.91,"eyes":0.42,"ear":0.42,"lips":-0.65,"asymmetry":-0.44},
+    "hair": "bob02", "hairColor": "#26251f", "skin": "#c0aa9a", "iris": "#738475", "surface": "sallow", "roughness": 0.69
+  },
+  {
+    "id": "le-galet", "name": "Le Galet", "build": "Trapu", "height": 5.2, "speed": 10.4,
+    "description": "Jambes courtes et écartées, bras longs, crâne large et oreilles décollées.",
+    "shape": {"mass":0.93,"muscle":0.48,"age":0.57,"width":1.16,"depth":1.14,"legs":0.74,"arms":1.13,"shoulders":0.015,"stoop":0.005,"skull":1.19,"jaw":0.1,"nose":0.9,"cheeks":-0.5,"eyes":-0.3,"ear":0.88,"lips":0.52,"asymmetry":0.52},
+    "hair": "bald", "hairColor": "#362d29", "skin": "#b18a72", "iris": "#827747", "surface": "freckled", "roughness": 0.72
+  },
+  {
+    "id": "la-vigie", "name": "La Vigie", "build": "Longiligne", "height": 13.1, "speed": 10.7,
+    "description": "Dos droit, front étroit, bras longs et regard gris clair.",
+    "shape": {"mass":-0.67,"muscle":0.64,"age":0.21,"width":0.87,"depth":0.92,"legs":1.16,"arms":1.21,"shoulders":-0.018,"stoop":-0.021,"skull":0.93,"jaw":-0.49,"nose":0.18,"cheeks":0.64,"eyes":0.11,"ear":-0.26,"lips":-0.47,"asymmetry":-0.23},
+    "hair": "ponytail01", "hairColor": "#786349", "skin": "#d0aa93", "iris": "#819096", "surface": "ashen", "roughness": 0.76
+  },
+  {
+    "id": "le-fondeur", "name": "Le Fondeur", "build": "Colossal", "height": 15, "speed": 8.35,
+    "description": "Cage thoracique profonde, mains larges, pommettes basses et crâne rasé.",
+    "shape": {"mass":0.8,"muscle":0.94,"age":0.48,"width":1.22,"depth":1.23,"legs":0.91,"arms":1.2,"shoulders":0.046,"stoop":0.046,"skull":1.06,"jaw":0.74,"nose":0.73,"cheeks":-0.49,"eyes":-0.41,"ear":0.18,"lips":0.34,"asymmetry":0.15},
+    "hair": "bald", "hairColor": "#49382e", "skin": "#9f7461", "iris": "#796053", "surface": "weathered", "roughness": 0.82
+  },
+  {
+    "id": "la-grue", "name": "La Grue", "build": "Voûté", "height": 10.9, "speed": 9.3,
+    "description": "Tête projetée vers l’avant, épaules tombantes et nez fin.",
+    "shape": {"mass":-0.51,"muscle":0.34,"age":0.83,"width":0.93,"depth":0.89,"legs":1.06,"arms":1.16,"shoulders":-0.072,"stoop":0.096,"skull":1.04,"jaw":-0.63,"nose":-0.85,"cheeks":0.48,"eyes":0.54,"ear":0.18,"lips":-0.42,"asymmetry":-0.36},
+    "hair": "short02", "hairColor": "#a88a6d", "skin": "#c0a08a", "iris": "#74756a", "surface": "sallow", "roughness": 0.77
+  },
+  {
+    "id": "le-cendrier", "name": "Le Cendrier", "build": "Noueux", "height": 7.7, "speed": 10.5,
+    "description": "Bras secs, mâchoire avancée, sourcil dissymétrique et cheveux gris.",
+    "shape": {"mass":-0.59,"muscle":0.71,"age":0.9,"width":0.95,"depth":0.97,"legs":0.95,"arms":1.03,"shoulders":0.008,"stoop":0.044,"skull":0.97,"jaw":0.68,"nose":0.44,"cheeks":0.81,"eyes":-0.28,"ear":-0.12,"lips":-0.68,"asymmetry":-0.69},
+    "hair": "short04", "hairColor": "#a79e86", "skin": "#b9a493", "iris": "#635e48", "surface": "ashen", "roughness": 0.89
+  },
+  {
+    "id": "le-pilier", "name": "Le Pilier", "build": "Lourd", "height": 12.5, "speed": 8.8,
+    "description": "Jambes épaisses, poitrine profonde, cou droit et menton carré.",
+    "shape": {"mass":0.58,"muscle":0.87,"age":0.26,"width":1.13,"depth":1.26,"legs":1.02,"arms":0.96,"shoulders":0.026,"stoop":-0.025,"skull":1.01,"jaw":0.94,"nose":0.22,"cheeks":-0.12,"eyes":-0.22,"ear":-0.31,"lips":0.17,"asymmetry":0.11},
+    "hair": "short02", "hairColor": "#39291f", "skin": "#ac7c61", "iris": "#503f28", "surface": "weathered", "roughness": 0.8
+  },
+  {
+    "id": "la-fleche", "name": "La Flèche", "build": "Élancé", "height": 9.1, "speed": 11.4,
+    "description": "Tête fine, longues jambes, bras courts et grandes oreilles.",
+    "shape": {"mass":-0.78,"muscle":0.48,"age":0.12,"width":0.86,"depth":0.87,"legs":1.19,"arms":0.89,"shoulders":-0.042,"stoop":-0.017,"skull":0.89,"jaw":-0.58,"nose":-0.35,"cheeks":0.45,"eyes":0.35,"ear":0.84,"lips":-0.35,"asymmetry":0.32},
+    "hair": "short04", "hairColor": "#976d46", "skin": "#d8af91", "iris": "#506b5c", "surface": "freckled", "roughness": 0.68
+  },
+  {
+    "id": "le-talus", "name": "Le Talus", "build": "Ramassé", "height": 6.4, "speed": 8.9,
+    "description": "Buste basculé, hanches fortes, nez large et mâchoire ronde.",
+    "shape": {"mass":0.92,"muscle":0.24,"age":0.46,"width":1.13,"depth":1.17,"legs":0.82,"arms":1,"shoulders":0.012,"stoop":0.082,"skull":1.11,"jaw":0.25,"nose":0.88,"cheeks":-0.72,"eyes":-0.07,"ear":0.2,"lips":0.43,"asymmetry":-0.26},
+    "hair": "short02", "hairColor": "#685345", "skin": "#b58c70", "iris": "#796b4e", "surface": "sallow", "roughness": 0.8
+  },
+  {
+    "id": "la-lanterne", "name": "La Lanterne", "build": "Aérien", "height": 8.6, "speed": 11.5,
+    "description": "Grandes orbites, crâne allongé, épaules basses et silhouette nerveuse.",
+    "shape": {"mass":-0.72,"muscle":0.24,"age":0.32,"width":0.91,"depth":0.83,"legs":1.11,"arms":1.13,"shoulders":-0.055,"stoop":0.059,"skull":0.98,"jaw":-0.78,"nose":-0.64,"cheeks":0.82,"eyes":0.71,"ear":0.15,"lips":-0.2,"asymmetry":0.52},
+    "hair": "bald", "hairColor": "#514137", "skin": "#c5b7a3", "iris": "#99a19b", "surface": "ashen", "roughness": 0.72
+  },
+  {
+    "id": "le-marteau", "name": "Le Marteau", "build": "Athlétique", "height": 10.4, "speed": 10.3,
+    "description": "Nuque basse, épaules hautes, bras courts et arcade épaisse.",
+    "shape": {"mass":0.32,"muscle":0.99,"age":0.38,"width":1.16,"depth":1.14,"legs":0.96,"arms":0.91,"shoulders":0.07,"stoop":0.038,"skull":1.09,"jaw":0.78,"nose":0.35,"cheeks":0.18,"eyes":-0.54,"ear":0.06,"lips":0.1,"asymmetry":-0.31},
+    "hair": "short04", "hairColor": "#392e26", "skin": "#bd876b", "iris": "#805837", "surface": "weathered", "roughness": 0.81
+  },
+  {
+    "id": "le-renard", "name": "Le Renard", "build": "Sec", "height": 5.9, "speed": 11.5,
+    "description": "Front court, nez pointu, pommettes hautes et bras fins.",
+    "shape": {"mass":-0.56,"muscle":0.64,"age":0.22,"width":0.92,"depth":0.89,"legs":1.04,"arms":1.04,"shoulders":-0.028,"stoop":0.04,"skull":0.95,"jaw":-0.26,"nose":-0.49,"cheeks":0.95,"eyes":-0.2,"ear":0.12,"lips":-0.44,"asymmetry":0.64},
+    "hair": "ponytail01", "hairColor": "#785340", "skin": "#c89477", "iris": "#847041", "surface": "freckled", "roughness": 0.72
+  },
+  {
+    "id": "la-brume", "name": "La Brume", "build": "Voûté", "height": 11.6, "speed": 9.7,
+    "description": "Mèches longues, thorax étroit et yeux pâles sous des sourcils bas.",
+    "shape": {"mass":-0.58,"muscle":0.12,"age":0.69,"width":0.9,"depth":0.91,"legs":1.08,"arms":1.12,"shoulders":-0.048,"stoop":0.079,"skull":1.02,"jaw":-0.19,"nose":-0.26,"cheeks":0.62,"eyes":-0.12,"ear":-0.4,"lips":0.23,"asymmetry":-0.21},
+    "hair": "bob02", "hairColor": "#605b4c", "skin": "#c5a996", "iris": "#8b9b8c", "surface": "sallow", "roughness": 0.74
+  },
+  {
+    "id": "le-muret", "name": "Le Muret", "build": "Compact", "height": 4.4, "speed": 9.2,
+    "description": "Buste carré, mains proches des genoux et mâchoire évasée.",
+    "shape": {"mass":0.66,"muscle":0.79,"age":0.31,"width":1.16,"depth":1.08,"legs":0.77,"arms":1.17,"shoulders":0.031,"stoop":-0.018,"skull":1.08,"jaw":0.86,"nose":-0.13,"cheeks":-0.44,"eyes":-0.13,"ear":0.23,"lips":0.07,"asymmetry":0.39},
+    "hair": "short02", "hairColor": "#624833", "skin": "#ba876f", "iris": "#765e47", "surface": "weathered", "roughness": 0.86
+  },
+  {
+    "id": "le-silex", "name": "Le Silex", "build": "Anguleux", "height": 7.3, "speed": 10.9,
+    "description": "Crâne angulaire, lèvre fine, poitrine marquée et cou dégagé.",
+    "shape": {"mass":-0.15,"muscle":0.82,"age":0.61,"width":1.01,"depth":0.94,"legs":1.06,"arms":1.01,"shoulders":0.017,"stoop":-0.03,"skull":1.07,"jaw":0.37,"nose":0.56,"cheeks":0.78,"eyes":-0.44,"ear":-0.29,"lips":-0.76,"asymmetry":-0.5},
+    "hair": "bald", "hairColor": "#362a25", "skin": "#9f7d68", "iris": "#575d55", "surface": "ashen", "roughness": 0.74
+  },
+  {
+    "id": "la-maree", "name": "La Marée", "build": "Lourd", "height": 13.7, "speed": 8.7,
+    "description": "Dos puissant, visage rond, paupières lourdes et cheveux longs.",
+    "shape": {"mass":0.84,"muscle":0.63,"age":0.54,"width":1.18,"depth":1.22,"legs":0.93,"arms":0.94,"shoulders":0.002,"stoop":0.038,"skull":1.15,"jaw":0.41,"nose":0.46,"cheeks":-0.78,"eyes":-0.38,"ear":0.43,"lips":0.61,"asymmetry":-0.16},
+    "hair": "bob02", "hairColor": "#523c30", "skin": "#b5917d", "iris": "#6c7776", "surface": "freckled", "roughness": 0.79
+  },
+  {
+    "id": "le-roseau", "name": "Le Roseau", "build": "Longiligne", "height": 8.1, "speed": 11.6,
+    "description": "Buste étroit, jambes fines, menton fuyant et regard noisette.",
+    "shape": {"mass":-0.95,"muscle":0.14,"age":0.24,"width":0.82,"depth":0.88,"legs":1.14,"arms":1.09,"shoulders":-0.024,"stoop":0.018,"skull":0.9,"jaw":-0.91,"nose":-0.47,"cheeks":0.43,"eyes":0.18,"ear":0.38,"lips":-0.5,"asymmetry":0.29},
+    "hair": "ponytail01", "hairColor": "#4b3b31", "skin": "#b88b71", "iris": "#786143", "surface": "sallow", "roughness": 0.75
+  },
+  {
+    "id": "la-cloche", "name": "La Cloche", "build": "Large", "height": 10.1, "speed": 9.1,
+    "description": "Jambes courtes, longues épaules, nez large et lèvres épaisses.",
+    "shape": {"mass":0.75,"muscle":0.55,"age":0.63,"width":1.2,"depth":1.08,"legs":0.85,"arms":1.01,"shoulders":-0.019,"stoop":0.022,"skull":1.02,"jaw":0.22,"nose":0.67,"cheeks":-0.27,"eyes":0.1,"ear":0.56,"lips":0.75,"asymmetry":-0.43},
+    "hair": "short04", "hairColor": "#766148", "skin": "#ac826d", "iris": "#877451", "surface": "freckled", "roughness": 0.81
+  },
+  {
+    "id": "le-gouffre", "name": "Le Gouffre", "build": "Noueux", "height": 12.9, "speed": 10.6,
+    "description": "Bras très longs, nuque tendue, joues creuses et yeux enfoncés.",
+    "shape": {"mass":-0.29,"muscle":0.82,"age":0.82,"width":0.98,"depth":1.02,"legs":1.02,"arms":1.28,"shoulders":0.035,"stoop":0.069,"skull":1.04,"jaw":0.48,"nose":0.54,"cheeks":0.92,"eyes":-0.58,"ear":-0.36,"lips":-0.33,"asymmetry":0.57},
+    "hair": "bob02", "hairColor": "#3d352c", "skin": "#a88773", "iris": "#71867c", "surface": "weathered", "roughness": 0.87
+  },
+  {
+    "id": "le-gres", "name": "Le Grès", "build": "Ramassé", "height": 3.9, "speed": 10.7,
+    "description": "Crâne large, oreilles saillantes, bras bas et petites foulées.",
+    "shape": {"mass":0.81,"muscle":0.47,"age":0.15,"width":1.11,"depth":1.08,"legs":0.79,"arms":1.08,"shoulders":0.048,"stoop":0.002,"skull":1.14,"jaw":0.55,"nose":0.36,"cheeks":-0.59,"eyes":0.24,"ear":0.92,"lips":0.27,"asymmetry":-0.22},
+    "hair": "bald", "hairColor": "#4b3c2d", "skin": "#c69373", "iris": "#806744", "surface": "freckled", "roughness": 0.69
+  }
+]

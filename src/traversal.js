@@ -40,9 +40,8 @@ export function aimedTarget(raycaster, surfaces, titans, player) {
   if(titan.defeated)continue;
   const h=titan.height;
   // Lightweight moving hit volumes follow the yaw and height of each giant.
-  const hit=Math.min(bodyHit(raycaster.ray,titan,.66,.17,.245,.12),
-    bodyHit(raycaster.ray,titan,.91,.084,.099,.083),
-    bodyHit(raycaster.ray,titan,.28,.115,.27,.096));
+  const volumes=titan.physics?.body??[[.66,.17,.245,.12],[.91,.084,.099,.083],[.28,.115,.27,.096]];
+  const hit=Math.min(...volumes.map(volume=>bodyHit(raycaster.ray,titan,...volume)));
   if(hit>=distance||hit>raycaster.far)continue;
   distance=hit;
   const point=raycaster.ray.at(hit,new THREE.Vector3());
@@ -62,8 +61,9 @@ export function cableAnchor(target) {
 
 export function napePosition(titan) {
  const yaw=titan.actor.root.rotation.y;
- const offset=titan.height*.115+.43;
- return titan.pos.clone().add(new THREE.Vector3(-Math.sin(yaw)*offset,titan.height*.82-1.02,-Math.cos(yaw)*offset));
+ const [height,depth]=titan.physics?.nape??[.82,-.115];
+ const offset=titan.height*depth-.43;
+ return titan.pos.clone().add(new THREE.Vector3(Math.sin(yaw)*offset,titan.height*height-1.02,Math.cos(yaw)*offset));
 }
 
 export function surfaceLanding(target) {

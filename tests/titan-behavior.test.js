@@ -66,7 +66,7 @@ test('Un bruit témoigne d’une présence et une silhouette reste disponible au
  const {t,env,choose}=fixture();choose(null);
  env.hear=(_t,_range,after)=>after===0?{id:1,pos:at(16)}:null;
  assert.equal(thinkTitan(t,1,240,env).state,'search');
- assert.equal(titanDetail(18,'low'),0);assert.equal(titanDetail(52,'low'),1);assert.equal(titanDetail(240,'low'),2);
+ assert.equal(titanDetail(18,'low'),0);assert.equal(titanDetail(52,'low'),1);assert.equal(titanDetail(100,'low'),2);assert.equal(titanDetail(240,'low'),3);
 });
 
 test('La partition conserve les acteurs visibles ou non et les routes s’invalident après ouverture',()=>{
