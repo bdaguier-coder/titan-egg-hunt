@@ -1,0 +1,69 @@
+{
+  "readyMs": 5906.099999999977,
+  "1-silhouette": {
+    "heapBytes": 99001544,
+    "geometries": 133,
+    "textures": 41,
+    "frame": 25,
+    "calls": 72,
+    "triangles": 112230,
+    "points": 120,
+    "lines": 0,
+    "medianFrameMs": 933.3
+  },
+  "1-visage": {
+    "heapBytes": 99674624,
+    "geometries": 136,
+    "textures": 41,
+    "frame": 47,
+    "calls": 75,
+    "triangles": 117438,
+    "points": 120,
+    "lines": 0,
+    "medianFrameMs": 1033.3
+  },
+  "2-silhouette": {
+    "heapBytes": 100047445,
+    "geometries": 148,
+    "textures": 50,
+    "frame": 68,
+    "calls": 74,
+    "triangles": 113568,
+    "points": 120,
+    "lines": 0,
+    "medianFrameMs": 966.5
+  },
+  "2-visage": {
+    "heapBytes": 100401077,
+    "geometries": 148,
+    "textures": 50,
+    "frame": 89,
+    "calls": 74,
+    "triangles": 113722,
+    "points": 120,
+    "lines": 0,
+    "medianFrameMs": 1016.6
+  },
+  "3-silhouette": {
+    "heapBytes": 100365405,
+    "geometries": 161,
+    "textures": 60,
+    "frame": 111,
+    "calls": 79,
+    "triangles": 121220,
+    "points": 120,
+    "lines": 0,
+    "medianFrameMs": 950
+  },
+  "3-visage": {
+    "heapBytes": 100184041,
+    "geometries": 161,
+    "textures": 60,
+    "frame": 133,
+    "calls": 75,
+    "triangles": 116314,
+    "points": 120,
+    "lines": 0,
+    "medianFrameMs": 966.7
+  }
+}
