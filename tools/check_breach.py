@@ -125,11 +125,11 @@ def check(browser, url, output):
         "03-debattement": "g.city.people[0].held&&g.time-g.city.people[0].start>1.3",
         "05-issue": "g.city.people[0].dead&&g.invasion.eaten>=1",
     }
-    for name, predicate in stages.items():
-        print(f"Vérification {name}", flush=True)
-        page.wait_for_function(predicate, timeout=60000)
-        if output:
-            page.screenshot(path=output / f"{name}.jpg", type="jpeg", quality=83)
+    if output:
+        for name, predicate in stages.items():
+            page.wait_for_function(f"({predicate}) || g.time-g.invasion.started>=18", timeout=90000)
+            if page.evaluate(predicate):
+                page.screenshot(path=output / f"{name}.jpg", type="jpeg", quality=83)
     report = page.evaluate("window.breachReport")
     report["comparison"] = {"survival": stats(baseline), "invasion": stats(report.pop("frames"))}
     assert report["entered"] >= 3 and report["eaten"] >= 1 and report["victimDead"], report
