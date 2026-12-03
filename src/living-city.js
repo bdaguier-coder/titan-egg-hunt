@@ -194,9 +194,11 @@ export class LivingCity{
  scout(e,dt){
   const g=this.g,leader=e.owner>=0?this.character(e.owner)?.root.position:null;
   if(!leader&&e.order==='base'){this.move(e,e.home,3.8,dt);if(flat(e.p,e.home)<.6)e.order='';return;}
-  const nearby=[...g.titanRuntime.titans.near(e.p,e.order==='guard'?18:7)].find(t=>!t.defeated);
+  // A controlled Titan must have time to move after getting up.
+  const available=t=>t&&!t.defeated&&(!t.stunnedUntil||g.time>=t.stunnedUntil+1.25);
+  const nearby=[...g.titanRuntime.titans.near(e.p,e.order==='guard'?18:7)].find(available);
   const t=(e.order==='attack'?g.titans[e.target]:null)??(e.alertUntil>g.time?e.alertTarget:null)??nearby;
-  if(t&&!t.defeated){
+  if(available(t)){
    const neck=t.pos.clone().add(new T.Vector3(-Math.sin(t.actor.root.rotation.y)*1.1,t.height*.82,-Math.cos(t.actor.root.rotation.y)*1.1));
    if(e.p.distanceTo(neck)<2.1){
     if(e.order!=='attack'&&!t.scoutHitAt){t.scoutHitAt=g.time;titanStagger(t,g.time);g.city.spatial('wire',e.p);return;}
