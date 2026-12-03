@@ -10,47 +10,60 @@ import {advanceGait} from './titan-gait.js';
 const at=(x,z)=>new Vector3(x,terrain(x,z),z);
 const lanes=[0,-5,5,-2.5,2.5,-8,8];
 const CUT=BITE_TIME+.34;
+const OPENING_SECONDS=7;
+const VANGUARD_SIZE=18;
+
 export class Invasion {
  constructor(game){
   this.g=game;this.routes=new StreetRoutes(OUTER_LIMIT,collide);this.active=false;
   this.hud=document.getElementById('invasion-status');
+  this.direction=document.getElementById('breach-direction');
  }
  configure(mode){
   this.active=mode!=='patrol-test'&&mode!=='menu';this.testing=mode==='breach-test';
   this.featured=this.testing||mode==='invasion';
   this.g.world.setBreach(this.active);
+  this.opening=false;
   this.hud.hidden=!this.featured;
+  this.direction.hidden=true;
   this.routes.invalidate();
  }
  begin(){
   const g=this.g;
   this.started=g.time;this.entered=0;this.eaten=0;this.saved=0;this.witnesses=0;this.blocked=0;this.escorted=0;
   this.cameraPosition=null;this.cameraTitan=null;this.cameraVictim=null;this.showUntil=Infinity;this.observe=this.testing;this.slow=0;
+  this.opening=this.featured&&!this.testing;
   for(const t of g.titans)this.placeTitan(t);
   if(!this.featured)return;
   const crowd=this.testing?18:30;
+  const frontline=this.testing?1:4;
   for(let i=0;i<crowd;i++){
-   const n=g.city.people[i],p=i===0?at(0,BREACH_Z+17):at(lanes[i%lanes.length],BREACH_Z+24+Math.floor(i/7)*5+i%3);
+   const n=g.city.people[i],front=i<frontline;
+   const p=front?at(i===0?0:lanes[i]*.83,BREACH_Z+(this.testing?17:15+i*2)):
+    at(lanes[i%lanes.length],BREACH_Z+24+Math.floor(i/7)*5+i%3);
    n.p.copy(p);n.rally=at(i%2?-6:6,BREACH_Z+62+(i%3)*6);
    n.job=i===0?2:n.job;n.mode='walk';n.workNext=Infinity;n.visitAt=g.time+45;n.next=g.time+4;
-   n.refugeAt=g.time+(i===0?24:2.4+i%4);n.panicSpeed=i===0&&this.testing?1.95:2.9+i%4*.25;
+   n.refugeAt=g.time+(front?(this.testing?24:12+i):2.4+i%4);
+   n.panicSpeed=front?(this.testing?1.95:1.9+i*.25):2.9+i%4*.25;
   }
   const scouts=g.life.entities.filter(e=>e.kind==='éclaireur').slice(0,4);
   for(const [i,e] of scouts.entries()){
-   e.p.copy(at(i%2?7:-7,BREACH_Z+31+i*5));e.home.copy(e.p);e.invasionDuty=i;
+   e.p.copy(at(i%2?7:-7,BREACH_Z+(this.testing?31:38)+i*5));e.home.copy(e.p);e.invasionDuty=i;
   }
-  g.player.root.position.copy(at(9,BREACH_Z+25));g.player.root.rotation.y=Math.PI;
-  g.yaw=0;g.pitch=.16;
+  g.player.root.position.copy(at(9,BREACH_Z+(this.testing?25:32)));g.player.root.rotation.y=Math.PI;
+  g.yaw=this.testing?0:.19;g.pitch=this.testing?.16:-.055;
   g.supplies.take(g.supplies.items.find(i=>i.type==='kit'));g.setEquipment(true);
   this.status();
  }
  placeTitan(t){
   const column=t.id%lanes.length,rank=Math.floor(t.id/lanes.length);
   const lane=this.testing&&t.id>0&&t.id<8?-2.5-(t.id-1)%4*1.6:lanes[column];
+  const vanguard=this.featured&&!this.testing&&t.id<VANGUARD_SIZE;
   const stagingDepth=rank*1.38;
   const wide=rank>0&&(column>0||rank%3>0);
   const startX=wide?(lane||((rank%2)*2-1)*3)*(2.2+rank%3*1.13):lane*1.40;
-  t.pos.copy(at(startX,BREACH_Z-7-stagingDepth-(t.id===0?0:8+t.id%4*2)));
+  if(vanguard)t.pos.copy(at(lane*(1+.37*rank),BREACH_Z-5-rank*5.2-column*.63));
+  else t.pos.copy(at(startX,BREACH_Z-7-stagingDepth-(t.id===0?0:8+t.id%4*2)));
   t.approach=[at(lane,BREACH_Z-4),at(lane,BREACH_Z+7)];
   const side=t.id%2===0?1:-1,depth=72+(t.id%6)*25;
   t.path=[at(lane*.55,BREACH_Z+32),at(lane*.27,BREACH_Z+depth),
@@ -59,6 +72,7 @@ export class Invasion {
   t.actor.root.rotation.y=0;t.role='entrant';t.route=null;t.transit=true;
   const wave=Math.floor(t.id/7);
   t.entryAt=this.started+wave*(this.testing?1.8:3.75)+column*(this.testing?.20:.56);
+  if(vanguard)t.entryAt=this.started+rank*1.7+column*.13;
   if(this.testing&&t.id>0)t.entryAt+=4.65;
  }
  entry(t,dt){
@@ -85,6 +99,39 @@ export class Invasion {
   const g=this.g;
   this.slow=g.fps<(g.mobile?24:29)?this.slow+dt:Math.max(0,this.slow-dt*2);
   if(this.featured)this.status();
+  this.pointToBreach();
+ }
+ pointToBreach(){
+  if(!this.active||this.testing||this.g.duel.active)return;
+  const p=this.g.player.root.position;
+  const metres=Math.round(Math.hypot(p.x,p.z-BREACH_Z));
+  this.direction.hidden=metres<65;
+  if(this.direction.hidden)return;
+  const angle=Math.atan2(p.x,p.z-BREACH_Z)-this.g.yaw;
+  const arrows=['↑','↖','←','↙','↓','↘','→','↗'];
+  const arrow=arrows[MathUtils.euclideanModulo(Math.round(angle/(Math.PI/4)),8)];
+  const text=`${arrow} Brèche nord · ${metres} m`;
+  if(this.direction.textContent!==text)this.direction.textContent=text;
+ }
+ openingView(){
+  if(!this.opening)return false;
+  const g=this.g,seconds=g.time-this.started;
+  if(seconds>=OPENING_SECONDS){
+   this.opening=false;g.applyPerspective();return false;
+  }
+  g.povGear.root.visible=false;
+  g.player.root.visible=true;
+  const glide=smooth(seconds/OPENING_SECONDS);
+  g.camera.position.copy(at(MathUtils.lerp(9,12,glide),BREACH_Z+MathUtils.lerp(47,37,glide)));
+  g.camera.position.y+=MathUtils.lerp(12,7,glide);
+  g.camera.lookAt(0,MathUtils.lerp(15,6,glide),BREACH_Z+4+glide*9);
+  g.camera.updateMatrixWorld();
+  return true;
+ }
+ endOpening(){
+  if(!this.opening)return;
+  this.opening=false;
+  this.g.applyPerspective();
  }
  status(){
   const text=`Brèche nord · ${this.entered} entrés · ${this.eaten} victimes · ${this.saved} sauvés`;

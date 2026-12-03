@@ -1,6 +1,6 @@
 # Titan Invasion Engine 3.4
 
-**Solo — Invasion** démarre près de la brèche nord avec le harnais équipé. **Solo — Survie** conserve le départ dans le Vieux-Marché, le harnais à trouver et le classement local. La brèche s’ouvre aussi en Survie et à deux. Le chemin de ronde reste accessible par l’escalier sud.
+**Solo — Invasion** est le bouton principal. Le joueur démarre dans l’avenue avec le harnais équipé. La caméra cadre les deux côtés de la brèche pendant l’arrivée des 18 premiers Titans. Bouger, regarder autour de soi ou utiliser une action rend immédiatement la caméra au joueur. Les habitants proches de l’ouverture fuient vers la ville, pendant que les Titans cherchent des prises accessibles. **Solo — Survie** conserve le départ au Vieux-Marché, le harnais à trouver et le classement local. Une flèche indique la direction et la distance de la brèche depuis les autres quartiers. La brèche s’ouvre aussi à deux. Le chemin de ronde reste accessible par l’escalier sud.
 
 En **Humain contre humain**, le premier joueur capturé perd. Les œufs départagent les survivants au signal. En **Titan contre humain**, un joueur contrôle le Titan qui commence en ville. Les 99 autres arrivent de l’extérieur. Le Titan contrôlé peut être étourdi quatre secondes. Cette action laisse son état d’élimination et le compteur intacts. Les deux modes conservent leurs salons privés.
 
@@ -33,7 +33,7 @@ CHROME_BIN=/chemin/vers/chromium python3 tools/check_living_city.py
 
 Le test de la brèche couvre la collision de la muraille, le harnais, les réactions et captures des habitants, la remise à zéro, la stabilité des identifiants et les douze poses sur les squelettes. Le test de la ville couvre aussi les deux modes en réseau local, la synchronisation du compteur, les actions des éclaireurs, les refuges et le démarrage hors connexion. Le rendu logiciel Chromium mesure le comportement dans cet environnement. Les performances GPU sur tablette Android et iPad restent à mesurer.
 
-### Résultats
+### Résultats de la version 3.4
 
 La séquence de validation dans Chromium a observé 38 franchissements en 18,2 secondes de jeu accéléré, 18 habitants en fuite simultanément, une victime et un sauvetage. La victime suivie a été soulevée de 8,9 m. Les douze démarches ont changé la pose du squelette. Les essais locaux à deux navigateurs ont confirmé le même compteur dans les deux modes.
 

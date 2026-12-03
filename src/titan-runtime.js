@@ -52,7 +52,9 @@ export class TitanRuntime {
  preference(t,n){
   const p=t.behavior.profile;
   const moving=n.kind==='human'?n.moving:n.mode==='flee'||n.activity===0;
-  return distance(t.pos,n.pos)-(n.kind==='human'?(p.playerInterest??5*p.aggression):0)-(moving?(p.motion??0):0);
+  const invasion=this.game.invasion;
+  const civilians=n.kind==='citizen'&&n.rally&&invasion.featured&&!invasion.testing&&this.game.time-invasion.started<15?6:0;
+  return distance(t.pos,n.pos)-(n.kind==='human'?(p.playerInterest??5*p.aggression):0)-(moving?(p.motion??0):0)-civilians;
  }
  reach(t){return Math.min(7.5,1.35+t.height*(t.physics?.reach??.24));}
  contact(t,n){

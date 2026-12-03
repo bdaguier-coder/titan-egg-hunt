@@ -1,5 +1,9 @@
 # Feuille de route de Titan Egg Hunt
 
+## Départ de l’invasion 3.4.1
+
+Le menu propose Invasion en premier. La caméra montre la brèche depuis l’avenue. Les 18 premiers Titans s’avancent en plusieurs groupes dès l’ouverture, vers des habitants qui se dispersent. Le premier mouvement rend immédiatement la caméra au joueur. En Survie, un indicateur affiche la direction et la distance de la brèche.
+
 ## Titan Invasion Engine 3.4
 
 Chaque partie crée 100 Titans persistants, dont les groupes attendant à l’extérieur de la muraille. La brèche nord ouvre la progression vers les quartiers. Un compteur partagé suit les éliminations. Douze démarches et les morphologies de Titan Factory différencient les individus. La simulation continue en dehors du champ de la caméra. Voir [architecture, contrôles et mesures](TITAN_INVASION.md).

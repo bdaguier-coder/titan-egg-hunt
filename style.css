@@ -95,3 +95,6 @@ body[data-role=titan] #gas-meter,body[data-role=titan] #sword{display:none}
 
 #titan-count{font-size:clamp(.49rem,1.3vw,.66rem);letter-spacing:.065em;color:#e9dfc5;white-space:nowrap;margin-top:3px;font-variant-numeric:tabular-nums}
 #titan-count strong{font-weight:700;color:var(--gold)}
+
+#breach-direction{position:absolute;top:3.15rem;left:50%;transform:translateX(-50%);white-space:nowrap;color:#f4dfb6;font-size:clamp(.65rem,1.3vw,.85rem);text-shadow:0 1px 5px #000;background:#172621db;padding:.24rem .55rem;border-radius:.2rem}
+#invasion-status:not([hidden])+#breach-direction{top:4.65rem}

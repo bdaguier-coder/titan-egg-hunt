@@ -54,7 +54,7 @@ export class Game {
   this.scene.add(this.sun,this.sun.target);
   this.lamplight=new THREE.PointLight(0xffca88,0,10,1.65);this.scene.add(this.lamplight);
   this.applyQuality();
-  this.controls=new Controls((dx,dy)=>{this.yaw-=dx*settings.sensitivity;this.pitch=THREE.MathUtils.clamp(this.pitch+dy*settings.sensitivity,-1.25,1.18);},(a,point)=>this.action(a,point));window.addEventListener('resize',()=>this.resize());document.addEventListener('visibilitychange',()=>{if(document.hidden&&['playing','titan'].includes(this.state))this.pause();});this.renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();this.pause();$('fatal-message').textContent='La tablette a interrompu l’affichage 3D. Ferme les autres onglets puis recharge le jeu.';$('fatal').classList.remove('hidden');});
+  this.controls=new Controls((dx,dy)=>{this.invasion?.endOpening();this.yaw-=dx*settings.sensitivity;this.pitch=THREE.MathUtils.clamp(this.pitch+dy*settings.sensitivity,-1.25,1.18);},(a,point)=>this.action(a,point));window.addEventListener('resize',()=>this.resize());document.addEventListener('visibilitychange',()=>{if(document.hidden&&['playing','titan'].includes(this.state))this.pause();});this.renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();this.pause();$('fatal-message').textContent='La tablette a interrompu l’affichage 3D. Ferme les autres onglets puis recharge le jeu.';$('fatal').classList.remove('hidden');});
   this.last=performance.now();this.frame=this.frame.bind(this);requestAnimationFrame(this.frame);this.raycaster=new THREE.Raycaster();
  }
  async load(progress){const manager=new THREE.LoadingManager();manager.onProgress=(url,loaded,total)=>progress(Math.min(.85,.1+.75*loaded/Math.max(total,1)),'Préparation des personnages…');const loader=new GLTFLoader(manager);const [sarah,lou,titan,world,factory]=await Promise.all([loader.loadAsync('./assets/models/explorer-sarah.glb'),loader.loadAsync('./assets/models/explorer-lou.glb'),loader.loadAsync('./assets/models/titan.glb'),createWorld(this.scene,undefined,this.graphics.textures,this.renderer.capabilities.getMaxAnisotropy()),loadTitanFactory()]);this.world=world;this.world.setTextureQuality(this.graphics.textures);this.supplies=new Supplies(this.scene);this.duel=new Duel(this);this.city=new Citizens(this,[sarah,lou]);this.titanRuntime=new TitanRuntime(this);this.diagnostics=new TitanDiagnostics(this);this.life=new LivingCity(this);this.cityRoutes=new StreetRoutes(MAP_RADIUS,collide);this.routes=this.cityRoutes;this.invasion=new Invasion(this);this.players=[new Actor(sarah,{female:true}),new Actor(lou,{female:true,variant:1})];this.players.forEach(p=>{this.scene.add(p.root);p.root.visible=false;});this.player=this.players[0];
@@ -146,6 +146,7 @@ export class Game {
   if(action==='pause'){if(['playing','titan'].includes(this.state))this.pause();else if(this.state==='paused')this.resume();return;}
   if(this.state==='titan'){if(action==='grab'||action==='grapple')this.duel.grab();return;}
   if(this.state!=='playing')return;
+  this.invasion?.endOpening();
   if(action==='city'){this.life.open();return;}
   if(action==='pickup'){
    const pack=this.supplies,item=pack.nearby(this.player.root.position,shelterAt(this.player.root.position));
@@ -303,6 +304,7 @@ export class Game {
  preview(index){this.povGear.root.visible=false;this.setCameraLens(false);this.titans.forEach(t=>t.actor.root.visible=false);this.players.forEach((p,i)=>{p.root.visible=i===index;p.root.position.set(0,0,35);p.root.rotation.y=Math.PI*.1;});this.player=this.players[index];this.player.setAnimation('idle');}
  toast(text,seconds=3){$('toast').textContent=text;$('toast').classList.add('show');clearTimeout(this.toastTimeout);this.toastTimeout=setTimeout(()=>$('toast').classList.remove('show'),seconds*1000);}
  updatePlayer(dt){const p=this.player.root.position,input=this.controls.vector();
+  if(input.x||input.y)this.invasion?.endOpening();
   if(this.grappling){this.updateCable(dt);if(this.state!=='playing')return;}
   else {const speed=input.running?6.4:3.5;const move=v3(input.x*Math.cos(this.yaw)-input.y*Math.sin(this.yaw),0,-input.x*Math.sin(this.yaw)-input.y*Math.cos(this.yaw));const moving=move.lengthSq()>.01;let remaining=dt;while(remaining>0){const step=Math.min(.016,remaining);const room=shelterAt(p);p.addScaledVector(move,speed*step).addScaledVector(this.airDrift,step);this.airDrift.multiplyScalar(Math.exp(-step*(this.onGround?3.2:.93)));collide(p);this.life.collideProps(p);const floor=groundAt(p.x,p.z,p.y);const q=stepVertical(p.y,this.velocity,step,floor);const wasGround=this.onGround;p.y=q.y;this.velocity=q.velocity;this.onGround=q.landed;
     if(room && p.y>ceilingAt(room,p)-1.65){p.y=ceilingAt(room,p)-1.65;this.velocity=Math.min(0,this.velocity);}
@@ -323,7 +325,7 @@ export class Game {
   const race=this.duel.active&&this.duel.mode==='race';
   const p=this.player.root.position,shelter=shelterAt(p);
   this.humanTarget??={kind:'human',id:0};
-  Object.assign(this.humanTarget,{pos:p,moving:Math.abs(this.velocity)>1||!!this.grappling,active:!this.diagnostics.running&&!this.invasion.testing&&this.elapsed>2.5});
+  Object.assign(this.humanTarget,{pos:p,moving:Math.abs(this.velocity)>1||!!this.grappling,active:!this.diagnostics.running&&!this.invasion.testing&&!this.invasion.opening&&this.elapsed>2.5});
   const targets=[this.humanTarget];
   if(race&&this.duel.race.remoteState){
    this.rivalTarget??={kind:'human',id:1};
@@ -504,6 +506,7 @@ export class Game {
  }
  updateCamera(dt,snap=false){
   if(!this.player)return;
+  if(this.state==='playing'&&this.invasion?.openingView())return;
   if(this.settings.pov===true && (this.state==='playing'||this.state==='paused')){
    placeAtEyes(this.camera,this.player,this.yaw,this.pitch);
    this.povGear.update(this.grappling,this.bladesDrawn);this.updateCableOrigin();return;
