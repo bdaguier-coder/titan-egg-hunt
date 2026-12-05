@@ -52,7 +52,7 @@ export function createPopulation(houses){
 export class LivingCity{
  constructor(game){
   this.g=game;this.models=new LifeModels(game.scene);this.ui=document.getElementById('city-interact');this.sheet=document.getElementById('city-sheet');
-  this.ui.onclick=()=>this.open();
+  this.ui.onclick=()=>this.g.action('city');
   this.mountButton=document.getElementById('mount-horse');
   this.dialogue=new Dialogue(game);
   this.dropButton=document.getElementById('drop-object');
@@ -326,7 +326,7 @@ export class LivingCity{
        e.p.copy(hit.point);
        const target=e.thrower===0?g.humanTarget:g.rivalTarget;
        const controlled=g.duel.active&&g.duel.mode==='hunt'?g.duel.t:null;
-       if(hit.titan&&hit.titan!==controlled&&target){
+       if(hit.titan&&hit.titan!==controlled&&target&&(!g.invasion.balancedSolo||g.titanRuntime.valid(target,hit.titan))){
         if(hit.titan.resident)g.city.release(hit.titan.resident,false);
         if(provokeTitan(hit.titan,target,g.time)&&e.thrower===this.index)g.toast('Le Titan t’a repéré !',2.2);
        }

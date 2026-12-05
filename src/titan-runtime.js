@@ -26,7 +26,9 @@ export class TitanRuntime {
  hear(t,radius,after){
   return this.noises.findLast(n=>n.id>after&&this.game.time-n.time<2.8&&distance(t.pos,n.pos)<radius*n.strength);
  }
- valid(n){return n.kind==='citizen'?!n.dead&&!n.held&&!n.drop:n.active;}
+ valid(n,t){return n.kind==='citizen'
+  ? !n.dead&&!n.held&&!n.drop&&(t?.openingRole?.kind!=='doll'||n.group!=='enfant')
+  : n.active&&(!t||n.id!==0||this.game.invasion.canHuntPlayer(t));}
  room(n){return shelterAt(n.pos);}
  line(t,p,eye=.78){
   const from=t.pos.clone().add(new T.Vector3(0,t.height*eye,0));
@@ -37,7 +39,7 @@ export class TitanRuntime {
   return !ray.intersectObjects(this.game.world.candidates(ray),false).length;
  }
  visible(t,n,retained=false){
-  if(!this.valid(n)||this.room(n))return false;
+  if(!this.valid(n,t)||this.room(n))return false;
   const dx=n.pos.x-t.pos.x,dz=n.pos.z-t.pos.z,d=Math.hypot(dx,dz),yaw=t.actor.root.rotation.y;
   if(d>t.behavior.profile.range*(retained?1.26:1)||n.pos.y-t.pos.y>t.height*1.25)return false;
   if(!retained&&d>5&&Math.sin(yaw)*dx+Math.cos(yaw)*dz<-.12*d)return false;
@@ -45,7 +47,7 @@ export class TitanRuntime {
  }
  acquire(t,range){
   const candidates=[...this.targets,...this.people.near(t.pos,range)]
-   .filter(n=>this.valid(n)&&distance(t.pos,n.pos)<=range);
+   .filter(n=>this.valid(n,t)&&distance(t.pos,n.pos)<=range);
   candidates.sort((a,b)=>this.preference(t,a)-this.preference(t,b));
   return candidates.find(n=>this.visible(t,n));
  }
@@ -61,7 +63,7 @@ export class TitanRuntime {
   if(this.room(n)||Math.abs(n.pos.y-t.pos.y)>t.height*.53||!this.line(t,n.pos,.53))return false;
   return this.game.routes.clear(t.pos,n.pos,.18);
  }
- damageable(b){return (b.damage??0)<4&&b.id%3!==1;}
+ damageable(b){return (b.damage??0)<4&&b.id%3!==1&&!this.game.story.protects(b);}
  approach(t,b){
   const side=localPoint(b,t.pos.x,t.pos.z).z<0?-1:1;
   const r=t.radius,frontage=6.15+(r+.25)*11/(b.ld??b.d);
@@ -88,7 +90,7 @@ export class TitanRuntime {
   this.attacks++;
   if(a.kind==='building'){
    if(distance(t.pos,a.goal)<1.45)this.game.city.damage(a.house);
-  }else if(this.valid(a.target)&&(a.house?this.shelterContact(t,a.target,a.house,a.goal):distance(t.pos,a.target.pos)<=this.reach(t)+.3&&this.contact(t,a.target))){
+  }else if(this.valid(a.target,t)&&(a.house?this.shelterContact(t,a.target,a.house,a.goal):distance(t.pos,a.target.pos)<=this.reach(t)+.3&&this.contact(t,a.target))){
    this.game.city.hold(t,a.target);this.grabs++;
   }
  }

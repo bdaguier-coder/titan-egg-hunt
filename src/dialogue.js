@@ -33,10 +33,10 @@ export class Dialogue{
   document.getElementById('dialogue-close').onclick=()=>this.close();
   this.point=new Vector3();
  }
- open(person,lines){
+ open(person,lines,onComplete){
   if(!person||!Array.isArray(lines)||!lines.length||!lines.every(line=>typeof line==='string'))return;
   this.close();
-  this.person=person;this.lines=lines.slice(0,4).map(line=>line.slice(0,220));this.turn=0;
+  this.person=person;this.onComplete=onComplete;this.lines=lines.slice(0,4).map(line=>line.slice(0,220));this.turn=0;
   this.person.chatUntil=this.g.time+20;
   this.controls.hidden=false;this.show();
  }
@@ -47,12 +47,12 @@ export class Dialogue{
  }
  advance(){
   if(!this.person)return;
-  if(++this.turn===this.lines.length){this.close();return;}
+  if(++this.turn===this.lines.length){const finish=this.onComplete;this.close();finish?.();return;}
   this.show();
  }
  close(){
   if(this.person)this.person.chatUntil=0;
-  this.person=null;this.bubble.hidden=true;this.controls.hidden=true;
+  this.person=null;this.onComplete=null;this.bubble.hidden=true;this.controls.hidden=true;
  }
  update(){
   const g=this.g,n=this.person;
