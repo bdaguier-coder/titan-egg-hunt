@@ -60,7 +60,7 @@ export function thinkTitan(t,time,viewDistance,env){
  const b=t.behavior,p=b.profile;
  const provoked=b.provocation;
  if(provoked&&time>=provoked.until)b.provocation=null;
- if(b.provocation&&env.valid(provoked.target)&&!env.room(provoked.target)&&b.state!=='react-hit'){
+ if(b.provocation&&env.valid(provoked.target,t)&&!env.room(provoked.target)&&b.state!=='react-hit'){
   b.last=point(provoked.target.pos);
   state(b,'pursue',b.last);
   return b;
@@ -68,7 +68,7 @@ export function thinkTitan(t,time,viewDistance,env){
  if(b.attack){
   const a=b.attack;
   if(!a.resolved&&time>=a.impactAt){a.resolved=true;env.impact(t,a);}
-  if(a.kind==='grab'&&!a.house)b.goal=!a.resolved&&env.valid(a.target)&&distance(t.pos,a.target.pos)>env.reach(t)*.43?a.target.pos:null;
+  if(a.kind==='grab'&&!a.house)b.goal=!a.resolved&&env.valid(a.target,t)&&distance(t.pos,a.target.pos)>env.reach(t)*.43?a.target.pos:null;
   if(time<a.endAt)return b;
   env.release(t,a);b.attack=null;
   state(b,a.house?'search-shelter':'observe',null,time+.55);
@@ -76,7 +76,7 @@ export function thinkTitan(t,time,viewDistance,env){
  if(b.until>time&&['observe','inspect','obstacle','react-hit','search-shelter','return'].includes(b.state))return b;
  if(time<b.next)return b;
  b.next=time+(viewDistance<48?.19:viewDistance<105?.36:.68)+(t.id%3)*.035;
- const retained=b.target&&env.valid(b.target)?b.target:null;
+ const retained=b.target&&env.valid(b.target,t)?b.target:null;
  const room=retained?env.room(retained):null;
  if(room&&b.keepUntil>time&&distance(t.pos,retained.pos)<p.range*1.5){
   const door=env.approach(t,room);
@@ -109,7 +109,7 @@ export function thinkTitan(t,time,viewDistance,env){
  const noise=env.hear(t,p.hearing,b.heard);
  if(noise){
   b.heard=noise.id;b.soundGoal=point(noise.pos);
-  if(noise.source&&env.valid(noise.source)&&env.room(noise.source)&&distance(noise.pos,noise.source.pos)<9){
+  if(noise.source&&env.valid(noise.source,t)&&env.room(noise.source)&&distance(noise.pos,noise.source.pos)<9){
    b.target=noise.source;b.keepUntil=time+p.persistence;
   }
  }

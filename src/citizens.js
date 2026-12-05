@@ -265,7 +265,7 @@ export class Citizens{
   const g=this.g;this.debt+=dt;
   if(this.debt>.10&&simulate){const step=this.debt;this.debt=0;
    for(const n of this.people){
-    if(n.dead||g.diagnostics.running&&n!==g.diagnostics.resident)continue;
+    if(n.dead||g.time<(n.stagedUntil??0)||g.diagnostics.running&&n!==g.diagnostics.resident)continue;
     if(n.held){
      if(n.held.defeated||n.held.behavior.state==='react-hit')this.release(n,false);
      else if(!g.invasion.active&&!n.held.behavior.attack&&g.time-n.start>=1.35)this.release(n,true);

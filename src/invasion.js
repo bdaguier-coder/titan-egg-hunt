@@ -1,3 +1,4 @@
+import {OpeningScenes,INTRO_SECONDS} from './opening-scenes.js';
 import {Vector3, MathUtils} from '../vendor/three.module.js';
 import {terrain,districtAt,districts,random} from './city-plan.js';
 import {OUTER_LIMIT,BREACH_Z} from './fort.js';
@@ -22,6 +23,8 @@ export class Invasion {
  constructor(game){
   this.g=game;this.routes=new StreetRoutes(OUTER_LIMIT,collide);this.active=false;
   this.hud=document.getElementById('invasion-status');
+  this.graceHud=document.getElementById('opening-grace');
+  this.openingScenes=new OpeningScenes(game);
  }
  configure(mode){
   this.active=mode!=='patrol-test'&&mode!=='menu';this.testing=mode==='breach-test';
@@ -30,8 +33,17 @@ export class Invasion {
   this.northStart=this.featured;
   this.g.world.setBreach(this.active);
   this.opening=false;
+  this.openingScenes.hide();this.graceHud.hidden=true;
   this.hud.hidden=!this.northStart;
   this.routes.invalidate();
+ }
+ get balancedSolo(){return this.soloRound&&!this.testing&&!this.g.diagnostics.running;}
+ get playerGrace(){return this.balancedSolo&&this.g.elapsed<INTRO_SECONDS;}
+ canHuntPlayer(t){return !this.balancedSolo||this.g.elapsed>=INTRO_SECONDS+(t.id%4)*5;}
+ speedFactor(t){
+  if(!this.balancedSolo)return 1;
+  if(t.behavior.target?.kind==='human')return MathUtils.lerp(.60,.88,MathUtils.clamp((this.g.elapsed-INTRO_SECONDS)/40,0,1));
+  return this.playerGrace?.84:1;
  }
  begin(){
   const g=this.g;
@@ -42,7 +54,7 @@ export class Invasion {
    this.placeTitan(t);
    if(this.soloRound&&!this.testing&&t.id>=28)this.assignDistrict(t);
   }
-  if(!this.northStart)return;
+  if(!this.northStart){if(this.balancedSolo)this.openingScenes.start(false);return;}
   const crowd=this.testing?18:30;
   const frontline=this.testing?1:4;
   for(let i=0;i<crowd;i++){
@@ -61,6 +73,7 @@ export class Invasion {
   g.player.root.position.copy(at(9,BREACH_Z+(this.testing?25:32)));g.player.root.rotation.y=Math.PI;
   g.yaw=this.testing?0:.19;g.pitch=this.testing?.16:-.055;
   if(this.featured){g.supplies.take(g.supplies.items.find(i=>i.type==='kit'));g.setEquipment(true);}
+  if(this.balancedSolo)this.openingScenes.start(true);
   this.status();
  }
  placeTitan(t){
@@ -131,6 +144,12 @@ export class Invasion {
  }
  tick(dt){
   const g=this.g;
+  this.graceHud.hidden=!this.playerGrace;
+  if(this.playerGrace){
+   const label='Indétectable encore '+Math.ceil(INTRO_SECONDS-g.elapsed)+' s';
+   if(this.graceHud.textContent!==label)this.graceHud.textContent=label;
+  }
+  this.openingScenes.update();
   this.slow=g.fps<(g.mobile?24:29)?this.slow+dt:Math.max(0,this.slow-dt*2);
   if(this.northStart)this.status();
  }
@@ -186,12 +205,13 @@ export class Invasion {
  notifyHeld(t,n){
   t.resident=n;
   if(this.observe&&!this.cameraVictim){this.cameraTitan=t;this.cameraVictim=n;}
-  if(t.behavior.attack)t.behavior.attack.endAt=n.start+CUT+.4;
+  if(t.behavior.attack)t.behavior.attack.endAt=n.start+(t.openingRole?.kind==='doll'?6.8:CUT+.4);
   this.witness(n,t,17);
  }
  pose(t,n,simulate=true){
   const g=this.g,a=t.actor,ct=g.time-n.start,h=t.height;
   const close=distance(t.pos,g.camera.position)<29&&(t.inView||this.observe&&t===this.cameraTitan);
+  if(t.openingRole?.kind==='doll'){this.openingScenes.poseDoll(t,n,ct,close);return;}
   if(!simulate&&!close)return;
   if(close){a.ensure();t.lastDetailed=g.time;a.setLOD(0);a.update(0,g.time);}
   const up=smooth(ct/1.12),bend=(1-up)*.8;

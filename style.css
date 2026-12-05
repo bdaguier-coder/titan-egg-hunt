@@ -112,3 +112,9 @@ body:not([data-game-state=playing]) #mount-horse,body[data-split=true] #radar{di
 #drop-object{margin-left:.35rem}
 #dialogue-controls:not([hidden]) ~ #city-tools{visibility:hidden}
 body:not([data-game-state=playing]) #dialogue-controls,body:not([data-game-state=playing]) #dialogue-bubble,body:not([data-game-state=playing]) #drop-object{display:none}
+#opening-grace,#mission-panel{position:absolute;left:calc(1.7rem + var(--safe-left));max-width:min(42vw,18rem);padding:.35rem .55rem;border-radius:.35rem;color:#fff0ce;background:#152a27e6;font-size:clamp(.65rem,1.25vw,.87rem);line-height:1.35}
+#opening-grace{top:calc(6.7rem + var(--safe-top));color:#d2e8b8}
+#mission-panel{top:calc(8.7rem + var(--safe-top));border-left:2px solid #e5c783}
+#mission-action{display:block;min-height:44px;margin-top:.25rem;padding:0 .6rem;pointer-events:auto}
+#mission-action[hidden]{display:none}
+@media (max-height:490px){#opening-grace,#mission-panel{left:calc(1rem + var(--safe-left))}#opening-grace{top:calc(6.15rem + var(--safe-top))}#mission-panel{top:calc(8rem + var(--safe-top))}}
