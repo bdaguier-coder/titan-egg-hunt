@@ -359,26 +359,33 @@ export class Adventure{
   if(f.hinge){f.open=false;g.gesture();this.notice(f.title+' fermé.');return;}
   this.notice('Tu examines '+f.title.toLowerCase()+'. Consulte le carnet pour savoir à qui en parler.');
  }
+ walkRefuge(n,dt){
+  const {house,door,destination}=this.refuge;
+  const indoors=shelterAt(n.p)===house;
+  if(indoors&&flat(n.p,destination)<.65)return true;
+  if(!n.adventureEntering&&flat(n.p,door)<.34){
+   n.adventureEntering=true;
+   n.route=null;
+  }
+  this.g.city.walk(n,indoors||n.adventureEntering?destination:door,dt,3.8,indoors?house:null);
+  return false;
+ }
  lead(n,dt){
   if(!this.active||!n.adventureRole&&!n.adventureEvacuating)return false;
   const g=this.g,p=g.player.root.position;
   if(n.adventureEvacuating&&this.refuge){
-   const {house,door,destination}=this.refuge;
-   const indoors=shelterAt(n.p)===house;
-   if(indoors&&flat(n.p,destination)<1.1){n.mode='hide';return true;}
-   n.mode='flee';g.city.walk(n,indoors||flat(n.p,door)<1.05?destination:door,dt,3.8,indoors?house:null);
-   return true;
+   n.mode=this.walkRefuge(n,dt)?'hide':'flee';return true;
   }
   if(n.adventureFollowing&&this.refuge){
-   const {house,door,destination}=this.refuge;
-   const inside=shelterAt(p)===house;
-   const reached=shelterAt(n.p)===house&&flat(n.p,destination)<1;
-   if(inside&&reached){
-    n.adventureFollowing=false;n.post=destination.clone();
-    for(const q of this.handle('escort:refuge'))this.advance(q,'escort:refuge',n);
-   }else if(inside||flat(n.p,p)>2){
+   const {house,destination}=this.refuge;
+   if(shelterAt(p)===house){
     n.mode='walk';
-    g.city.walk(n,inside?(flat(n.p,door)<1.02||shelterAt(n.p)===house?destination:door):p,dt,3.8);
+    if(this.walkRefuge(n,dt)){
+     n.adventureFollowing=false;n.post=destination.clone();
+     for(const q of this.handle('escort:refuge'))this.advance(q,'escort:refuge',n);
+    }
+   }else if(flat(n.p,p)>2){
+    n.mode='walk';g.city.walk(n,p,dt,3.8);
    }else n.mode='hide';
    return true;
   }

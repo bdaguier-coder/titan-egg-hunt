@@ -96,6 +96,21 @@ try:
         host.keyboard.press("h")
         host.wait_for_function("!g.life.mounted && g.onGround")
         print("Stable, mounting, walk, gallop and dismount verified", flush=True)
+        escorted = host.evaluate("""async() => {
+          const {shelterAt}=await import('./src/world.js');
+          const a=g.adventure,n=a.npcs.farmer,p=g.player.root.position;
+          const {house,door,destination}=a.refuge;
+          g.elapsed=120;g.invasion.tick(.016);
+          const mission=a.handle('talk:farmer').find(q=>q.id==='escort');
+          a.advance(mission,'talk:farmer',n);g.life.dialogue.close();
+          p.copy(door);
+          for(let i=0;i<120&&n.p.distanceTo(door)>1;i++){g.time+=.1;a.lead(n,.1);}
+          p.copy(destination);
+          for(let i=0;i<100&&n.adventureFollowing;i++){g.time+=.1;a.lead(n,.1);}
+          return shelterAt(n.p)===house&&a.log.get(mission)===2;
+        }""")
+        assert escorted
+        print("Resident crossed the refuge door and completed the escort", flush=True)
         print("Checking Titan persistence and behavior", flush=True)
         host.goto(url + "?safe=1&diagnostics=1")
         host.wait_for_function("window.gameLoaded", timeout=120000)
