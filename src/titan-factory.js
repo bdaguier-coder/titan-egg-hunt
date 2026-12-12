@@ -85,10 +85,17 @@ function skinColors(rest, profile) {
   const marks = Math.sin(y * 79 + x * 98 + z * 114 + seed) * Math.sin(z * 126 - x * 112 + seed * .3);
   const grain = hash(Math.round(x * 4000) + Math.round(y * 4000) * 11 + Math.round(z * 4000) * 41 + seed) - .5;
   const mottle = (marks * .044 + grain * .078) * variation;
-  const shade = .91 + mottle - .22 * orbit - .24 * lip - .17 * beard;
-  rgb[i * 3] = shade + cheek * .066 + lip * .045;
-  rgb[i * 3 + 1] = shade - cheek * .073 - lip * .18;
-  rgb[i * 3 + 2] = shade - cheek * .055 - lip * .12;
+  const temple = Math.exp(-((y-1.632)**2/.0018+(a-.079)**2/.00026));
+  const brow = Math.exp(-((y-1.622)**2/.00013+(a-.039)**2/.00042))*front;
+  const skinfold = Math.exp(-((a-(.056+(1.54-y)*.38))**2/.000024+(y-1.54)**2/.00055))*front;
+  const shoulder = Math.exp(-((y-1.35)**2/.008+(a-.17)**2/.008));
+  const joints = Math.exp(-((y-.51)**2/.004+(a-.09)**2/.007));
+  const shade = .91 + mottle - .24 * orbit - .26 * lip - .17 * beard - .13*skinfold - .08*temple + .085*brow;
+  const flush = cheek*.05 + shoulder*.037 + joints*.045;
+
+  rgb[i * 3] = shade + flush + lip * .062;
+  rgb[i * 3 + 1] = shade - flush * 1.14 - lip * .21;
+  rgb[i * 3 + 2] = shade - flush * .91 - lip * .13;
  }
  return new T.BufferAttribute(rgb, 3);
 }
@@ -129,7 +136,7 @@ function applyMaterial(mesh, profile, library) {
   mat.bumpMap = library.pores;
   mat.bumpScale = .018;
  } else if (mat.name === 'Eye') {
-  mat.color.set(0xdac6b1);
+  mat.color.set(profile.surface==='ashen'?0xcfc8bd:0xc9a99a);
   mat.roughness = .42;
  } else if (mat.name === 'Iris') {
   mat.color.set(profile.iris);

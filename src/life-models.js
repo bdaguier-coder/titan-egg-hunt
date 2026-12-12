@@ -1,10 +1,11 @@
 import * as T from '../vendor/three.module.js';
+import {buildHorse,horseShapes,horseLegPose} from './horse-model.js';
 import {mergeGeometries} from '../vendor/BufferGeometryUtils.js';
 
 // Original articulated figures. Shared, vertex-coloured geometry keeps the number of draws independent of the population.
 const pose=new T.Object3D(),color=new T.Color(),up=new T.Vector3(0,1,0);
 const shapes={oval:new T.SphereGeometry(1,12,8),box:new T.BoxGeometry(2,2,2),rod:new T.CylinderGeometry(1,1,2,10),
- tip:new T.ConeGeometry(1,2,7),ring:new T.TorusGeometry(1,.1,6,16)};
+ tip:new T.ConeGeometry(1,2,7),ring:new T.TorusGeometry(1,.1,6,16),...horseShapes};
 function piece(list,shape,c,x,y,z,w,h,d,rx=0,ry=0,rz=0){
  const source=shapes[shape],g=source.index?source.toNonIndexed():source.clone();
  pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.set(rx,ry,rz);pose.updateMatrix();g.applyMatrix4(pose.matrix);
@@ -20,7 +21,8 @@ function prototype(kind){
  const body=(...a)=>part('body',...a),head=(...a)=>part('head',...a);
  const feather=0xe5d6bb,brown=0x875332,dark=0x3e302b,iron=0x657077,wood=0x9f7450;
  const hen=['poule','coq','oiseau'].includes(kind),horse=['cheval','charrette','chariot','charrue'].includes(kind);
- if(hen){
+ if(kind==='cheval')buildHorse(part);
+ else if(hen){
   const rooster=kind==='coq',bird=kind==='oiseau',plume=rooster?0x3e685c:bird?0x596a70:0xb4814b;
   body('oval',plume,0,.39,0,.25,.285,.37,-.15);
   head('oval',rooster?0xad6e3a:feather,0,.66,.23,.16,.22,.16);
@@ -136,14 +138,28 @@ export class LifeModels{
    this.pose.position.copy(e.p);this.pose.rotation.set(0,e.yaw,0);this.pose.scale.setScalar(s);this.pose.updateMatrix();
    for(const {id,mesh} of this.kits.get(e.kind)){
     const motion=this.motion,p=this.pivot;p.set(0,0,0);motion.rotation.set(0,0,0);
+    if(id.startsWith('horse-upper:')||id.startsWith('horse-lower:')){
+     const [joint,side,end]=id.split(':');
+     const pose=horseLegPose(Number(side),Number(end),e.travel,e.speed);
+     const upper=joint==='horse-upper';
+     motion.position.set(pose.x,upper?pose.y:pose.kneeY,upper?pose.z:pose.kneeZ);
+     motion.rotation.x=upper?pose.upper:pose.lower;
+     motion.updateMatrix();
+     mesh.setMatrixAt(mesh.count++,this.matrix.multiplyMatrices(this.pose.matrix,motion.matrix));
+     if(e.coat)mesh.setColorAt(mesh.count-1,e.coat);
+     continue;
+    }
+    if(id==='horse-head'){p.set(0,1.45,.56);motion.rotation.x=Math.sin(e.travel*2.7+time*.95)*(e.speed>.15?.07:.025);}
+    if(id==='horse-tail'){p.set(0,1.17,-.79);motion.rotation.z=.17*Math.sin(time*(e.speed>3?5:1.75)+e.id);}
     if(id.startsWith('leg')){p.set(0,e.kind==='éclaireur'?.82:.61,0);motion.rotation.x=e.speed>.03?stride*Number(id.slice(3))*.37:0;}
     if(id.startsWith('wing')){p.set(0,.52,0);motion.rotation.z=Number(id.slice(4))*(e.flight||e.owner>=0&&e.kind==='poule'||e.kind==='oiseau'?(.55+.51*Math.sin(time*20)):.08);}
     if(id==='head'&&!e.speed){p.set(0,.52,.14);motion.rotation.x=e.kind==='poule'||e.kind==='coq'?.47*(1+Math.sin(time*3+e.id)):.065*stride;}
     if(id.startsWith('wheel')){p.set(0,.52,-2.35+Number(id.split(':')[1]));motion.rotation.x=e.travel*2;}
     motion.quaternion.normalize();motion.position.copy(p).applyQuaternion(motion.quaternion).multiplyScalar(-1).add(p);motion.updateMatrix();
     mesh.setMatrixAt(mesh.count++,this.matrix.multiplyMatrices(this.pose.matrix,motion.matrix));
+    if(e.coat)mesh.setColorAt(mesh.count-1,e.coat);
    }
   }
-  for(const parts of this.kits.values())for(const {mesh} of parts){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;}
+  for(const parts of this.kits.values())for(const {mesh} of parts){mesh.visible=mesh.count>0;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}
  }
 }

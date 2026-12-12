@@ -65,14 +65,14 @@ try:
           g.life.execute(0,0,'follow');player.set(inside.x,h.base,inside.z);
           for(let i=0;i<220;i++){g.time+=.05;g.life.updateEntity(s,.05);}
           const followed=shelterAt(s.p)===h;
-          s.p.set(2,0,51);player.copy(s.p);t.defeated=false;t.pos.set(2,0,55);
+          s.p.set(2,0,51);player.copy(s.p);t.defeated=false;t.role='inside';t.pos.set(2,0,55);
           g.life.execute(0,0,'attack');let cable=false;
           for(let i=0;i<160&&!t.defeated;i++){g.time+=.04;g.life.updateEntity(s,.04);cable||=!!s.cable;}
           return {houses:g.world.buildings.length,doors,blocked,heights,followed,cable,defeated:t.defeated};
         }""")
         print(result, flush=True)
         assert result["houses"] > 1000 and result["doors"] == 2 * result["houses"]
-        assert result["heights"][0] > 41 and result["heights"][1] < 2 and result["followed"] and result["cable"] and result["defeated"]
+        assert result["heights"][0] > 41 and result["heights"][1] > 41 and result["followed"] and result["cable"] and result["defeated"]
         host.evaluate("""async() => {
           const {STABLE}=await import('./src/city-plan.js');
           g.start(0,0,'solo');
@@ -92,16 +92,17 @@ try:
           g.controls.vector=input;
           return measures;
         }""")
-        assert abs(distance[0]-8.75)<.05 and abs(distance[1]-16)<.05,distance
+        assert abs(distance[0]-3.2375)<.05 and abs(distance[1]-5.92)<.05,distance
         host.keyboard.press("h")
         host.wait_for_function("!g.life.mounted && g.onGround")
-        print("Stable, mounting, 5x movement and dismount verified", flush=True)
+        print("Stable, mounting, walk, gallop and dismount verified", flush=True)
         print("Checking Titan persistence and behavior", flush=True)
         host.goto(url + "?safe=1&diagnostics=1")
         host.wait_for_function("window.gameLoaded", timeout=120000)
         host.locator("#play").tap()
         lod = host.evaluate("""() => {
           const g=window.g,t=g.titans[0],root=t.actor.root;
+          g.elapsed=120;g.invasion.tick(.016);
           const before=t.pos.clone(),camera=g.camera,saved=camera.position.clone();
           camera.position.copy(t.pos).addScalar(115);camera.lookAt(t.pos);camera.updateMatrixWorld();
           g.titanVisibility(camera,'low');

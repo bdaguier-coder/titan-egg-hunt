@@ -1,10 +1,10 @@
 import {MathUtils,Vector3} from '../vendor/three.module.js';
 import {collide,groundAt,shelterAt} from './world.js';
 
-export const SADDLE_OFFSET=.60;
+export const SADDLE_OFFSET=.68;
 export const FOOT_SPEED=3.5;
 export const RUN_SPEED=6.4;
-export const HORSE_MULTIPLIER=5;
+export const HORSE_MULTIPLIER=1.85;
 const FOOT_RADIUS=.36;
 const HORSE_RADIUS=.73;
 export const seatY=horse=>horse.p.y+SADDLE_OFFSET;

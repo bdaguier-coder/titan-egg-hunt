@@ -118,3 +118,16 @@ body:not([data-game-state=playing]) #dialogue-controls,body:not([data-game-state
 #mission-action{display:block;min-height:44px;margin-top:.25rem;padding:0 .6rem;pointer-events:auto}
 #mission-action[hidden]{display:none}
 @media (max-height:490px){#opening-grace,#mission-panel{left:calc(1rem + var(--safe-left))}#opening-grace{top:calc(6.15rem + var(--safe-top))}#mission-panel{top:calc(8rem + var(--safe-top))}}
+
+#adventure-tools{position:absolute;left:calc(1.7rem + var(--safe-left));top:calc(10.85rem + var(--safe-top));display:flex;align-items:center;gap:.45rem;pointer-events:none;color:#f6e8c9;font:600 .8rem system-ui;z-index:12}
+#adventure-tools[hidden],#adventure-tools [hidden],#adventure-panel[hidden]{display:none}
+#adventure-tools button{pointer-events:auto;font-size:.75rem;min-height:36px;width:auto;padding:.22rem .58rem}
+#health-value{padding:.32rem .48rem;background:#1a2e27ec;border-radius:.32rem;white-space:nowrap}
+#world-action{position:fixed;left:50%;bottom:calc(8% + var(--safe-bottom));transform:translateX(-50%);white-space:nowrap}
+#adventure-panel{z-index:43}
+.adventure-card{width:min(35rem,92vw);max-height:88vh;overflow:auto}
+#adventure-content{display:flex;align-items:flex-start;flex-wrap:wrap;gap:.45rem .65rem}
+#adventure-content h3,#adventure-content p{width:100%;margin:.22rem 0;text-align:left}
+#adventure-content button{color:#f5e8cd;border:1px solid #625a43;background:#202e27;border-radius:.35rem;padding:.55rem .65rem;min-height:38px;cursor:pointer}
+#adventure-content button:hover,#adventure-content button:focus-visible{border-color:#d6bd85;background:#304137}
+@media (max-height:490px){#adventure-tools{left:calc(1rem + var(--safe-left));top:calc(9.9rem + var(--safe-top))}}

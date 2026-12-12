@@ -18,7 +18,7 @@ export function makeAtmosphere(scene) {
  clouds.magFilter=THREE.LinearFilter;clouds.minFilter=THREE.LinearMipmapLinearFilter;clouds.generateMipmaps=true;
  clouds.needsUpdate=true;
  const material=new THREE.ShaderMaterial({
-  side:THREE.BackSide,depthWrite:false,uniforms:{clouds:{value:clouds},detail:{value:1}},
+  side:THREE.BackSide,depthWrite:false,uniforms:{clouds:{value:clouds},detail:{value:1},alarm:{value:0}},
   vertexShader:`
     varying vec3 direction;
     void main() {
@@ -29,25 +29,34 @@ export function makeAtmosphere(scene) {
   fragmentShader:`
     uniform sampler2D clouds;
     uniform int detail;
+    uniform float alarm;
     varying vec3 direction;
     void main() {
       vec3 ray = normalize(direction);
       float height = max(0., ray.y);
-      vec3 sun = normalize(vec3(-35.,48.,15.));
+      vec3 sun = normalize(vec3(-38.,31.,-23.));
       float toward = max(dot(ray,sun),0.);
-      vec3 haze = vec3(.51,.58,.61);
-      vec3 zenith = vec3(.12,.31,.52);
+      vec3 haze = vec3(.55,.53,.42);
+      vec3 zenith = vec3(.095,.28,.48);
       vec3 sky = mix(haze,zenith,pow(height,.48));
-      sky += vec3(.36,.20,.09) * pow(toward,12.);
+      sky += vec3(.48,.27,.12) * pow(toward,12.);
       if (detail > 0) {
         vec2 uv = ray.xz / (height + .15) * .19 + vec2(.37,.2);
         float cloud = .69 * texture2D(clouds,uv).r + .31 * texture2D(clouds,uv*2.15).r;
         if (detail > 1) cloud += (texture2D(clouds,uv*5.1).r-.5)*.11;
         float cover = smoothstep(.49,.67,cloud)*smoothstep(.015,.23,height);
-        vec3 light = mix(vec3(.44,.49,.53),vec3(.98,.91,.78),smoothstep(.51,.7,cloud));
-        sky = mix(sky,light,cover*.88);
+        vec3 light = mix(vec3(.38,.47,.54),vec3(1.,.86,.68),smoothstep(.51,.7,cloud));
+        sky = mix(sky,light,cover*.91);
       }
       sky += vec3(2.4,1.9,1.15)*smoothstep(.99965,.99987,toward);
+      float azimuth = atan(ray.x,ray.z);
+      float ridge = .054 + .027 * sin(5.*azimuth+.5) + .019 * sin(13.*azimuth+1.) + .009 * sin(37.*azimuth);
+      sky = mix(sky,vec3(.39,.454,.43),.56*(1.-smoothstep(ridge-.011,ridge+.001,ray.y)));
+      float plume = pow(max(0.,-ray.z),20.) * exp(-pow(abs(ray.x) / (.044 + height*.23),2.));
+      float smoke = smoothstep(.03,.055,height)*(1.-smoothstep(.08,.31,height))*plume;
+      sky = mix(sky,sky*vec3(.88,.77,.66),alarm*.67);
+      sky = mix(sky,vec3(.29,.259,.224)+.075*sin(height*78.+azimuth*39.),smoke*alarm*.65);
+
       gl_FragColor = vec4(sky,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -55,5 +64,5 @@ export function makeAtmosphere(scene) {
  });
  const sky=new THREE.Mesh(new THREE.SphereGeometry(1,32,12),material);
  sky.frustumCulled=false;sky.renderOrder=-1000;scene.add(sky);
- return material.uniforms.detail;
+ return material.uniforms;
 }

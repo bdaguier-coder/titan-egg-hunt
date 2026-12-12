@@ -39,7 +39,77 @@ function prototype(kind,detail){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(points,3));
   g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));g.computeVertexNormals();add(g,t,0,0,0,0,0,0,true);
  }
- const gableT=kind,roofT=kind===5||kind===3?13:8;
+ const gableT=kind===3||kind===5?9:kind===7?4:11,roofT=kind%2?13:8;
+ const shaftBottom=h+rh*.55-.20,shaftTop=h+rh+1.20;
+ const shaft=(shaftBottom+shaftTop)*.5;
+ function windowFront(x,y,z,w,ht,side,arched){
+  if(detail===1){box(13,x,y,z,w,ht,.044);box(9,x,y-ht*.5-.045,z+side*.10,w+.19,.14,.24);return;}
+  if(arched){
+   const outline=new T.Shape();
+   outline.moveTo(-w/2,-ht*.5);outline.lineTo(w/2,-ht*.5);
+   outline.lineTo(w/2,ht*.5-w*.45);
+   outline.absellipse(0,ht*.5-w*.45,w/2,w*.45,0,Math.PI,false);
+   outline.lineTo(-w/2,-ht*.5);
+   add(new T.ShapeGeometry(outline,5),13,x,y,z);
+  }else box(13,x,y,z,w,ht,.038);
+  box(9,x,y-ht*.5-.06,z+side*.11,w+.23,.14,.26);
+  for(const sign of [-1,1])box(10,x+sign*w*.5,y-(arched?.12:0),z+side*.026,.093,ht-(arched?w*.32:0),.09);
+  if(!arched)box(10,x,y+ht*.5,z+side*.026,w+.1,.098,.09);
+  box(10,x,y-(arched?.08:0),z+side*.032,.055,ht-(arched?.22:0),.075);
+  box(10,x,y-ht*.17,z+side*.033,w,.056,.075);
+ }
+ function elevation(sign){
+  const z=sign*5.56,ornate=kind===1||kind===7,stone=kind===3||kind===5;
+  const floors=Math.floor((h-4.1)/3.1);
+  for(let floor=1;floor<=floors;floor++){
+   const height=4.62+floor*2.7;
+   if(height+.48>=h)break;
+   const sill=height-.58;
+   box(stone?9:10,0,sill-.19,z,10.26,.14,.21);
+   for(const x of (kind%3===0?[-3.29,0,3.29]:[-3.32,-1.30,1.30,3.32])){
+    windowFront(x,height,z+sign*.16,kind===4?.72:1.04,.93,sign,ornate);
+   }
+  }
+  if(kind%2===0){
+   const y=3.28;
+   for(const side of [-1,1])for(const x of [1.71,3.8]){
+    const xx=side*x;
+    box(10,xx,y+.92,z,.20,2.1,.20);
+    const start=xx-side*.86;
+    if(kind===0||kind===4)beam([start,y+.13,z],[xx,y+1.79,z],.145);
+   }
+  }else{
+   const tile=stone?9:10;
+   box(tile,0,3.32,z,10.36,.27,.25);
+   box(tile,0,h-.19,z,10.34,.22,.21);
+   for(const x of [-4.78,4.78])box(tile,x,(h+3.45)*.5,z,.27,h-3.45,.29);
+  }
+  for(const x of (kind===4||kind===7?[-3.14,-1.69,1.69,3.14]:[-3.26,3.26])){
+   if(h>4.25)windowFront(x,Math.min(h-.63,4.53),z+sign*.16,kind===4?.72:1.04,kind===7?1.31:.98,sign,ornate||stone);
+  }
+  if(kind===2||kind===6){
+   for(const side of [-1,1])beam([side*1.35,h+.21,z],[side*3.90,h-.91,z],.15);
+  }else if(kind===3||kind===7)windowFront(0,h+rh*.36,z+sign*.025,.79,.78,sign,true);
+  if(detail<2)return;
+  for(const x of [-1.62,1.62]){
+   box(stone?9:10,x,1.34,z+sign*.13,.19,2.68,.22);
+   box(9,x,.16,z+sign*.16,.34,.33,.31);
+  }
+  for(const x of [-3.34,3.34]){
+   if(kind===1||kind===2||kind===6){
+    box(10,x,3.57,z+sign*.26,1.41,.22,.45);
+    for(let i=0;i<5;i++){
+     const flower=new T.IcosahedronGeometry(.13+i%2*.03,0);
+     add(flower,i%2?14:15,x+i*.24-.48,3.75+i%2*.07,z+sign*.29,0,i);
+    }
+   }else if(stone){
+    for(let j=0;j<4;j++)box(9,x,.43+j*.58,z+sign*.045,.65-j*.05,.21,.08);
+   }
+  }
+  if(kind===1||kind===7){
+   for(const x of [-2.4,2.4])beam([x,3.29,z],[x,3.29,z+sign*.63],.16);
+  }
+ }
  if(detail===0){
   box(gableT,0,h/2,0,W,h,D);
   for(const sign of [-1,1]){
@@ -47,7 +117,12 @@ function prototype(kind,detail){
    tri([0,h+rh,-6,edge,h,-6,edge,h,6],roofT);
    tri([0,h+rh,-6,edge,h,6,0,h+rh,6],roofT);
    tri([-5,h,sign*5.5,5,h,sign*5.5,0,h+rh,sign*5.5],11);
+   const gz=sign*5.53;
+   box(10,0,h-.15,gz,10.2,.22,.16);
+   box(10,0,h+rh*.35,gz,.18,rh*.70,.15);
+    for(const x of [-3.23,3.23])box(13,x,Math.min(h-.62,4.53),gz,1.18,.97,.16);
   }
+  box(9,kind%2?2:-2,shaft,-2,.84,shaftTop-shaftBottom,.76);
   return {visible:mergeGeometries(geos,false)};
  }
  for(const sign of [-1,1]){
@@ -66,7 +141,7 @@ function prototype(kind,detail){
    for(const half of [-1,1])box(gableT,half*(W+door)/4,4.52,z,(W-door)/2,2.68,.34,true);
    box(gableT,0,(h+5.85)/2,z,W+.24,h-5.85,.34,true);
   }else box(gableT,0,(h+3.18)/2,z,W+.24,h-3.18,.34,true);
-  box((kind+4)%8,sign*(W/2-.02),(h+3.18)/2,0,.34,h-3.18,D+.1,true);
+  box(kind%3===0?kind:(kind+4)%8,sign*(W/2-.02),(h+3.18)/2,0,.34,h-3.18,D+.1,true);
   tri([-5,h,z,5,h,z,0,h+rh,z],11);
   const edge=sign*5.55,za=-6,zb=6;
   tri([0,h+rh,za,edge,h-.10,za,edge,h-.10,zb],roofT,[0,0,1,0,1,1]);
@@ -81,6 +156,7 @@ function prototype(kind,detail){
    // Door leaves are animated independently of the static building shell.
    for(const dx of [-1.42,1.42])box(10,dx,1.5,sign*5.64,.17,3,.21);
    box(10,0,2.87,sign*5.64,3,.29,.22);
+   elevation(sign);
   }
  }
  if(kind===5){
@@ -107,7 +183,7 @@ function prototype(kind,detail){
    beam([-2.91,1,-3.9],[-2.91,4.2,2.8],.085);
   }
  }else if(detail>0)box(10,0,3.22,0,9.92,.16,10.9,true);
- box(9,kind%2?2:-2,h+rh+.1,-2,.84,2.2,.76,true);
+ box(9,kind%2?2:-2,shaft,-2,.84,shaftTop-shaftBottom,.76,true);
  box(15,kind%2?2:-2,h+rh+1.19,-2,1.04,.22,.94,true);
  if(balcony){
   const by=UPPER_FLOOR,bz=6.12;
@@ -153,7 +229,9 @@ function prototype(kind,detail){
   const pot=(x,y,z,size,t=9)=>{const points=[[.12,0],[.27,.08],[.31,.33],[.20,.49],[.14,.54],[.17,.6]].map(([r,h])=>new T.Vector2(r*size,h*size));add(new T.LatheGeometry(points,12),t,x,y,z);};
   pot(2.75,.968,-.9,.83);pot(3.32,.968,-.35,.49,13);
   box(10,3.2,.53,1.18,1.16,.12,.76);for(const x of [2.76,3.64])for(const z of [.93,1.43])box(10,x,.24,z,.11,.48,.1);
-  box(10,3.2,1.01,1.52,1.13,.66,.09);box(10,4.33,1.95,-2.5,.7,.12,3.05);
+  box(10,3.2,1.01,1.52,1.13,.66,.09);
+  for(let i=0;i<4;i++)box(12,2.83+i*.245,1.02,1.58,.079,.51,.035);
+  for(const side of [-1,1])for(let i=0;i<5;i++)box(10,-2.16+i*.18,.092,side*3.11,.065,.028,.22);box(10,4.33,1.95,-2.5,.7,.12,3.05);
   if(kind%3===0){for(let i=0;i<5;i++)pot(4.26,1.31,-3.55+i*.5,.56,i%2?9:13);}
   else if(kind%3===1){for(let i=0;i<6;i++)box(i%2?14:10,4.3,1.54,-3.4+i*.19,.41,.52+i%3*.06,.13);}
   else{for(let i=0;i<3;i++){const roll=new T.CylinderGeometry(.19,.19,.64,12);add(roll,i%2?14:11,4.27,1.48,-3.28+i*.51,0,0,Math.PI/2);}}
@@ -242,7 +320,7 @@ export function buildBoroughs(scene,map,lots){
     const d=sphere.center.distanceTo(camera.position),mesh=levels[d<close?2:d<mid?1:0];
     mesh.setColorAt(mesh.count,b.colour);mesh.setMatrixAt(mesh.count++,b.matrix);
     if(d<85)contact.setMatrixAt(contact.count++,b.contactMatrix);
-    if(d<close)interiors.show(b);
+    if(d<close&&Math.min(Math.hypot(b.x-player.x,b.z-player.z),Math.hypot(b.x-camera.position.x,b.z-camera.position.z))<19)interiors.show(b);
     if(d<shopDistance)shops.show(b);
     if(d<85){
      const people=doorTraffic.get(sectorKey(b.x,b.z,24));
@@ -250,7 +328,8 @@ export function buildBoroughs(scene,map,lots){
       let near=false;if(people)for(const person of people){const local=localPoint(b,person.x,person.z);
        if(person.y<b.base+3&&Math.abs(local.x)<3.4&&Math.abs(local.z-side*5.56)<4.9){near=true;break;}}
 
-      const angle=doorStates[b.id][i]=T.MathUtils.damp(doorStates[b.id][i],near?1.54:0,near?13:3,dt);
+      const open=b.manualDoors?.[i]??near;
+      const angle=doorStates[b.id][i]=T.MathUtils.damp(doorStates[b.id][i],open?1.54:0,open?13:6,dt);
       hinge.position.set(-1.28,.055,side*5.56);hinge.rotation.y=-side*angle;hinge.updateMatrix();
       doors.setMatrixAt(doors.count++,doorPose.multiplyMatrices(b.matrix,hinge.matrix));
       const leaf=doorHulls[b.id][i];leaf.matrix.copy(doorPose);leaf.updateMatrixWorld(true);

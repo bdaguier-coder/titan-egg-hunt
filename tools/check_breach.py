@@ -90,12 +90,12 @@ def check(browser, url, output):
     page.goto(url + "?diagnostics=1")
     page.locator("#play").click(timeout=90000)
     page.wait_for_function('document.body.dataset.gameState==="playing"')
-    page.evaluate(GEOMETRY, True)
+    page.evaluate(GEOMETRY, False)
     page.locator("#radar-breach").wait_for(state="visible")
     assert page.locator("#radar-breach").inner_text() == "Brèche 362 m"
     assert page.evaluate("g.player.root.position.z === 49 && !g.supplies.equipped")
     assert page.evaluate("g.life.entities.filter(e=>e.kind==='éclaireur').length") == 4
-    assert page.locator('#titans-remaining').inner_text() == '100/100'
+    assert page.locator('#titans-remaining').inner_text() == '0'
     baseline = page.evaluate("""() => new Promise(resolve=>{
      const frames=[];let last;
      function tick(now){if(last!==undefined){
@@ -107,15 +107,11 @@ def check(browser, url, output):
     page.locator("#quit").click()
     page.locator("#invasion-menu").click()
     page.wait_for_function('g.mode==="survival"&&g.state==="playing"')
-    page.evaluate(GEOMETRY, True)
+    page.evaluate(GEOMETRY, False)
     assert page.locator(".menu-nav .primary").get_attribute("id") == "play"
-    page.wait_for_function("g.invasion.opening && g.titans.filter(t=>t.inView).length >= 18")
-    if output:
-        page.screenshot(path=output / "00-ouverture.jpg", type="jpeg", quality=83)
-    page.wait_for_function("g.invasion.entered>=12", timeout=45000)
-    page.wait_for_function("g.titans.some(t=>t.inView && t.resident)", timeout=45000)
     initial = page.evaluate('({titans:g.titans.length,gear:g.supplies.equipped,gas:g.supplies.gas})')
-    assert initial["titans"] == 100 and initial["gear"] and initial["gas"] == 30, initial
+    assert initial["titans"] == 100 and not initial["gear"] and initial["gas"] == 0, initial
+    assert page.evaluate("g.titans.every(t=>t.role==='reserve' && !t.actor.root.visible)")
     page.locator("#titan-diagnostics button").filter(has_text="Tester l’invasion").click()
     page.wait_for_function('g.mode==="breach-test"&&g.invasion.observe')
     page.evaluate("() => {window.breachReport=(" + WATCH + ")();}")
@@ -161,44 +157,42 @@ def check(browser, url, output):
     page.locator("#pause").click()
     page.locator("#quit").click()
     page.locator("#play").click()
-    page.evaluate(GEOMETRY, True)
+    page.evaluate(GEOMETRY, False)
     report["population"] = page.evaluate("""async() => {
-     const {districtAt}=await import('./src/city-plan.js');
+     const {BREACH_Z}=await import('./src/fort.js');
+     const {INVASION_WAVES}=await import('./src/invasion-waves.js');
      g.start(0,0,'solo');
      const initialCount=g.titans.length;
      const initialInside=g.titans.filter(t=>t.role==='inside').length;
      const initialIDs=g.titans.map(t=>t.id).join();
-     const t=g.titans[99], p=g.titans[70].pos.clone();
-     const first=g.defeatTitan(t), second=g.defeatTitan(t);
-     const count=document.querySelector('#titans-remaining').textContent;
-     g.invasion.testing=true;
-     const marks=[],frame=[];
-     for(let i=0;i<1500;i++){
-      const before=performance.now();
-      g.time+=.1;g.updateTitans(.1);
-      frame.push(performance.now()-before);
-      if(i%100===99)marks.push(g.invasion.entered+initialInside);
+     const arrived=[],peaks=[];
+     for(let i=0;i<INVASION_WAVES.length;i++){
+      const {at,cap}=INVASION_WAVES[i];
+      const until=INVASION_WAVES[i+1]?.at??600;
+      let peak=0;
+      for(let elapsed=at;elapsed<until;elapsed++){
+       g.elapsed=elapsed;g.time+=1;g.invasion.tick(.016);
+       for(const t of g.titans.filter(t=>t.role==='entrant')){
+        for(let j=0;j<10&&t.role==='entrant';j++)g.invasion.entry(t,.1);
+        if(t.role==='inside'){
+         if(t.pos.z<=BREACH_Z||Math.abs(t.pos.x)>19)throw Error('Incorrect breach crossing');
+         arrived.push(t.id);
+        }
+       }
+       peak=Math.max(peak,g.titans.filter(t=>!t.defeated&&t.role!=='reserve').length);
+       if(peak>cap)throw Error('Population cap exceeded');
+      }
+      peaks.push(peak);
      }
-     frame.sort((a,b)=>a-b);
-     const districts={};
-     for(const titan of g.titans){
-      if(titan.defeated||titan.role!=='inside')continue;
-      const zone=districtAt(titan.pos.x,titan.pos.z);
-      districts[zone]=(districts[zone]??0)+1;
-     }
-     return {initialCount,initialInside,first,second,count,marks,districts,
-      alive:g.titans.filter(t=>!t.defeated).length,dead:t.defeated,
-      stableIDs:initialIDs===g.titans.map(t=>t.id).join(),
-      distantMovement:g.titans[70].pos.distanceTo(p),
-      stillOutside:g.titans.filter(t=>!t.defeated&&t.role==='entrant').map(t=>[t.id,t.pos.x,t.pos.z]),
-      simulationP50:frame[750],simulationP95:frame[1425]};
+     const t=g.titans.find(t=>t.role==='inside');
+     const first=g.defeatTitan(t),second=g.defeatTitan(t);
+     return {initialCount,initialInside,peaks,arrived,first,second,dead:t.defeated,
+      stableIDs:initialIDs===g.titans.map(t=>t.id).join()};
     }""")
     p = report["population"]
-    assert p["initialCount"] == 100 and p["initialInside"] >= 65, p
-    assert p["first"] and not p["second"] and p["count"] == "99/100", p
-    assert p["alive"] == 99 and p["dead"] and p["stableIDs"], p
-    assert p["distantMovement"] > 20 and p["marks"][-1] == 100, p
-    assert len(p["districts"]) >= 4, p
+    assert p["initialCount"] == 100 and p["initialInside"] == 0, p
+    assert p["first"] and not p["second"] and p["dead"] and p["stableIDs"], p
+    assert p["peaks"] == [3, 8, 16, 25] and len(set(p["arrived"])) == 25, p
     report["gaits"] = page.evaluate("""async() => {
      const {poseTitanGait,advanceGait,GAITS}=await import('./src/titan-gait.js');
      const {terrain}=await import('./src/city-plan.js');

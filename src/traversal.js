@@ -42,7 +42,7 @@ export function projectileContact(raycaster,surfaces,titans){
  const wall=raycaster.intersectObjects(surfaces,false)[0];
  let distance=Math.min(raycaster.far,wall?.distance??Infinity),titan=null;
  for(const t of titans){
-  if(t.defeated)continue;
+  if(t.role==='reserve'||t.defeated)continue;
   const volumes=t.physics?.body??[[.66,.17,.245,.12],[.91,.084,.099,.083],[.28,.115,.27,.096]];
   const margin=.15/t.height;
   for(const [y,xr,yr,zr] of volumes){
@@ -60,7 +60,7 @@ export function aimedTarget(raycaster, surfaces, titans, player) {
  let target=first?{kind:'surface',point:first.point.clone(),normal:first.face.normal.clone().transformDirection(first.object.matrixWorld)}:null;
  if(target && target.normal.dot(raycaster.ray.direction)>0)target.normal.negate();
  for(const titan of titans){
-  if(titan.defeated||Math.hypot(titan.pos.x-player.x,titan.pos.z-player.z)>CABLE_RANGE+titan.height*.4)continue;
+  if(titan.role==='reserve'||titan.defeated||Math.hypot(titan.pos.x-player.x,titan.pos.z-player.z)>CABLE_RANGE+titan.height*.4)continue;
   const h=titan.height;
   // Lightweight moving hit volumes follow the yaw and height of each giant.
   const volumes=titan.physics?.body??[[.66,.17,.245,.12],[.91,.084,.099,.083],[.28,.115,.27,.096]];

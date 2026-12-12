@@ -25,7 +25,8 @@ const vec=p=>new T.Vector3(p.x,terrain(p.x,p.z),p.z);
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export class Citizens{
  constructor(g,templates){
-  this.g=g;this.detail=templates.map((template,i)=>{
+  this.g=g;this.detail=Array.from({length:6},(_,i)=>{
+   const template=templates[i%templates.length];
    const root=cloneRig(template.scene);const box=new T.Box3().setFromObject(root),height=box.max.y-box.min.y;
    root.scale.setScalar(1.66/height);const pivot=new T.Group();root.position.y=-box.min.y*root.scale.y;pivot.add(root);g.scene.add(pivot);pivot.visible=false;
    const garment=[],skin=[],hair=[];
@@ -33,10 +34,11 @@ export class Citizens{
     if(!o.isMesh||Array.isArray(o.material))return;
     const match=/jacket|jeans|shirt/i.test(o.name)?garment:/hair/i.test(o.name)?hair:/body/i.test(o.name)?skin:null;
     if(match){o.material=o.material.clone();match.push(o.material);}
+    o.castShadow=true;
    });
    const mixer=new T.AnimationMixer(root),actions=Object.fromEntries(template.animations.filter(c=>['walk','run','idle','fall'].includes(c.name)).map(c=>[c.name,mixer.clipAction(c)]));
    const bones={};root.traverse(o=>{if(o.isBone)bones[o.name]=o;});
-   return {pivot,mixer,actions,bones,garment,skin,hair,name:''};
+   return {pivot,mixer,actions,bones,garment,skin,hair,name:'',pose:Object.values(bones).map(b=>[b,b.position.clone(),b.quaternion.clone()])};
   });
   this.chips=new T.InstancedMesh(new T.DodecahedronGeometry(1),new T.MeshLambertMaterial({color:0x897565}),32);
   this.chips.count=0;this.chips.frustumCulled=false;g.scene.add(this.chips);
@@ -277,6 +279,7 @@ export class Citizens{
     const thought=Math.min(n.thinkDebt,.5);n.thinkDebt=0;
     if(g.time<(n.chatUntil??0)&&
      ![...g.titanRuntime.titans.near(n.p,12)].some(t=>!t.defeated&&t.role==='inside'))continue;
+    if(g.adventure?.lead(n,thought))continue;
     if(this.react(n,thought))continue;
     const room=shelterAt(n.p);
     // Residents carry out short work cycles at actual workstations and return to the street.
@@ -338,17 +341,35 @@ export class Citizens{
   this.chips.instanceMatrix.needsUpdate=true;this.draw(dt);
  }
  draw(dt){const g=this.g;
-  const closest=this.people.filter(n=>!n.dead&&n.held&&flat(n.p,g.camera.position)<28).sort((a,b)=>Number(!!b.held&&g.invasion.active)-Number(!!a.held&&g.invasion.active)||flat(a.p,g.camera.position)-flat(b.p,g.camera.position)).slice(0,this.detail.length);
+  const reach=g.graphics.distance==='near'?14:22;
+  const budget=g.software?2:g.mobile?3:6;
+  const closest=this.people.filter(n=>!n.dead&&flat(n.p,g.camera.position)<(n.held?28:reach))
+   .sort((a,b)=>Number(!!b.held)-Number(!!a.held)||flat(a.p,g.camera.position)-flat(b.p,g.camera.position)).slice(0,budget);
   this.detail.forEach((rig,i)=>{const n=closest[i];rig.pivot.visible=!!n;if(!n)return;rig.pivot.position.copy(n.p);rig.pivot.rotation.set(0,n.yaw,0);
-   rig.pivot.scale.setScalar((n.stature)*(n.held?n.consumeScale??1:1));
+   const scale=n.stature*(n.held?n.consumeScale??1:1),breadth=.90+(n.id%7)*.036;
+   rig.pivot.scale.set(scale*breadth,scale,scale*breadth);
    if(rig.citizen!==n){
     rig.citizen=n;
-    for(const material of rig.garment)material.color.set(n.coat);
+    for(const [j,material] of rig.garment.entries()){
+     material.color.set(j===0?0xc2aa82:j===2?0x51483e:n.coat);
+     if(n.group==='enfant')material.color.lerp(new T.Color(0xb99c68),.18);
+     if(n.job===9||n.job===10)material.color.lerp(new T.Color(0x415e56),.48);
+    }
     for(const material of rig.skin)material.color.set(n.skin);
     for(const material of rig.hair)material.color.set(n.hair);
    }
    const name=n.held||n.drop?'fall':n.mode==='hide'?'idle':n.mode==='walk'?'walk':'run';
-   if(name!==rig.name){rig.actions[rig.name]?.stop();rig.actions[name]?.reset().play();rig.name=name;}rig.mixer.update(dt);
+   for(const [bone,p,q] of rig.pose){bone.position.copy(p);bone.quaternion.copy(q);}
+   if(name!==rig.name){
+    const from=rig.actions[rig.name],to=rig.actions[name];
+    to.reset().setEffectiveWeight(1).fadeIn(.18).play();from?.fadeOut(.18);rig.name=name;
+   }
+   rig.mixer.update(dt);
+   for(const [bone,p,q] of rig.pose){p.copy(bone.position);q.copy(bone.quaternion);}
+   if(n.chatUntil>g.time){
+    rig.bones.upperarm_r?.rotateX(-.48+.17*Math.sin(g.time*4));
+    rig.bones.lowerarm_r?.rotateX(-.42+.16*Math.cos(g.time*5));
+   }
    if(n.held&&g.invasion.active){
     const t=g.time-n.start,phase=t*(n.struggle===1?10:7),swing=Math.sin(phase),counter=Math.cos(phase*1.35);
     rig.pivot.rotateZ(swing*.22);rig.pivot.rotateX(counter*.23);

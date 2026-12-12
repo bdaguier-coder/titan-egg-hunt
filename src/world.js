@@ -1,3 +1,4 @@
+import {dressStreets} from './street-details.js';
 import * as THREE from '../vendor/three.module.js';
 import {resolveRect} from './physics.js';
 import {mergeGeometries} from '../vendor/BufferGeometryUtils.js';
@@ -70,6 +71,9 @@ export async function createWorld(scene,progress=()=>{},textureQuality='medium',
   leafLight:new THREE.MeshStandardMaterial({color:0x85915b,roughness:.95}),
   flower:new THREE.MeshStandardMaterial({color:0xcb9ebd,roughness:.9}),
   cloth:new THREE.MeshStandardMaterial({color:0x395d52,roughness:1,side:THREE.DoubleSide}),
+  linen:new THREE.MeshStandardMaterial({color:0xd9c298,roughness:.96,side:THREE.DoubleSide}),
+  wine:new THREE.MeshStandardMaterial({color:0x9e4439,roughness:.94,side:THREE.DoubleSide}),
+  blue:new THREE.MeshStandardMaterial({color:0x3f6474,roughness:.94,side:THREE.DoubleSide}),
   lamp:new THREE.MeshStandardMaterial({color:0xffd890,emissive:0xffb34f,emissiveIntensity:1.2}),
  };
  buildings.length=0; solids.length=0; eggSites.length=0; breached=false;
@@ -111,14 +115,16 @@ export async function createWorld(scene,progress=()=>{},textureQuality='medium',
  const groundLight=new THREE.MeshLambertMaterial({map:cob,vertexColors:true});
  const exteriorGround=new THREE.MeshLambertMaterial({map:earth,color:0x9ca482});
  paintGround(ground,earth);
+ paintGround(groundLight,earth);
  const smooth=THREE.MathUtils.smoothstep;
  for(let tx=-4;tx<4;tx++)for(let tz=tx===-1||tx===0?-5:-4;tz<4;tz++){
   const outside=tz===-5;fortPhase=outside?'open':undefined;
   const g=new THREE.PlaneGeometry(80,80,40,40);g.rotateX(-Math.PI/2);g.translate(tx*80+40,0,tz*80+40);
-  const a=g.attributes.position,uv=g.attributes.uv,colors=[],cover=[],repeat=outside?14:3;
+  const a=g.attributes.position,uv=g.attributes.uv,colors=[],cover=[],repeat=outside?14:2.65;
   for(let i=0;i<a.count;i++){const x=a.getX(i),z=a.getZ(i);a.setY(i,terrainMeshHeight(x,z)-.028);uv.setXY(i,x/repeat,z/repeat);
    const soil=Math.hypot((x-194)/31,(z-129)/27),orchard=Math.hypot((x+113)/22,(z-94)/18);
-   const shade=new THREE.Color(soil<1?0xc3ac88:orchard<1?0xa9b394:Math.abs(x)>100&&z>72?0xd4c09a:0xffffff);
+   const patch=.5+.5*Math.sin(x*.076+Math.sin(z*.11)*2.1)*Math.cos(z*.092);
+   const shade=new THREE.Color(soil<1?0xb7a180:orchard<1?0xa1ad8a:0xe5dfd1).multiplyScalar(.76+patch*.24);
    colors.push(shade.r,shade.g,shade.b);
    const broken=Math.sin(x*.22+z*.19)*1.8+Math.sin(x*.81-z*.65)*.65;
    const verge=smooth(Math.abs(x+Math.sin(z*.06)*2)+broken*.55,3.2,6)*smooth(Math.abs(z),25,52)*.39;
@@ -144,7 +150,7 @@ export async function createWorld(scene,progress=()=>{},textureQuality='medium',
   for(const f of interiorPlan(b.plan).furniture)solid(f.x,f.z,1.35,1.27,.85);
   solid(2.85,-.75,1.78,2.2,.96);solid(3.2,1.18,1.15,.76,1.27);solid(-3.7,-4.55,1.3,.65,1.48);
   if(b.upper)solid(2.6,-2.8,1.4,2.45,3.94,UPPER_FLOOR);solid(-3.3,4.35,1.25,.61,1.52);
-  solid(b.kind%2?2:-2,-2,.88,.8,(b.h+b.rh)/b.heightScale+1.30,(b.h+b.rh)/b.heightScale-1);
+  solid(b.kind%2?2:-2,-2,.88,.8,(b.h+b.rh)/b.heightScale+1.30,(b.h+.55*b.rh)/b.heightScale-.20);
   site(0,.68,-1.95,'maison');site(0,(b.h+b.rh)/b.heightScale+.65,2.25,'toit',true);
   site(0,.65,-7.15,b.id%4?'rue':'cour');
   if(b.upper)site(1.8,UPPER_FLOOR+.67,1.05,'étage',true);
@@ -217,6 +223,11 @@ export async function createWorld(scene,progress=()=>{},textureQuality='medium',
  for(let i=0;i<5;i++)crate(34+i*.95,53,.8);
  
  eggSites.push({x:0,y:.7,z:43},{x:-4,y:.6,z:34},{x:5,y:.6,z:24},{x:0,y:.6,z:15},{x:8,y:.6,z:5},{x:-7,y:.6,z:-2},{x:4,y:.6,z:-15},{x:-5,y:.6,z:-24},{x:5,y:.6,z:-39},{x:0,y:.6,z:-51},{x:35,y:.6,z:50},{x:-34,y:.6,z:52},{x:53,y:.6,z:13},{x:-53,y:.6,z:-7});
+ const free=(x,z,r)=>!buildings.some(b=>{
+  if(Math.abs(x-b.x)>9||Math.abs(z-b.z)>9)return false;
+  const p=localPoint(b,x,z);return Math.abs(p.x)<5+r&&Math.abs(p.z)<5.5+r;
+ })&&!solids.some(b=>Math.abs(x-b.x)<b.w*.5+r&&Math.abs(z-b.z)<b.d*.5+r&&b.h>terrain(x,z)+.2);
+ dressStreets({add,box,beam,leaf,solids,free});
  const townMeshes=[];
  for(const [key,gs] of Object.entries(buckets)){const [m,phase]=key.split('/');const merged=mergeGeometries(gs,false);const mesh=new THREE.Mesh(merged,mats[m]);mesh.castShadow=m!=='cob';mesh.receiveShadow=true;townMeshes.push([mesh,mats[m],new THREE.MeshLambertMaterial({color:mats[m].color,map:mats[m].map,side:mats[m].side,alphaTest:mats[m].alphaTest,emissive:mats[m].emissive})]);mesh.name=`Town-${key}`;mesh.userData.fortPhase=phase;mesh.visible=inPhase(phase);scene.add(mesh);for(const g of gs)g.dispose();}
  progress('Les rues et les toits sont prêts');
@@ -343,6 +354,11 @@ export function collide(pos,radius=.36,ignoreRoofs=false){
   if(b.damage>=4||Math.abs(pos.x-b.x)>b.w/2+radius||Math.abs(pos.z-b.z)>b.d/2+radius)continue;
   if(!ignoreRoofs&&pos.y>=roofHeight(b,pos.x,pos.z)-.7&&roofHeight(b,pos.x,pos.z)!==-Infinity)continue;
   const localY=pos.y-(b.base??0);
+  if(b.manualDoors&&!b.damage&&localY>-1&&localY<2.8*(b.heightScale??1)){
+   for(const [i,side] of [[0,-1],[1,1]]){
+    if(b.manualDoors[i]===false)resolveShape(pos,rectAt(b,0,side*5.38,2.50,.24,2.84),radius);
+   }
+  }
   if(!ignoreRoofs&&b.walls&&localY+1.65<=(b.upper?b.h+(b.kind===1?b.rh*.82:0):ROOM_HEIGHT*(b.heightScale??1))+.05){
    for(const w of b.walls){if(b.damage>=3&&localPoint(b,w.x,w.z).z>4)continue;resolveShape(pos,w,radius);}
    if(b.upper&&localY>1.58*(b.heightScale??1))for(const side of [-1,1]){

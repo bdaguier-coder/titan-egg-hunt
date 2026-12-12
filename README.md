@@ -4,13 +4,21 @@ Aventure 3D originale en vue extérieure ou subjective, conçue pour tablette en
 
 **[Jouer à Titan Egg Hunt](https://bdaguier-coder.github.io/titan-egg-hunt/)**
 
+## The Living City
+
+En solo, le marché est paisible pendant deux minutes. Le rempart s’ouvre ensuite au nord. Les Titans franchissent cette brèche au rythme de la manche. Les plafonds de vague sont de 3 à 2 minutes, 8 à 3 minutes, 16 à 5 minutes et 25 à 8 minutes. Les arrivées sont espacées. Vaincre un Titan libère une place pour une nouvelle arrivée.
+
+Le **Sac et carnet** affiche les points de vie, les objets, les pièces et les missions du marché. En solo, appuie sur **I** pour ouvrir le carnet, **C** pour parler ou manipuler les objets transportables et **V** pour utiliser le décor proche. Les mêmes actions sont disponibles avec les boutons tactiles. Cherche Agnès, Robin, Maud, Étienne et Ysabeau autour du marché. Le mode **Survie** rend les poursuites plus rapides.
+
+Les deux modes multijoueurs conservent leurs règles. Les missions, transactions et points de vie du carnet sont propres au solo. La chasse comporte toujours 36 œufs et les parties durent dix minutes. Le mode solo peut démarrer hors ligne après le premier chargement complet.
+
 ## Jouer
 
 Le harnais est dans une maison du Vieux-Marché. Un indicateur donne la direction et la distance. Prends-le avec le bouton à proximité ou B. Le réservoir autorise 30 accroches réussies. Ramasser une bonbonne dans une maison le remplit à 30.
 
 En paysage, déplace l’exploratrice avec le joystick. Touche le point où tu veux accrocher le câble. Un glissement oriente la caméra. Le bouton **Grappin** tire au centre du viseur. En vol, le joystick infléchit la trajectoire, un nouveau tir change l’accroche et **Sauter** libère le câble. La portée est de 54 mètres. **Gaz / Course** ou Maj active la propulsion et permet d’atteindre 45 m/s en vol.
 
-Les Titans courent s’ils te voient. Les portes en bois s’ouvrent à ton approche. Les escaliers de certaines maisons débouchent sur un étage et un balcon. Pour vaincre un Titan, arrive derrière lui, accroche son dos et attends que le bouton **Épée** apparaisse à la nuque. Il faut déclencher la frappe avant qu’il te décroche. De face, il peut te saisir pendant l’approche.
+Les Titans courent s’ils te voient. Les portes en bois s’ouvrent à ton approche. En solo, le bouton contextuel permet aussi de les ouvrir ou de les fermer manuellement. Les escaliers de certaines maisons débouchent sur un étage et un balcon. Pour vaincre un Titan, arrive derrière lui, accroche son dos et attends que le bouton **Épée** apparaisse à la nuque. Il faut déclencher la frappe avant qu’il te décroche. De face, il peut te saisir pendant l’approche.
 
 Touche **POV** à côté du plein écran pour voir à hauteur des yeux. Le même bouton rétablit la vue derrière l’exploratrice, y compris pendant un trajet au grappin. Le choix est mémorisé sur l’appareil.
 

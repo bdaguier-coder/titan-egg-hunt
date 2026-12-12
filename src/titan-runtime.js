@@ -16,7 +16,7 @@ export class TitanRuntime {
   const g=this.game;
   if(g.time<this.reindexAt)return;
   this.people.rebuild(g.city.people.filter(n=>!n.dead&&!n.held&&!n.drop&&(!g.diagnostics.running||n===g.diagnostics.resident)));
-  this.titans.rebuild(g.titans.filter(t=>!t.defeated));
+  this.titans.rebuild(g.titans.filter(t=>!t.defeated&&t.role!=='reserve'));
   this.reindexAt=g.time+.18;
  }
  noise(pos,strength,source){
@@ -27,8 +27,8 @@ export class TitanRuntime {
   return this.noises.findLast(n=>n.id>after&&this.game.time-n.time<2.8&&distance(t.pos,n.pos)<radius*n.strength);
  }
  valid(n,t){return n.kind==='citizen'
-  ? !n.dead&&!n.held&&!n.drop&&(t?.openingRole?.kind!=='doll'||n.group!=='enfant')
-  : n.active&&(!t||n.id!==0||this.game.invasion.canHuntPlayer(t));}
+  ? !n.dead&&!n.held&&!n.drop
+  : n.active&&(!t||n.id!==0||this.game.invasion.canHuntPlayer());}
  room(n){return shelterAt(n.pos);}
  line(t,p,eye=.78){
   const from=t.pos.clone().add(new T.Vector3(0,t.height*eye,0));
@@ -63,7 +63,7 @@ export class TitanRuntime {
   if(this.room(n)||Math.abs(n.pos.y-t.pos.y)>t.height*.53||!this.line(t,n.pos,.53))return false;
   return this.game.routes.clear(t.pos,n.pos,.18);
  }
- damageable(b){return (b.damage??0)<4&&b.id%3!==1&&!this.game.story.protects(b);}
+ damageable(b){return (b.damage??0)<4&&b.id%3!==1&&!b.adventureRefuge&&!this.game.story.protects(b);}
  approach(t,b){
   const side=localPoint(b,t.pos.x,t.pos.z).z<0?-1:1;
   const r=t.radius,frontage=6.15+(r+.25)*11/(b.ld??b.d);

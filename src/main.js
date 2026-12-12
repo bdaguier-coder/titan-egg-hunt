@@ -81,7 +81,10 @@ $('pov-toggle').onclick=()=>{
 $('race-menu').onclick=()=>game.duel.panel('race');
 $('duel-menu').onclick=()=>{if(game?.state==='menu')game.duel.panel();};
 $('pickup').onclick=()=>game?.action('pickup');
-window.addEventListener('keydown',e=>{if(e.code==='KeyB'&&!e.repeat&&game?.state==='playing')game.action('pickup');});
+window.addEventListener('keydown',e=>{if(e.repeat||game?.state!=='playing')return;
+ if(e.code==='KeyB')game.action('pickup');
+ if(e.code==='KeyI')game.adventure.panel.hidden?game.adventure.renderJournal():game.adventure.close();
+ if(e.code==='KeyV')game.action('world');});
 $('play').onclick=()=>game.start(settings.character);$('invasion-menu').onclick=()=>game.start(settings.character,undefined,'survival');document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>openPanel(b.dataset.panel));$('close-panel').onclick=closePanel;$('panel').onclick=e=>{if(e.target===$('panel'))closePanel();};$('pause').onclick=()=>game.pause();$('resume').onclick=()=>game.resume();$('restart-pause').onclick=()=>{if(game.duel.active){game.menu();game.duel.panel();}else game.start(settings.character,game.invasion.testing?0:undefined,game.mode);};$('quit').onclick=()=>game.menu();$('replay').onclick=()=>{if(game.duel.active){game.menu();game.duel.panel();}else game.start(settings.character,game.invasion.testing?0:undefined,game.mode);};$('result-menu').onclick=()=>game.menu();
 document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});document.addEventListener('dblclick',e=>e.preventDefault());
 if('serviceWorker' in navigator&&location.protocol!=='file:'&&(!/^(127\.|localhost)/.test(location.hostname)||new URLSearchParams(location.search).has('offline'))){

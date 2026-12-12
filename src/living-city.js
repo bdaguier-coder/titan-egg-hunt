@@ -47,6 +47,7 @@ export function createPopulation(houses){
   add('cheval',v(STABLE.x+side*3.5,STABLE.z));
   const horse=entities.at(-1);horse.yaw=Math.PI;horse.stabled=true;
  }
+ for(const horse of entities.filter(e=>e.kind==='cheval'))horse.coat=new T.Color([0xffffff,0xba9d85,0xf2ddba,0x948e88][horse.id%4]);
  return entities;
 }
 export class LivingCity{
@@ -136,6 +137,7 @@ export class LivingCity{
  menuFor(id){
   const e=this.entities[id],p=this.g.player.root.position;
   this.sheet.dataset.entity=id;this.sheet.replaceChildren();
+  if(id<0&&this.g.adventure.person(this.g.city.people[-id-1])){this.sheet.hidden=true;return;}
   if(id<0){this.button('Parler','cmd','talk');this.button('Rendre service','cmd','quest');}
   else if(e.kind==='éclaireur'){this.button('Parler','cmd','talk');for(const [cmd,label] of Object.entries(orders))this.button(label,'cmd',cmd);}
   else{
@@ -165,7 +167,7 @@ export class LivingCity{
   if(!at||e.dead||e.held||((e.owner!==i||!['throw','drop'].includes(cmd))&&(at.distanceToSquared(p)>4.4**2||!this.clearView(p,at))))return;
   const reply=(msg,voice=true)=>{if(i===this.index)this.say(msg,voice);else g.duel.send({type:'city-reply',msg,voice});};
   if((cmd==='talk'&&(id<0||e.kind==='éclaireur'))||(cmd==='quest'&&id<0)){
-   const threat=g.titans.some(t=>!t.defeated&&flat(t.pos,p)<24);
+   const threat=g.titans.some(t=>!t.defeated&&t.role!=='reserve'&&flat(t.pos,p)<24);
    if(cmd==='quest')this.quest[i]=true;
    const lines=citizenLines(e,cmd,threat);
    e.chatUntil=g.time+20;
@@ -199,7 +201,7 @@ export class LivingCity{
   if(cmd==='feed'||cmd==='pet'){
    if(!['poule','coq','chien','chat','cheval',...vehicles].includes(e.kind))return;
    e.rest=4;e.yaw=Math.atan2(p.x-e.p.x,p.z-e.p.z);
-   if(cmd==='feed'&&e.kind==='poule'&&this.quest[i]){this.quest[i]=false;reply('Merci ! La fermière a retrouvé sa poule.');}
+   if(cmd==='feed'&&e.kind==='poule'&&this.quest[i]){g.adventure.fed(e);this.quest[i]=false;reply('Merci ! La fermière a retrouvé sa poule.');}
    else reply(cmd==='feed'?'L’animal vient manger dans ta main.':'L’animal se laisse caresser.',false);
    if(e.kind==='chien'||e.kind==='poule')g.city.spatial(e.kind==='chien'?'bark':'cluck',e.p);return;
   }
@@ -208,7 +210,7 @@ export class LivingCity{
   if(e.owner>=0&&e.owner!==i){reply('Je suis déjà avec ton partenaire.');return;}
   if(!['base','release'].includes(cmd)&&e.kind==='éclaireur'&&e.owner<0&&this.entities.some(o=>o.kind===e.kind&&o.owner===i)){reply('Un éclaireur t’accompagne déjà.');return;}
   if(cmd==='attack'){
-   const aim=g.titans.filter(t=>!t.defeated&&flat(t.pos,p)<48).sort((a,b)=>flat(a.pos,p)-flat(b.pos,p))[0];
+   const aim=g.titans.filter(t=>!t.defeated&&t.role!=='reserve'&&flat(t.pos,p)<48).sort((a,b)=>flat(a.pos,p)-flat(b.pos,p))[0];
    if(!aim){reply('Je ne vois aucun Titan à portée.');return;}e.target=aim.id;
   }
   e.owner=['base','release'].includes(cmd)?-1:i;e.order=cmd;e.route=null;e.rest=0;e.goal=null;
@@ -367,7 +369,7 @@ export class LivingCity{
    return;
   }
   if(e.kind==='oiseau'){const angle=g.time*.27+e.id;e.p.set(e.home.x+Math.cos(angle)*8,e.home.y+Math.sin(angle*2)*1.3,e.home.z+Math.sin(angle)*8);e.yaw=-angle;e.speed=3;return;}
-  const t=g.titans.find(t=>!t.defeated&&flat(t.pos,e.p)<10&&Math.abs(t.pos.y-e.p.y)<4);
+  const t=g.titans.find(t=>!t.defeated&&t.role!=='reserve'&&flat(t.pos,e.p)<10&&Math.abs(t.pos.y-e.p.y)<4);
   if(t&&(!portable.includes(e.kind)||animals.includes(e.kind))&&!vehicles.includes(e.kind)){
    const away=e.p.clone().sub(t.pos).setY(0).normalize().multiplyScalar(5).add(e.p);
    this.move(e,away,3.7,dt,true);return;
@@ -421,7 +423,7 @@ export class LivingCity{
   if(g.state==='playing'&&!this.dialogue.person&&g.time>this.lastSpeech+18){
    const listener=g.player.root.position,neighbour=g.city.people.find(n=>!n.dead&&!n.held&&flat(n.p,listener)<6&&this.clearView(listener,n.p));
    if(neighbour){
-    const threat=g.titans.some(t=>!t.defeated&&flat(t.pos,listener)<23);
+    const threat=g.titans.some(t=>!t.defeated&&t.role!=='reserve'&&flat(t.pos,listener)<23);
     if(threat||neighbour.activity===2){this.lastSpeech=g.time;
      this.say(threat?'Vite, à l’abri ! Un Titan arrive dans notre rue !':['Le repas est servi.','Le pain sort du four !','Approche, regarde mes marchandises.','À toi de me trouver !','Bonjour, voyageuse.','Encore un coup de marteau…','Je livre ces caisses aux halles.','Ce livre raconte la construction du rempart.','Un peu de calme…','La relève arrive par la porte nord.','Nous faisons le tour du quartier.','Doucement, les poules !'][neighbour.job]);}
    }

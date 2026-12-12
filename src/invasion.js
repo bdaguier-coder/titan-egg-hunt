@@ -1,6 +1,6 @@
-import {OpeningScenes,INTRO_SECONDS} from './opening-scenes.js';
+import {invasionSchedule,remainingSlots} from './invasion-waves.js';
 import {Vector3, MathUtils} from '../vendor/three.module.js';
-import {terrain,districtAt,districts,random} from './city-plan.js';
+import {terrain} from './city-plan.js';
 import {OUTER_LIMIT,BREACH_Z} from './fort.js';
 import {StreetRoutes} from './navigation.js';
 import {collide,shelterAt} from './world.js';
@@ -13,7 +13,6 @@ const lanes=[0,-5,5,-2.5,2.5,-8,8];
 const CUT=BITE_TIME+.34;
 const OPENING_SECONDS=7;
 const VANGUARD_SIZE=18;
-const DISTRICT_POSTS=[[0,21],[128,1],[-62,63],[-25,174],[-147,0],[201,125],[28,-163]];
 const streetSectors=[
  [-78,-8], [78,-24], [-4,85], [4,138], [-114,92], [174,124], [-114,-42], [126,-76],
 ];
@@ -24,37 +23,43 @@ export class Invasion {
   this.g=game;this.routes=new StreetRoutes(OUTER_LIMIT,collide);this.active=false;
   this.hud=document.getElementById('invasion-status');
   this.graceHud=document.getElementById('opening-grace');
-  this.openingScenes=new OpeningScenes(game);
+  this.waves=invasionSchedule(game.settings.invasionWaves);
  }
  configure(mode){
   this.active=mode!=='patrol-test'&&mode!=='menu';this.testing=mode==='breach-test';
   this.featured=this.testing||mode==='invasion'||mode==='survival'&&!this.g.duel.active;
   this.soloRound=this.active&&!this.g.duel.active;
   this.northStart=this.featured;
-  this.g.world.setBreach(this.active);
+  this.g.world.setBreach(this.active&&!this.balancedSolo);
   this.opening=false;
-  this.openingScenes.hide();this.graceHud.hidden=true;
-  this.hud.hidden=!this.northStart;
+  this.graceHud.hidden=true;
+  this.hud.hidden=!this.active;
   this.routes.invalidate();
  }
- get balancedSolo(){return this.soloRound&&!this.testing&&!this.g.diagnostics.running;}
- get playerGrace(){return this.balancedSolo&&this.g.elapsed<INTRO_SECONDS;}
- canHuntPlayer(t){return !this.balancedSolo||this.g.elapsed>=INTRO_SECONDS+(t.id%4)*5;}
+ get balancedSolo(){return this.soloRound&&!this.testing&&!this.g.diagnostics?.running;}
+ get playerGrace(){return this.balancedSolo&&this.g.elapsed<this.waves[0].at;}
+ canHuntPlayer(){return !this.playerGrace;}
  speedFactor(t){
   if(!this.balancedSolo)return 1;
-  if(t.behavior.target?.kind==='human')return MathUtils.lerp(.60,.88,MathUtils.clamp((this.g.elapsed-INTRO_SECONDS)/40,0,1));
+  if(t.behavior.target?.kind==='human')return MathUtils.lerp(this.featured?.74:.60,this.featured?1.03:.88,MathUtils.clamp((this.g.elapsed-this.waves[0].at)/40,0,1));
   return this.playerGrace?.84:1;
  }
  begin(){
   const g=this.g;
   this.started=g.time;this.entered=0;this.eaten=0;this.saved=0;this.witnesses=0;this.blocked=0;this.escorted=0;
   this.cameraPosition=null;this.cameraTitan=null;this.cameraVictim=null;this.showUntil=Infinity;this.observe=this.testing;this.slow=0;
-  this.opening=this.northStart&&!this.testing;
+  this.breachOpen=!this.balancedSolo;
+  this.nextEntry=this.waves[0].at;
+  this.reserveIndex=0;
+  this.opening=this.northStart&&!this.testing&&!this.balancedSolo;
   for(const t of g.titans){
    this.placeTitan(t);
-   if(this.soloRound&&!this.testing&&t.id>=28)this.assignDistrict(t);
+   if(this.balancedSolo){
+    t.role='reserve';
+    t.actor.root.visible=false;
+   }
   }
-  if(!this.northStart){if(this.balancedSolo)this.openingScenes.start(false);return;}
+  if(!this.northStart||this.balancedSolo){this.status();return;}
   const crowd=this.testing?18:30;
   const frontline=this.testing?1:4;
   for(let i=0;i<crowd;i++){
@@ -73,7 +78,6 @@ export class Invasion {
   g.player.root.position.copy(at(9,BREACH_Z+(this.testing?25:32)));g.player.root.rotation.y=Math.PI;
   g.yaw=this.testing?0:.19;g.pitch=this.testing?.16:-.055;
   if(this.featured){g.supplies.take(g.supplies.items.find(i=>i.type==='kit'));g.setEquipment(true);}
-  if(this.balancedSolo)this.openingScenes.start(true);
   this.status();
  }
  placeTitan(t){
@@ -104,23 +108,29 @@ export class Invasion {
   if(vanguard)t.entryAt=this.started+rank*1.7+column*.13;
   if(this.testing&&t.id>0)t.entryAt+=4.65;
  }
- assignDistrict(t){
-  const zone=(t.id-28)%districts.length;
-  const [x,z]=DISTRICT_POSTS[zone], slots=[];
-  const district=districts[zone];
-  for(let i=0;i<60&&slots.length<5;i++){
-   const index=t.id*83+i,radius=8+random(index+2)*46;
-   const angle=random(index)*Math.PI*2;
-   const p=at(x+Math.sin(angle)*radius,z+Math.cos(angle)*radius);
-   if(districtAt(p.x,p.z)!==district||Math.hypot(p.x,p.z-49)<30||slots.some(q=>distance(p,q)<8))continue;
-   const candidate=p.clone();
-   collide(candidate,t.radius+.30,true);
-   if(distance(p,candidate)<.04)slots.push(p);
+ admit(){
+  const g=this.g;
+  if(this.playerGrace)return;
+  if(!this.breachOpen){
+   this.breachOpen=true;
+   g.world.setBreach(true);
+   this.routes.invalidate();
+   g.titanRuntime.reindexAt=0;
+   g.cameraShake=.27;
+   g.sound.titan(3);
+   g.toast('La brèche nord a cédé. Les Titans arrivent. Les refuges sont ouverts.',5);
   }
-  if(!slots.length)return;
-  t.pos.copy(slots[0]);t.path=slots;t.index=slots.length>1?1:0;
-  t.role='inside';t.approach.length=0;t.transit=false;
-  if(slots[1])t.actor.root.rotation.y=Math.atan2(slots[1].x-t.pos.x,slots[1].z-t.pos.z);
+  if(g.elapsed<this.nextEntry||!remainingSlots(g.titans,g.elapsed,this.waves))return;
+  const t=g.titans[this.reserveIndex];
+  if(!t)return;
+  this.reserveIndex++;
+  const lane=lanes[t.id%lanes.length];
+  t.pos.copy(at(lane,BREACH_Z-10-t.id%3*2));
+  t.entryAt=g.time;
+  t.role='entrant';
+  t.actor.root.visible=true;
+  this.nextEntry=g.elapsed+7;
+  g.titanRuntime.reindexAt=0;
  }
  entry(t,dt){
   if(t.role!=='entrant')return false;
@@ -133,7 +143,7 @@ export class Invasion {
   }
   let goal=t.approach[0];
   if(distance(t.pos,goal)<1){t.approach.shift();goal=t.approach[0];}
-  if(!goal){t.role='inside';t.route=null;t.behavior.next=0;this.entered++;this.status();return false;}
+  if(!goal){t.role='inside';t.route=null;t.behavior.next=0;this.entered++;g.updateTitanCounter();this.status();return false;}
   const moving=g.moveTitan(t,goal,dt,true);
   t.actor.setAnimation(moving?'run':'idle',.78+t.id%4*.11);
   advanceGait(t,dt,moving?t.movedSpeed*dt:0);
@@ -144,14 +154,14 @@ export class Invasion {
  }
  tick(dt){
   const g=this.g;
+  if(this.balancedSolo)this.admit();
   this.graceHud.hidden=!this.playerGrace;
   if(this.playerGrace){
-   const label='Indétectable encore '+Math.ceil(INTRO_SECONDS-g.elapsed)+' s';
+   const label='Temps de paix · '+Math.ceil(this.waves[0].at-g.elapsed)+' s';
    if(this.graceHud.textContent!==label)this.graceHud.textContent=label;
   }
-  this.openingScenes.update();
   this.slow=g.fps<(g.mobile?24:29)?this.slow+dt:Math.max(0,this.slow-dt*2);
-  if(this.northStart)this.status();
+  this.status();
  }
  openingView(){
   if(!this.opening)return false;
@@ -174,7 +184,8 @@ export class Invasion {
   this.g.applyPerspective();
  }
  status(){
-  const text=`Brèche nord · ${this.entered} entrés · ${this.eaten} victimes · ${this.saved} sauvés`;
+  const inside=this.g.titans.filter(t=>t.role==='inside'&&!t.defeated).length;
+  const text=this.balancedSolo&&!this.breachOpen?'Veille du marché':`Brèche nord · ${inside} en ville · ${this.eaten} victimes · ${this.saved} sauvés`;
   if(this.hud.textContent!==text)this.hud.textContent=text;
  }
  watch(dt){
@@ -205,13 +216,12 @@ export class Invasion {
  notifyHeld(t,n){
   t.resident=n;
   if(this.observe&&!this.cameraVictim){this.cameraTitan=t;this.cameraVictim=n;}
-  if(t.behavior.attack)t.behavior.attack.endAt=n.start+(t.openingRole?.kind==='doll'?6.8:CUT+.4);
+  if(t.behavior.attack)t.behavior.attack.endAt=n.start+CUT+.4;
   this.witness(n,t,17);
  }
  pose(t,n,simulate=true){
   const g=this.g,a=t.actor,ct=g.time-n.start,h=t.height;
   const close=distance(t.pos,g.camera.position)<29&&(t.inView||this.observe&&t===this.cameraTitan);
-  if(t.openingRole?.kind==='doll'){this.openingScenes.poseDoll(t,n,ct,close);return;}
   if(!simulate&&!close)return;
   if(close){a.ensure();t.lastDetailed=g.time;a.setLOD(0);a.update(0,g.time);}
   const up=smooth(ct/1.12),bend=(1-up)*.8;

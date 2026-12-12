@@ -98,7 +98,7 @@ export class TitanRendering {
    g.viewSphere.radius = t.height*.82;
    const inShot = g.state === 'capture' && g.capturedBy === t;
    const hidden = hideHunter && g.duel.eyes && g.duel.role === 'titan' && g.duel.t === t && g.state === 'titan';
-   t.inView = t.actor.root.visible && !hidden && (inShot || g.viewFrustum.intersectsSphere(g.viewSphere));
+   t.inView = t.role!=='reserve' && t.actor.root.visible && !hidden && (inShot || g.viewFrustum.intersectsSphere(g.viewSphere));
    t.viewDistance = camera.position.distanceTo(g.viewSphere.center);
    t.actor.model.visible = false;
    t.lockFeet = false;

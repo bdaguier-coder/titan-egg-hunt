@@ -14,7 +14,7 @@ export const graphicOptions = {
  effects:{preset:'Selon le profil',off:'Désactivés',low:'Ciel et atmosphère',high:'Ciel, atmosphère et détails'}
 };
 export const viewDistances = {
- near:{close:24,mid:56,town:156,terrain:196,shops:44,far:670},
+ near:{close:23,mid:54,town:156,terrain:196,shops:44,far:670},
  normal:{close:36,mid:97,town:265,terrain:290,shops:66,far:1250},
  far:{close:47,mid:126,town:345,terrain:380,shops:78,far:1250},
  max:{close:62,mid:155,town:460,terrain:480,shops:92,far:1250}
